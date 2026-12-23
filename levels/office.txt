@@ -1,0 +1,18 @@
+# spot: x, height, material, name, what it is
+name: Your TVI's office
+room: Classroom
+start: 1, 0
+goal: Start the embosser, talk business under the noise, and get what you paid for out of volume 23. Or mess with her stuff.
+
+wall: 0, 0, concrete, wall
+floor: 0, 24, 0, carpet
+wall: 24, 0, concrete, wall
+door: 1, 0, wood, hallway, school
+spot: 3.2, 0, locker, embosser, embosser
+spot: 5.4, 0, wood, your TVI's desk, desk
+spot: 7.8, 0, wood, braille math book shelf, shelf
+spot: 11, 0, wood, her computer, computer
+spot: 14, 0, wood, the closet of ancient technology, closet
+spot: 17.5, 0, locker, the braille typewriter, typewriter
+spot: 19.6, 0, wood, her phone, phone
+spot: 21.8, 0, wood, your IEP, iep

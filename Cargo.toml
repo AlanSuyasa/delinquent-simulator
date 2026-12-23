@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["medbox-core", "engine", "classmates", "py"]
+# The Python module is built with maturin (see README.md), not plain cargo.
+default-members = ["medbox-core", "engine"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[profile.dev]
+opt-level = 2   # the audio engine needs optimisation even in debug builds
+
+[profile.release]
+opt-level = 3
+lto = "thin"

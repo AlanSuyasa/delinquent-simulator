@@ -1,0 +1,33 @@
+# The school. Distances are metres; x runs left to right, height runs up.
+# floor:  from x, to x, height, material
+# wall:   x, height, material, name
+# ladder: x, bottom height, top height
+# exit:   x, height, material, name
+# door:   x, height, material, name, the room it opens on
+name: The hallway
+room: Hallway
+start: 2, 0
+goal: Get to class before the bell.
+
+exit: 0, 0, glass, front doors
+floor: 0, 46, 0, tile
+# They tore the floor up and never came back. Hook across, or go round upstairs.
+floor: 49.5, 82, 0, tile
+wall: 82, 0, concrete, brick wall
+door: 16, 0, wood, band hall, band
+door: 21, 0, wood, cafeteria, cafeteria
+door: 33, 0, wood, gym, gym
+door: 64, 0, wood, bathroom, bathroom
+door: 77, 0, wood, your TVI's office, office
+
+# The stairwell is closed too. These are the maintenance ladders.
+ladder: 30, 0, 3.5
+ladder: 55, 0, 3.5
+
+wall: 22, 3.5, locker, lockers
+floor: 22, 62, 3.5, tile
+wall: 62, 3.5, concrete, brick wall
+door: 34, 3.5, wood, braille club, club
+door: 41, 3.5, wood, science room, science
+door: 51, 3.5, wood, math room, math
+door: 11, 0, wood, music room, music

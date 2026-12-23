@@ -1,0 +1,10 @@
+name: Behind the bleachers
+room: Under the bleachers
+start: 1, 0
+goal: Nobody knows what goes on back here.
+
+wall: 0, 0, ladder, the end of the bleachers
+floor: 0, 12, 0, concrete
+wall: 12, 0, concrete, wall
+door: 1, 0, ladder, the way out, gym
+spot: 8, 0, carpet, whatever's going on, secret

@@ -1,0 +1,19 @@
+# The test hallway. Distances are metres; x runs left to right, height runs up.
+# floor:  from x, to x, height, material
+# wall:   x, height, material, name
+# ladder: x, bottom height, top height
+# exit:   x, height, material, name
+name: Test hallway
+room: Hallway
+start: 2, 0
+goal: Get to the glass door on the balcony, upstairs.
+
+wall: 0, 0, concrete, brick wall
+floor: 0, 12, 0, tile
+# The hole in the floor: hook across it.
+floor: 15, 25, 0, tile
+wall: 25, 0, locker, lockers
+ladder: 22, 0, 3
+floor: 14, 25, 3, wood
+wall: 25, 3, concrete, brick wall
+exit: 15, 3, glass, glass door

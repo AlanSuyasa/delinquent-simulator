@@ -1,0 +1,12 @@
+name: The gym
+room: Gym
+start: 1, 0
+goal: Shoot free throws. Or go behind the bleachers.
+
+wall: 0, 0, concrete, padded wall
+floor: 0, 36, 0, wood
+wall: 36, 0, concrete, padded wall
+door: 1, 0, wood, hallway, school
+spot: 6, 0, wood, Coach, coach
+spot: 14, 0, wood, the free throw line, hoop
+door: 26, 0, ladder, the gap behind the bleachers, bleachers

@@ -1,0 +1,22 @@
+# Your house. The kitchen is on the left and your room is on the right.
+name: Your house
+room: House
+start: 1, 0
+goal: Do whatever you want. Your bed ends the day.
+
+wall: 0, 0, wood, front door
+floor: 0, 8, 0, tile
+floor: 8, 14, 0, wood
+floor: 14, 30, 0, carpet
+wall: 30, 0, wood, your bedroom wall
+spot: 1, 0, wood, front door, outside
+spot: 3, 0, locker, fridge, fridge
+spot: 5.5, 0, wood, your mom, mom
+spot: 7.1, 0, locker, the stove, stove
+spot: 9.6, 0, wood, your twin sister, sister
+spot: 12.3, 0, carpet, the living room, couch
+spot: 17, 0, wood, your desk, desk
+spot: 19.5, 0, wood, your computer, computer
+spot: 22, 0, glass, window, window
+spot: 24.5, 0, carpet, shoebox under the bed, shoebox
+spot: 27.5, 0, wood, your bed, bed

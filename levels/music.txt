@@ -1,0 +1,13 @@
+name: The music room
+room: Classroom
+start: 1, 0
+goal: You don't have music. Dr. McMillan doesn't mind.
+
+wall: 0, 0, concrete, wall
+floor: 0, 16, 0, wood
+wall: 16, 0, wood, a wall of tuba cases
+door: 1, 0, wood, hallway, school
+door: 15, 0, wood, the back door to the band hall, band
+spot: 6, 0, wood, the upright piano, piano
+spot: 9.5, 0, carpet, Dr. McMillan, teacher
+spot: 13, 0, carpet, the couch, couch

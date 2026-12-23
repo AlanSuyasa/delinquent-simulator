@@ -1,0 +1,400 @@
+"""Your phone: texting, and FaceTime, where they answer in their own voice. You choose what to say
+from a list, and everything has replies written for it, so nobody ever answers something you
+didn't say. Talking to the crackhead works the same way, face to face.
+"""
+
+import random
+
+from medbox_game.menu import Action, Info, Submenu
+
+from . import talk
+from .scene import Live, Scene
+
+KEPT = 20  # lines remembered of each conversation
+QUIET = (150.0, 260.0)  # seconds between people texting you first
+
+
+class Contact:
+    def __init__(self, cid, name, voice, hello, first, topics):
+        self.cid, self.name, self.voice = cid, name, voice  # voice: an adult's name or a kid's number
+        self.hello = hello  # how they pick up
+        self.first = first  # what they text you out of nowhere
+        self.topics = topics  # [(what you say, [replies])], or fn(scene) for the replies
+
+    @property
+    def short(self):
+        return self.name.split(",")[0]
+
+
+# ----------------------------------------------------------------- answers that depend on the game
+
+
+def percent(scene):
+    day = scene.day
+    if "geekbar" in day.gone:
+        return ["Bro, they took it. You don't have a percent."]
+    n = round(day.left["geekbar"])
+    if n <= 0:
+        return ["Zero, bro. It's dead. Go see your TVI."]
+    return [f"Last I saw, {n} percent.", f"Like {n} percent, bro."]
+
+
+def volume_23(scene):
+    if scene.day.volume_23:
+        return ["It's in volume 23, honorable go and read it."]
+    return ["Volume 23 is only fractions right now, honorable", "Nothing yet. Come by the office. Start the embosser first."]
+
+
+def standing(scene):
+    return [f"On the record, your braille is coming along. {scene.life.standing()}"]
+
+
+def paprika(scene):
+    if scene.life.jar:
+        return [f"You have {scene.life.jar} left at home, honorable finish your paprika."]
+    if scene.life.met_jar:
+        return ["Bring forty dollars to my desk, and we'll talk about seasoning."]
+    return ["Walk home today, honorable look for my car."]
+
+
+def police(scene):
+    if getattr(scene, "wanted", 0):
+        return ["They're looking for you, captain! Dumpster! Get in the dumpster!"]
+    return ["Quiet tonight. Too quiet. Regular quiet, actually.", "I haven't heard a siren since I heard the last one."]
+
+
+def tip(place):
+    """Tell Tyler where the vapes are. If the principal's at work, that's the last you'll hear of him for a minute."""
+
+    def answer(scene):
+        school = next((s for s in scene.app.stack if hasattr(s, "send_off") and not s.done), None)
+        return school.send_off(place, scene) if school else talk.GOOSE_CLOSED
+
+    return answer
+
+
+CONTACTS = [
+    Contact(
+        "devin", "Devin, your friend", 0,
+        ["Yo, bro, why are we FaceTiming, I'm right down the hall.", "Bro. I'm eating. Talk."],
+        ["bro there is a squirrel outside the gym and it knows my name", "did we have homework. be honest", "bro I just saw the principal practicing a kickflip"],
+        [
+            ("What percent am I on?", percent),
+            ("Where are you?", ["Bro, listen for me. I'm the one going ping.", "Behind you. No. I don't know, bro. A hallway."]),
+            ("Did we have homework?", ["I was gonna ask you that.", "There was a sheet. I ate lunch on it."]),
+            ("How's the squirrel?", ["He brought a friend, bro.", "We made eye contact. I lost.", "He's got my locker combination. I can tell."]),
+            ("Is the principal around?", ["I heard those shoes a minute ago. Be careful.", "Bro, he's always around. That's his whole job."]),
+            ("You good?", ["I'm so good. I had nachos.", "I'm tired, bro. I woke up at like, today."]),
+        ],
+    ),
+    Contact(
+        "tvi", "Your TVI", "tvi",
+        ["Hi honorable this is a braille call. We're only talking about braille.", "Make it quick, honorable I'm in an I E P meeting."],
+        ["Reminder, honorable bring your tactile learning materials.", "Somebody told the principal braille club is very quiet. Good."],
+        [
+            ("Is there anything in volume 23?", volume_23),
+            ("How am I doing in braille club?", standing),
+            ("I need more paprika", paprika),
+            ("The principal's asking questions", ["Then you tell the principal about the letter A, honorable", "Let me handle that. I'll invite the principal to an I E P meeting. Nobody survives those."]),
+            ("Can you write me a pass?", ["Second period, honorable come to the office, and you were with me the whole time.", "I've got a whole pad of them. Come and get one."]),
+            ("I got caught", ["With what, honorable? With literacy?", "Keep your head down for a day. They forget. They have email."]),
+        ],
+    ),
+    Contact(
+        "mom", "Mom", "mom",
+        ["Hello? Hello? I can only see my ceiling. Is this thing on?", "Hi sweetie. Why aren't you in class?"],
+        ["Did you eat lunch? Love, Mom.", "Why does your backpack smell like a mango? Love, Mom.", "We are out of paprika. Do we have paprika? Love, Mom."],
+        [
+            ("What's for dinner?", ["Chili. It needs paprika. Love, Mom.", "Chili again. Don't make that face. I know you're making it. Love, Mom."]),
+            ("I'm at braille club", ["I'm so proud of you. You're there every day. Love, Mom.", "Your TVI says you're a natural. A natural what, she didn't say. Love, Mom."]),
+            ("Why do I smell like mango?", ["That was going to be my question. Love, Mom.", "I bought no mangoes. I have checked the receipts. Love, Mom."]),
+            ("I'll be home late", ["How late? Wear a jacket. Love, Mom.", "Be careful at the road. Listen twice. Love, Mom."]),
+            ("Love you", ["I love you too. We're still going to talk about the mango. Love, Mom.", "Love you, sweetie. Love, Mom."]),
+        ],
+    ),
+    Contact(
+        "tyler", "Tyler, who says he's a student", "principal",
+        ["Greetings, fellow teen. It is I, Tyler.", "Yo. It is Tyler, from the student body."],
+        ["Greetings fellow student. Where do the cool teens keep their vapes. From, Tyler", "I too dislike the principal, who is actually very fair. From, Tyler", "What room is the braille club in. I am asking as a teen."],
+        [
+            ("Who is this?", ["It is Tyler. I am sixteen years of age. I enjoy the video game.", "A teen. Please do not check the staff directory."]),
+            ("Is this the principal?", ["No. And I am hurt by that. The principal works very hard.", "Absolutely not. Per page nine of the handbook, I am Tyler."]),
+            *[(f"The vapes are {place}", tip(place)) for place in talk.GOOSE],
+            ("What's your favorite class?", ["Detention. I mean, lunch.", "All of them. Attendance is important. And lit."]),
+            ("Stop texting me", ["That is what is up. I will text you tomorrow.", "Understood, bro. This has been noted in your file. My file. My phone."]),
+        ],
+    ),
+]
+
+
+
+def bully(scene):
+    if getattr(scene, "bully", None):
+        scene.bully = None
+        scene.day.score += 80
+        return ["That guy? He cried at the eighth grade science fair. Hey! Kyle! How's the volcano? ... Yeah. He's leaving."]
+    return ["Who? Babe, that's a wall."]
+
+
+def debt(scene):
+    n = scene.life.ious
+    if not n:
+        return ["I have never taken anything from you in my life. Yet."]
+    return [f"I left IOUs. That's {n}. That's a system.", f"It's only {n}. Jesus forgives debts. Look it up."]
+
+
+SISTER = Contact(
+    "sister", "Your twin sister", 1,
+    ["What. I'm busy. I'm lying down.", "If this is about the shoebox, I have a lawyer."],
+    ["sister bernadette found my vape. she said it was a good flavor", "did you have bible in SCIENCE again. I go to CATHOLIC school and we had science", "we're doing confession today what's something normal I can say", "I gave up lying for lent. just kidding"],
+    [
+        ("How was Catholic school?", [
+            "We had biology. With a nun. She drew a better diagram than you'll ever see. I mean. You know what I mean.",
+            "Somebody lit the incense and three people asked who was holding.",
+            "Uniform check. They measured my skirt and missed a whole ounce.",
+        ]),
+        ("We did Leviticus. In science", [
+            "How do you get more Bible than me? I have a crucifix in the gym.",
+            "You're an atheist at public school, and you know more goats than the priest does.",
+        ]),
+        ("You owe me", debt),
+        ("Are you high right now?", ["No. Why. Who said that. Did the dog say that? We don't have a dog.", "I'm not high. I'm just really understanding this ceiling."]),
+        ("Want me to put in a word with my TVI?", ["Tell her there's four hundred girls here, and one of them is dealing oregano.", "She already called me. She said the word expansion, and hung up."]),
+        ("Don't tell mom", ["Mom's in the kitchen asking where YOURS is.", "That'll cost you. I take IOUs too."]),
+    ],
+)
+GIRL = Contact(
+    "girl", "Your girlfriend", 5,
+    ["Hey. I'm in a parking lot between two schools. It's my whole life.", "Hi. Make it good, I've got statistics in ten."],
+    ["my professor just said the word pedagogy eleven times. I counted. for you", "eat something that isn't a vape today", "pulling up later. you'll hear me"],
+    [
+        ("How's college?", [
+            "I'm seventeen, and a forty year old man asked me for my notes. I charged him.",
+            "They let you just leave. Whenever. I left twice today to see if it was true.",
+        ]),
+        ("The principal walked me to class again", ["He held the door for me this morning. He said, have a great day, professor.", "That's what you get for having an enrollment."]),
+        ("That guy wants to fight me", bully),
+        ("Are you coming over Sunday?", ["For the steak. I'm coming for the steak. You'll also be there.", "Your mom already texted me. She said the good one's mine."]),
+        ("Do I smell like mango?", ["You smell like a mango's older brother.", "You smell like a fruit salad with a secret."]),
+        ("I like you", ["I know. You're not subtle. You tapped my car with your cane and said, wow.", "I like you too. Don't make the voice do anything weird."]),
+    ],
+)
+CONTACTS += [SISTER, GIRL]
+
+# Not in your phone: you have to go and find them.
+CART = Contact(
+    "cart", "The crackhead", "cart",
+    ["Sit down, sit down. Not there. That's the captain's chair.", "I knew it was you. I heard the stick."],
+    [],
+    [
+        ("Tell me about the boat", [
+            "Twenty two feet. Fiberglass. I called her Linda. Then I met a Linda, and it got complicated.",
+            "You ever steer a boat blindfolded? You'd be good at it. It's all listening.",
+            "It didn't sink. People say it sank. It went to look at the bottom.",
+        ]),
+        ("What's in the cart?", [
+            "Seventeen remotes. One of them does something, somewhere, to somebody.",
+            "That's the recycling. That's the other recycling. That's a trumpet. Don't tell the trumpet kid.",
+        ]),
+        ("How do I cross the road?", [
+            "Listen to it. It breathes in, then it breathes out, and then you cross.",
+            "Wait for one to go by. Right behind a car is the safest place on a road. I did the math on a bag.",
+        ]),
+        ("Any police around?", police),
+        ("Got any advice?", [
+            "Stay in school. They have a roof. I respect a roof.",
+            "Don't trust a quiet dog. A loud dog has told you everything.",
+            "Be nice to whoever makes the lunch. That's free. That's free money.",
+        ]),
+        ("How are you doing?", [
+            "You know, nobody asks. I'm all right. My feet are cold and the moon's out.",
+            "Better, now there's company. What do you hear tonight? I hear a refrigerator.",
+        ]),
+    ],
+)
+
+
+class Phone:
+    """One for the whole game: the conversations, and what hasn't arrived yet."""
+
+    def __init__(self, app, rng=random):
+        self.app = app
+        self.rng = rng
+        self.logs = {c.cid: [] for c in [*CONTACTS, CART]}  # [("you" or "them", text)]
+        self.unread = []  # contact ids
+        self.arriving = []  # [(seconds, contact, text)], texts on their way
+        self.last = {}  # what each of them last answered each thing with
+        self.next = rng.uniform(40.0, 90.0)  # seconds until somebody texts you
+        app.background.append(lambda app, dt: self.update(dt))
+
+    def reply(self, scene, contact, topic):
+        """What they say to that: not the same twice running, if there's a choice."""
+        said, replies = topic
+        if callable(replies):
+            replies = replies(scene)
+        key = (contact.cid, said)
+        fresh = [r for r in replies if r != self.last.get(key)] or replies
+        self.last[key] = self.rng.choice(fresh)
+        return self.last[key]
+
+    # ----------------------------------------------------------------- time
+
+    def scene(self):
+        """Where you are, if you can get to your phone there."""
+        scene = next((s for s in reversed(self.app.stack) if isinstance(s, Scene)), None)
+        if not scene or scene.done or scene.fighting:
+            return None
+        lesson = getattr(scene, "lesson", None)
+        if not lesson:
+            return scene
+        # In class only answers get through, and only while you're awake.
+        return lesson if hasattr(lesson, "buzzed") and not (lesson.over or lesson.asleep or lesson.phone_gone) else None
+
+    def update(self, dt):
+        scene = self.scene()
+        if not scene:
+            return  # it stays in your bag until class is over
+        due = [a for a in self.arriving if a[0] <= dt]
+        self.arriving = [(seconds - dt, contact, text) for seconds, contact, text in self.arriving if seconds > dt]
+        for _, contact, text in due:
+            self.arrive(contact, text)
+        if not isinstance(scene, Scene):
+            return
+        self.next -= dt
+        if self.next <= 0 and self.app.stack[-1] is scene:
+            self.next = self.rng.uniform(*QUIET)
+            contact = self.rng.choice(CONTACTS)
+            self.arrive(contact, self.rng.choice(contact.first))
+
+    # ----------------------------------------------------------------- texts
+
+    def log(self, contact, who, text):
+        self.logs.setdefault(contact.cid, []).append((who, text))
+        del self.logs[contact.cid][:-KEPT]
+
+    def arrive(self, contact, text):
+        self.log(contact, "them", text)
+        scene = self.scene()
+        if scene:
+            self.app.engine.fx("phone", **scene.heard(scene.x, scene.height, 0.45))
+            if not isinstance(scene, Scene):
+                scene.buzzed()
+        self.app.say(f"{contact.short}: {text}", interrupt=False)
+        if contact.cid not in self.unread:
+            self.unread.append(contact.cid)
+
+    def send(self, scene, contact, topic):
+        self.log(contact, "you", topic[0])
+        self.arriving.append((self.rng.uniform(1.5, 4.0), contact, self.reply(scene, contact, topic)))
+
+    # ----------------------------------------------------------------- menus
+
+    def menu(self, scene):
+        def chat(contact):
+            def text(topic):
+                def send(app):
+                    self.send(scene, contact, topic)
+                    return "Sent."
+
+                return Action(topic[0], send, sound=None)
+
+            def lines():
+                last = self.logs[contact.cid]
+                return Live(scene, "Messages", [Info(f"{'You' if who == 'you' else contact.short}: {said}") for who, said in reversed(last)] or [Info("Nothing yet")])
+
+            def build():
+                if contact.cid in self.unread:
+                    self.unread.remove(contact.cid)
+                return Live(
+                    scene,
+                    contact.name,
+                    [
+                        Submenu("Send a text", lambda: Live(scene, f"Text {contact.short}", [text(t) for t in contact.topics]), hint=None),
+                        Action("FaceTime", lambda app: app.push(Call(self, scene, contact), sound=False), sound=None),
+                        Submenu("Read the messages, newest first", lines, hint=None),
+                    ],
+                )
+
+            new = ", new" if contact.cid in self.unread else ""
+            return Submenu(contact.name + new, build, hint=None)
+
+        return Live(scene, "Phone", [chat(c) for c in CONTACTS])
+
+
+class Call(Live):
+    """FaceTime. You pick what to say, and they answer out loud."""
+
+    leaving = "Hang up"
+
+    def __init__(self, phone, scene, contact):
+        items = [Action(topic[0], lambda app, topic=topic: self.ask(topic), sound=None) for topic in contact.topics]
+        super().__init__(scene, contact.short, [*items, Action(self.leaving, lambda app: app.pop(), sound=None)])
+        self.phone, self.contact = phone, contact
+        self.ringing = phone.rng.uniform(2.2, 4.5)
+        self.ring = 0.0
+        self.last = ""
+
+    def enter(self, app):
+        self.app = app
+        app.say(f"Calling {self.contact.short}. Escape hangs up.")
+
+    def update(self, app, dt):
+        super().update(app, dt)
+        if self.ringing <= 0 or app.stack[-1:] != [self]:
+            return
+        self.ringing -= dt
+        self.ring -= dt
+        if self.ringing <= 0:
+            self.pick_up()
+        elif self.ring <= 0:
+            self.ring = 1.5
+            app.engine.fx("phone", **self.scene.heard(self.scene.x, self.scene.height, 0.3))
+
+    def pick_up(self):
+        self.speak(self.phone.rng.choice(self.contact.hello))
+        self.app.say(f"Up and Down for what to say, and Enter to say it. Tab repeats them. {self.items[self.pos].text()}", interrupt=False)
+
+    def speak(self, text):
+        self.last = text
+        self.phone.log(self.contact, "them", text)
+        self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short)
+
+    def place(self):
+        """Where their voice comes from: your hand."""
+        return self.scene.x, self.scene.height
+
+    def ask(self, topic):
+        self.phone.log(self.contact, "you", topic[0])
+        self.speak(self.phone.reply(self.scene, self.contact, topic))
+
+    def key(self, app, key):
+        if key.name == "tab":
+            app.say(self.last or "It's still ringing.")
+        elif self.ringing <= 0 or key.name == "escape":
+            super().key(app, key)
+
+
+class FaceToFace(Call):
+    """The same, but they're standing right there."""
+
+    leaving = "Say goodbye"
+
+    def __init__(self, scene, x, met, contact=CART):
+        super().__init__(scene.app.phone, scene, contact)
+        self.ringing = 0.0
+        self.x = x
+        self.met = met  # called once you've really talked
+        self.asked = 0
+
+    def enter(self, app):
+        self.app = app
+        self.pick_up()
+
+    def place(self):
+        return self.x, 0.0
+
+    def ask(self, topic):
+        super().ask(topic)
+        self.asked += 1
+        if self.asked == 2:
+            self.met()

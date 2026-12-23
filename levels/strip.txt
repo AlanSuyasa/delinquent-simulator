@@ -1,0 +1,15 @@
+# The strip, a few blocks from school and one bus from home.
+name: The strip
+room: Outside
+start: 1, 0
+goal: Your friends are on the bench, and Chick-fil-A is past them.
+
+wall: 0, 0, concrete, a brick wall
+floor: 0, 16, 0, concrete
+floor: 16, 23, 0, asphalt
+floor: 23, 69, 0, concrete
+wall: 69, 0, ladder, a chain-link fence
+spot: 1, 0, concrete, the way back, back
+spot: 34, 0, wood, your friends on the bench, bench
+spot: 43, 0, glass, Chick-fil-A, chicken
+spot: 57, 0, locker, an empty shopping cart, ride

@@ -1,0 +1,13 @@
+# Inside Chick-fil-A.
+name: Chick-fil-A
+room: Cafeteria
+start: 1, 0
+goal: Order at the counter, and sit down to eat it.
+
+wall: 0, 0, glass, a window
+floor: 0, 18, 0, tile
+wall: 18, 0, glass, a window
+spot: 1, 0, glass, the way out, leave
+spot: 6, 0, wood, the counter, counter
+spot: 11, 0, wood, a table, table
+spot: 15.5, 0, locker, the slide, slide

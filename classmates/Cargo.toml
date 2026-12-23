@@ -1,0 +1,12 @@
+[package]
+name = "classmates"
+description = "The class's voices for the delinquent simulator, by ReLoq C"
+version.workspace = true
+edition.workspace = true
+# It links ReLoq C, so this crate and any program built with it are under the GPL.
+license = "GPL-3.0-or-later"
+
+[dependencies]
+
+[build-dependencies]
+cc = { version = "1.2", features = ["parallel"] }

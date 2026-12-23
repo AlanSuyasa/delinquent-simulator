@@ -1,0 +1,61 @@
+//! The adults who aren't the science teacher. Every adult at school speaks with Klattara, and
+//! every student with ReLoq C.
+
+use klattara::{find_voice, speak_text, Voice};
+
+use crate::synth::{set_peak, trim, Rng};
+use crate::SR;
+
+/// (id, Klattara's voice, pitch in Hz, head size, inflection, rate, roughness)
+type Grownup = (&'static str, &'static str, f64, f64, f64, f64, f64);
+
+const GROWNUPS: [Grownup; 15] = [
+    // Big, tired, and has seen it all.
+    ("principal", "Gary", 82.0, 112.0, 0.85, 0.95, 14.0),
+    // Warm, quick, and up to something.
+    ("tvi", "Brittany", 186.0, 100.0, 1.3, 1.08, 2.0),
+    // Flat, exact, and reading you the punctuation.
+    ("math", "Brittany", 212.0, 93.0, 0.6, 0.86, 6.0),
+    // Forty years of lunch.
+    ("lunch", "Brittany", 148.0, 112.0, 0.95, 0.95, 32.0),
+    // Knows something is up.
+    ("mom", "Brittany", 198.0, 104.0, 1.15, 1.0, 5.0),
+    // Out on the street: one with a cart, one selling things, one full of wisdom, and one who
+    // wants what's in your pockets.
+    ("cart", "David", 142.0, 99.0, 1.5, 1.25, 30.0),
+    ("seller", "Taylor", 176.0, 96.0, 1.35, 1.3, 26.0),
+    ("wise", "Steve", 96.0, 108.0, 0.8, 0.85, 22.0),
+    ("robber", "Gary", 104.0, 103.0, 1.0, 1.12, 20.0),
+    // Out of breath, and not paid enough for this.
+    ("cop", "Steve", 124.0, 106.0, 1.15, 1.15, 12.0),
+    // The music teacher. Warm, easy, and always a little bit behind the beat.
+    ("mcmillan", "Steve", 106.0, 109.0, 1.4, 0.94, 9.0),
+    // Has been shouting over a gym full of basketballs for thirty years.
+    ("coach", "Gary", 118.0, 107.0, 1.2, 1.12, 34.0),
+    // A very polite man at the state department of education.
+    ("state", "Taylor", 132.0, 104.0, 0.85, 0.96, 6.0),
+    // In the back room of Guitar Center. Talks like a review of an amplifier.
+    ("dealer", "Steve", 114.0, 104.0, 0.9, 0.84, 18.0),
+    // Not a person: everything old that talks in the TVI's closet.
+    ("machine", "David", 118.0, 96.0, 0.08, 0.88, 0.0),
+];
+
+pub fn ids() -> impl Iterator<Item = &'static str> {
+    GROWNUPS.iter().map(|g| g.0)
+}
+
+/// Say `text` as one of them, or None if there's nobody by that name. Their pitch is a little
+/// different every time.
+pub fn say(who: &str, text: &str, rng: &mut Rng) -> Option<Vec<f32>> {
+    let &(_, name, pitch, head_size, inflection, rate, roughness) = GROWNUPS.iter().find(|g| g.0 == who)?;
+    let mut v = Voice::from(find_voice(name)?);
+    v.pitch = pitch * rng.range(0.97, 1.03) as f64;
+    v.head_size = head_size;
+    v.inflection = inflection;
+    v.rate = rate;
+    v.roughness = roughness;
+    let mut out = speak_text(text, &v, SR as u32);
+    set_peak(&mut out, 0.9);
+    trim(&mut out);
+    Some(out)
+}

@@ -1,0 +1,15 @@
+# spot: x, height, material, name, what it is
+name: Braille club
+room: Classroom
+start: 1, 0
+goal: Decide what's going where, and mess with everybody.
+
+wall: 0, 0, concrete, wall
+floor: 0, 20, 0, tile
+wall: 20, 0, concrete, wall
+door: 1, 0, wood, hallway, school
+spot: 3.4, 0, wood, the lookout, lookout
+spot: 7, 0, wood, the table, meeting
+spot: 11, 0, wood, the map, map
+spot: 14.5, 0, wood, two plates of brownies, brownies
+spot: 18, 0, wood, Devin counting, count

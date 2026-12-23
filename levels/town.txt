@@ -1,0 +1,20 @@
+# Your neighborhood at night, from your front door on the left to the end of the block.
+name: Outside
+room: Outside
+start: 1, 0
+goal: Do whatever you want. Get home with what you've got.
+
+wall: 0, 0, wood, your house
+floor: 0, 8, 0, wood
+floor: 8, 20, 0, concrete
+floor: 20, 28, 0, asphalt
+floor: 28, 70, 0, concrete
+floor: 70, 78, 0, asphalt
+floor: 78, 110, 0, concrete
+wall: 110, 0, ladder, a chain-link fence
+spot: 1, 0, wood, your front door, home
+spot: 34, 0, locker, a parked car, car
+spot: 53, 0, glass, the corner store, store
+spot: 61, 0, locker, the dumpster behind the store, dumpster
+spot: 90, 0, locker, a parked car, car
+spot: 17, 0, ladder, the bus stop, bus

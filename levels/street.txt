@@ -1,0 +1,16 @@
+# The walk home, from the school gates on the right to your front door on the left.
+name: The walk home
+room: Outside
+start: 116, 0
+goal: Get home with everything you've got.
+
+wall: 0, 0, wood, your house
+floor: 0, 10, 0, wood
+floor: 10, 24, 0, carpet
+floor: 24, 40, 0, concrete
+floor: 40, 48, 0, asphalt
+floor: 48, 82, 0, concrete
+floor: 82, 89, 0, asphalt
+floor: 89, 118, 0, concrete
+wall: 118, 0, ladder, the school gates
+spot: 1, 0, wood, your front door, home

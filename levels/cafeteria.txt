@@ -1,0 +1,12 @@
+name: The cafeteria
+room: Cafeteria
+start: 1, 0
+goal: Get a tray from the line, sit down and eat it. Or don't.
+
+wall: 0, 0, concrete, wall
+floor: 0, 24, 0, tile
+wall: 24, 0, glass, windows
+door: 1, 0, wood, hallway, school
+spot: 6, 0, ladder, lunch line, line
+spot: 13, 0, wood, table, table
+spot: 20, 0, wood, table by the windows, table

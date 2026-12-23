@@ -1,0 +1,11 @@
+[package]
+name = "delinquent"
+description = "The sounds of the high school delinquent simulator, all synthesized: cane, footsteps, vapes and coughs"
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+
+[dependencies]
+medbox-core = { path = "../medbox-core" }
+# The voices (MIT): the same revision medbox uses.
+klattara = { git = "https://github.com/RetroBunn/Klattara", rev = "aa1b0cf2be66faf21ae739804366f8c9d816fb2a" }
