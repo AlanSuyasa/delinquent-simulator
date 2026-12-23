@@ -1,3 +1,12 @@
+Guys sorry about the readme Claude generated it with sighted high school kids in mind
+Ok so basically before we get into this here's some stuff if you just wanna start playing
+1. If there's an edge, go towards it. You won't fall. Hit c to bring your cane to the other side then hit space to grappling hook to it.
+2. Your friend pings in the hallway. Walk to him and press enter to find out what percent your geek bar is on because you're blind and you can't see it
+3. The cane isn't really needed but it is sorta useful sometimes because you can figure out where shit is.
+4. Ladders ding when you walk on them, go to their center to go up. Its three tials wide I think
+5. I still suggest you see who's who and or the meanings of the words if you don't know what something means. 
+
+
 HIGH SCHOOL DELINQUENT SIMULATOR
 Version 0.6
 
@@ -181,7 +190,6 @@ TIPS
   hear you cough.
 - Go play the piano in the music room for a while. The computer keyboard is
   the piano. See what happens.
-- Nobody knows what goes on behind the bleachers.
 - The Delete key opens a cheat menu. You didn't hear it from me.
 
 
@@ -229,9 +237,6 @@ Dr. McMillan: the music teacher, a great jazz player, and a kind man who has
 nothing to do with any of this. He likes you, so he lets you hang out in the
 music room instead of going to class.
 
-The flute players: if you play the piano long enough, they show up, and then
-they chase you. They know you have a girlfriend. They don't care.
-
 The helpers: people who find out you're blind and won't stop helping. They
 follow you around telling you how inspiring you are.
 
@@ -249,8 +254,6 @@ WHAT THE SLANG MEANS
     or more. You'll hear it bubble fast, and then you'll cough.
   Fiend: somebody desperate for a hit who won't stop begging. The fiends in
     the bathroom can smell your yart.
-  Plug: the person you buy from.
-  Blunt: weed rolled up like a cigar.
   Paprika: what's written in braille on the jar of hash your TVI gives you.
     Hash is a strong form of weed. It isn't paprika.
   Kretek: a clove cigarette from Indonesia. It crackles and smells sweet.
@@ -284,9 +287,3 @@ the Windows key and R, type %localappdata%\Delinquent and press Enter. Delete
 that folder and it's like you never played.
 
 
-PASS IT ON
-
-It's free. Copy it, give it to people, change it. The rules for that are in
-the licenses folder. The short version: if you give out a copy, let people
-have the source code too. The source is at
-https://github.com/AlanSuyasa/delinquent-simulator

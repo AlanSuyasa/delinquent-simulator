@@ -5,7 +5,7 @@ didn't say. Talking to the crackhead works the same way, face to face.
 
 import random
 
-from medbox_game.menu import Action, Info, Submenu
+from medbox_engine.menu import Action, Info, Submenu
 
 from . import talk
 from .scene import Live, Scene

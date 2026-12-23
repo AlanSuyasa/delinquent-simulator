@@ -4,7 +4,7 @@ smoke it by the window, make tomorrow's news sounder, see what's in the shoebox,
 
 import random
 
-from medbox_game.menu import Action, Info
+from medbox_engine.menu import Action, Info
 
 from . import family, sounder, talk, world
 from .day import Day

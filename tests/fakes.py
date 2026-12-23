@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from medbox_game.app import DEFAULT_SETTINGS, App, Key  # noqa: E402
+from medbox_engine.app import DEFAULT_SETTINGS, App, Key  # noqa: E402
 
 
 class FakeEngine:

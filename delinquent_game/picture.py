@@ -8,7 +8,7 @@ made of big square pixels, and then the words go on top at full size.
 import math
 import random
 
-from medbox_game.menu import Menu
+from medbox_engine.menu import Menu
 
 from . import gym
 from .drive import Drive

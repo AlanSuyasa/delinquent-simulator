@@ -4,7 +4,7 @@ that carry. Each of them is a Scene with its own world going on.
 
 import random
 
-from medbox_game.menu import Action, Menu, Submenu
+from medbox_engine.menu import Action, Menu, Submenu
 
 from . import bench, play, talk, world
 from .play import BACK, metres

@@ -84,7 +84,7 @@ def licenses(to):
 
 def source(path):
     """Everything it takes to build this, and nothing of yours."""
-    skip = {"__pycache__", ".git", ".venv", "target", "dist", "save.json", "settings.json", "CLAUDE.local.md"}
+    skip = {"__pycache__", ".git", ".venv", "target", "dist", "save.json", "settings.json", "CLAUDE.local.md", "DESIGN.md"}
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for folder, inside, files in os.walk(GAME):
             inside[:] = sorted(set(inside) - skip)

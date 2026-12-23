@@ -1,6 +1,6 @@
 """The main menu."""
 
-from medbox_game.menu import Action, Menu, Number, Submenu, Toggle
+from medbox_engine.menu import Action, Menu, Number, Submenu, Toggle
 
 from . import school, science
 from .life import Life

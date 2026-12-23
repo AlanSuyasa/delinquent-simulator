@@ -4,7 +4,7 @@ The scene is heard from the side. The listener stands back from it, level with y
 always facing it, so left is always left whichever way you walk.
 """
 
-from medbox_game.menu import Action, Info, Menu, Submenu
+from medbox_engine.menu import Action, Info, Menu, Submenu
 
 from . import bench, world
 

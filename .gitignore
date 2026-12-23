@@ -14,5 +14,6 @@ __pycache__/
 /settings.json
 /save.json
 
-# Notes for Claude Code on this computer
+# Notes kept on this computer only: the design notes, and Claude Code's
+/DESIGN.md
 /CLAUDE.local.md

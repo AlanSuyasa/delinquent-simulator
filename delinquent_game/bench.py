@@ -5,7 +5,7 @@ Backspace, held, pulls on the vape anywhere in the bench. Letting go breathes ou
 
 import random
 
-from medbox_game.menu import Action, Choice, Info, Menu, Number, Submenu, Toggle
+from medbox_engine.menu import Action, Choice, Info, Menu, Number, Submenu, Toggle
 
 from . import bible, classmates, talk
 

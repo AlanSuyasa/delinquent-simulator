@@ -11,7 +11,7 @@ from test_science import Now
 from delinquent_game import debug, drive, family, fight, guitar, house, math_class, outside, school, science, sounder, street, strip, talk
 from delinquent_game.life import WEEK, Life
 from fakes import press
-from medbox_game.menu import Menu
+from medbox_engine.menu import Menu
 
 
 class DebugCase(HomeCase):

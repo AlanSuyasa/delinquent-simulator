@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE))
 
 
 def main():
-    from medbox_game.speech import Speech
+    from medbox_engine.speech import Speech
 
     speech = Speech()
     from delinquent_game.update import update
@@ -29,7 +29,7 @@ def main():
         print(msg, e)
         return 1
 
-    from medbox_game.sounds import Sounds
+    from medbox_engine.sounds import Sounds
 
     from delinquent_game.app import DelinquentApp
     from delinquent_game.science import SLOW

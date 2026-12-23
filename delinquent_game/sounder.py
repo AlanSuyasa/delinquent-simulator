@@ -2,7 +2,7 @@
 the whole school hears it over the speakers in the morning.
 """
 
-from medbox_game.menu import Action, Choice, Number, Submenu, TextEntry, Toggle
+from medbox_engine.menu import Action, Choice, Number, Submenu, TextEntry, Toggle
 
 from .scene import Live
 

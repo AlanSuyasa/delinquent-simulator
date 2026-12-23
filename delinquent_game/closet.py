@@ -4,7 +4,7 @@ typewriter, and a closet of assistive technology from a thousand years ago that 
 None of it needs the embosser running. None of it is illegal.
 """
 
-from medbox_game.menu import Action
+from medbox_engine.menu import Action
 
 from . import talk
 from .scene import NAMES, Live

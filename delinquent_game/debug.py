@@ -6,8 +6,8 @@ your save. The menu can put that back.
 
 import random
 
-from medbox_game.app import Key
-from medbox_game.menu import Action, Info, Menu, Submenu, Toggle
+from medbox_engine.app import Key
+from medbox_engine.menu import Action, Info, Menu, Submenu, Toggle
 
 from . import chicken, closet, family, house, sounder, stalls, talk
 from .crowd import HELP_TIME

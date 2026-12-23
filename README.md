@@ -6,7 +6,7 @@ are stick figures and a text mode for people who look at the screen.
 
 There's a lot of swearing, and a lot of vaping and weed jokes.
 
-How to play is in [release/readme.txt](release/readme.txt). How it all works is in [DESIGN.md](DESIGN.md).
+How to play is in [release/readme.txt](release/readme.txt).
 
 ## Building it
 
@@ -44,8 +44,8 @@ Copies of the game check `version.json` here when they start, and update themsel
 ## What's where
 
 - `delinquent_game/` and `main.py`: the game. `levels/`, `text/` and `sounds/` are what it reads.
-- `medbox_game/`: the window, menus and speech, shared with a hospital game, medbox.
-- `engine/`: how everything sounds. `medbox-core/`: the mixer, 3D and sound card underneath it, from medbox too.
+- `medbox_engine/`: the window, menus and speech.
+- `engine/`: how everything sounds. `medbox-core/`: the mixer, 3D and sound card underneath it.
 - `classmates/`: the kids' voices. `py/`: the engine as a Python module.
 
 ## Licence

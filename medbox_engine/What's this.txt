@@ -1,0 +1,21 @@
+WHAT'S THIS FOLDER
+
+This is the part of the game that isn't the game itself: the window, the keys,
+the menus and the talking. Everything specific to the delinquent simulator is
+in delinquent_game, next to it. This folder doesn't know what a vape or a
+principal is.
+
+It's called medbox because it was first written for another audio game,
+medbox, where you walk around a hospital and hear its machines. The same
+pieces got reused here.
+
+What's in it:
+  app.py: opens the window, runs the game a frame at a time, and passes the
+    keys to whatever's on screen, like a menu or the hallway.
+  menu.py: the menus. Up and Down, Enter, Escape, sliders for volumes, typing.
+  speech.py: talks through your screen reader if one is running, or the
+    Windows voice if not. It uses Prism to do that.
+  sounds.py: finds the menu sounds in the sounds folder, by name.
+
+The sound itself, the mixer and the 3D audio, is in medbox-core, which is
+written in Rust. That came from medbox too.

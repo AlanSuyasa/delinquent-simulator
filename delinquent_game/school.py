@@ -7,7 +7,7 @@ press Enter on him, and he reads it to you. The TVI's office is where everything
 
 import random
 
-from medbox_game.menu import Action, Menu
+from medbox_engine.menu import Action, Menu
 
 from . import band, closet, gym, music_room, play, sounder, talk, world
 from .club import Club

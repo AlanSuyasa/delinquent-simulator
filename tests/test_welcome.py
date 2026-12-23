@@ -10,7 +10,7 @@ from test_school import SchoolCase
 from delinquent_game import title
 from delinquent_game.picture import ROWS, Picture, window_size
 from fakes import press
-from medbox_game.menu import Info, Menu, TextEntry
+from medbox_engine.menu import Info, Menu, TextEntry
 
 
 class WelcomeTest(SchoolCase):

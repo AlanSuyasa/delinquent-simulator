@@ -6,8 +6,8 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
-from medbox_game.app import App
-from medbox_game.menu import Menu, TextEntry
+from medbox_engine.app import App
+from medbox_engine.menu import Menu, TextEntry
 
 from .places import yours
 from .subtitles import KEPT, Captions, Log, Subtitles

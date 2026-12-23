@@ -8,7 +8,7 @@ suspicion: seeing you at it while he's looking, and hearing you over his own voi
 import random
 from concurrent.futures import ThreadPoolExecutor
 
-from medbox_game.menu import Action, Info, Menu, Submenu
+from medbox_engine.menu import Action, Info, Menu, Submenu
 
 from . import bench, bible
 from .classmates import Classmates

@@ -5,7 +5,7 @@ There's an upright piano, played on the computer keyboard like the keys of a rea
 row is the white keys, and the row above is the black ones.
 """
 
-from medbox_game.menu import Action
+from medbox_engine.menu import Action
 
 from . import talk
 from .closet import Gadget

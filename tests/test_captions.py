@@ -10,7 +10,7 @@ from test_school import SchoolCase
 from delinquent_game import music_room, talk
 from delinquent_game.subtitles import KEPT, Captions, Log, Subtitles
 from fakes import press, release
-from medbox_game.menu import Action, Menu, TextEntry
+from medbox_engine.menu import Action, Menu, TextEntry
 
 
 class CaptionsTest(SchoolCase):

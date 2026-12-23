@@ -1,7 +1,7 @@
 """What the screen reader is saying, and what people are saying to you, for people who can't hear it.
 And the last fifty things that were said, for anybody who missed one."""
 
-from medbox_game.menu import Info, Menu
+from medbox_engine.menu import Info, Menu
 
 KEPT = 50  # how many things anybody said you can go back and read
 
