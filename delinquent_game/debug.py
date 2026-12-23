@@ -361,10 +361,10 @@ def events(here):
             found.append(("Something else is going on back here", another))
         if s.room == "bathroom":
 
-            def feind():
-                s.feind = [3.0, 0.1]
+            def fiend():
+                s.fiend = [3.0, 0.1]
 
-            found.append(("A feind wants the yart", feind))
+            found.append(("A fiend wants the yart", fiend))
             found.append(("Different people in the stalls", s.stalls.fill))
 
             def lungs(level):

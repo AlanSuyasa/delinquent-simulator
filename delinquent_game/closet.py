@@ -567,7 +567,7 @@ def iep(school):
             elif thing == "unseen":
                 school.principal.sight *= 0.35
             elif thing == "leave":
-                school.feind = None
+                school.fiend = None
             school.engine.page(**school.heard(school.x, 0.0, 0.8))
             school.talk("tvi", pick(school.rng, talk.SIGNED), HER, 0.0)
             school.news = f"You add it, and she signs it without reading it. {IEP[thing][0]}"

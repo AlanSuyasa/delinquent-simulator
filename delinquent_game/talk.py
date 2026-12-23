@@ -271,8 +271,8 @@ HELPER_FIGHT = ["Oh my god! Ow! You're so strong!", "Oh my god! I was helping! O
 HELPER_LOST = ["Okay! Okay! You're very independent! Oh my god!", "Oh my god! You don't need any help at all!"]
 
 # In the bathroom.
-FEIND = 3
-FEINDS = [
+FIEND = 3
+FIENDS = [
     "Hey bro! You got the yart? Let me hit the yart!",
     "Bro! Bro! Is that the yart? I can smell the yart!",
     "Just one hit, bro! One little hit! Let me hit the yart!",
@@ -301,10 +301,10 @@ FEINDS = [
     "I'll be your guide dog! I'll wear the vest!",
     "I'll tell you where the squirrel lives!",
 ]
-FEIND_THANKS = ["Oh, shit. Oh, that's the yart.", "I love you, bro. I fucking love you. What's your name?", "I can hear my own hair."]
-FEIND_BEGS = ["Come on, bro! Don't do me like this!", "That's cold as hell, bro. That's cold.", "What if I say please? Please! Damn!", "Not even for my birthday? It could be my birthday!", "I'm gonna remember this! I'm not, but I'm gonna try!", "Okay. Okay. I respect it. I hate it, but I respect it.", "Then just describe it to me, bro. Slowly."]
-FEIND_FIGHT = ["Ow! Is the yart in your pocket? Ow!", "You're gonna break the yart!", "Shit! Worth it!"]
-FEIND_LOST = ["Okay! Damn! Keep the fucking yart!", "I don't even want it anymore! Yes I do!"]
+FIEND_THANKS = ["Oh, shit. Oh, that's the yart.", "I love you, bro. I fucking love you. What's your name?", "I can hear my own hair."]
+FIEND_BEGS = ["Come on, bro! Don't do me like this!", "That's cold as hell, bro. That's cold.", "What if I say please? Please! Damn!", "Not even for my birthday? It could be my birthday!", "I'm gonna remember this! I'm not, but I'm gonna try!", "Okay. Okay. I respect it. I hate it, but I respect it.", "Then just describe it to me, bro. Slowly."]
+FIEND_FIGHT = ["Ow! Is the yart in your pocket? Ow!", "You're gonna break the yart!", "Shit! Worth it!"]
+FIEND_LOST = ["Okay! Damn! Keep the fucking yart!", "I don't even want it anymore! Yes I do!"]
 
 # In the bathroom there's only one subject.
 GEEK = [

@@ -14,6 +14,10 @@ def main():
     from medbox_game.speech import Speech
 
     speech = Speech()
+    from delinquent_game.update import update
+
+    if update(speech):  # a newer version is on its way in; it starts the game again itself
+        return 0
     try:
         import delinquent_engine
     except ImportError as e:

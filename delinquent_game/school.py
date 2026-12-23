@@ -76,7 +76,7 @@ KEYS = [
     "In the bathroom, hard shoes outside mean you have about two seconds",
     "Your cane finds people's ankles sometimes. They'll want to help. You can outrun them",
     "Or fight them. X swings at whoever is helping you, or begging, or wants to fight",
-    "There might be a feind in the bathroom. Enter talks to them",
+    "There might be a fiend in the bathroom. Enter talks to them",
     "Past the sinks are three stalls. Enter locks you in an empty one, where the principal can't see you. You can hear who's vaping in the others",
     "At lunch, somebody in the stalls wants to go lung for lung. Enter at their door, and bet something",
     "Hit it where people can see you and they'll lose their minds. That's points, but it's loud",
@@ -165,7 +165,7 @@ class School(Scene):
         self.principal = None
         self.bully = None  # (room, x, height)
         self.heckle = 4.0
-        self.feind = None  # [x, seconds until they ask again], in the bathroom
+        self.fiend = None  # [x, seconds until they ask again], in the bathroom
         self.tray = None  # what's on your lunch tray
         self.sitting = False
         self.eating = 0.0  # seconds of food left
@@ -412,14 +412,14 @@ class School(Scene):
         elif key.name in ("b", "n"):
             if key.repeat or self.done:
                 return
-            if self.person() != "feind":
+            if self.person() != "fiend":
                 self.stalls.share() if key.name == "b" else self.stalls.ask()
             elif key.name == "n":
                 app.say("They don't have one. That's the whole problem.")
             elif self.inside > 0:
                 app.say("Not now. Shoes.")
             else:
-                app.say(self.feed_feind())
+                app.say(self.feed_fiend())
         else:
             super().key(app, key)
 
@@ -435,8 +435,8 @@ class School(Scene):
             self.fight(Bully(self, who, talk.HELPER_FIGHT, talk.HELPER_LOST))
         elif self.person() == "bully":
             self.fight()
-        elif self.person() == "feind":
-            self.fight_feind()
+        elif self.person() == "fiend":
+            self.fight_fiend()
         else:
             self.app.say("Nobody here to fight.")
 
@@ -623,7 +623,7 @@ class School(Scene):
         near += [(k, w.x, w.height) for k, w in enumerate(c.walkers) if w.room == self.room]
         if self.room == "bathroom":
             near += [(k.who, k.x, 0.0) for k in self.stalls.kids if k is not self.stalls.loan and not isinstance(k.who, str)]
-            near += [(talk.FEIND, self.feind[0], 0.0)] if self.feind else []
+            near += [(talk.FIEND, self.fiend[0], 0.0)] if self.fiend else []
         near = [n for n in near if n[2] == self.height and abs(n[1] - self.x) < 18]
         return list({n[0]: n for n in sorted(near, key=lambda n: -abs(n[1] - self.x))}.values())
 
@@ -771,7 +771,7 @@ class School(Scene):
         who = self.person()
         at = who or self.level.place_at(self.x, self.height)
         if at and at != self.near:
-            name = {"bully": "somebody who wants to fight", "feind": "a feind"}.get(who) or f"your {who}" if who else self.stalls.describe(at) if at.to == "stall" else at.name
+            name = {"bully": "somebody who wants to fight", "fiend": "a fiend"}.get(who) or f"your {who}" if who else self.stalls.describe(at) if at.to == "stall" else at.name
             self.app.say(f"{name[0].upper()}{name[1:]}.")
         self.near = at
 
@@ -785,8 +785,8 @@ class School(Scene):
             return "customer"
         if self.bully and self.bully[0] == self.room and close(*self.bully[1:]):
             return "bully"
-        if self.feind and self.room == "bathroom" and close(self.feind[0], 0.0):
-            return "feind"
+        if self.fiend and self.room == "bathroom" and close(self.fiend[0], 0.0):
+            return "fiend"
         if self.girl and self.girl[0] == self.room and close(*self.girl[1:]):
             return "girlfriend"
         return None
@@ -804,8 +804,8 @@ class School(Scene):
             self.ask()
         elif who == "bully":
             self.fight()
-        elif who == "feind":
-            self.meet_feind()
+        elif who == "fiend":
+            self.meet_fiend()
         elif who == "girlfriend":
             self.busy_hands()
             self.app.push(FaceToFace(self, self.girl[1], lambda: None, GIRL), sound=False)
@@ -849,7 +849,7 @@ class School(Scene):
         self.inside = 0.0
         self.stalls.reset()
         self.check_in = self.rng.uniform(9.0, 22.0)
-        self.feind = [3.0, 1.2] if room == "bathroom" and self.rng.random() < 0.6 and self.iep != "leave" else None
+        self.fiend = [3.0, 1.2] if room == "bathroom" and self.rng.random() < 0.6 and self.iep != "leave" else None
         self.tray, self.sitting = None, False  # trays stay in the cafeteria
         self.lying, self.rest = None, 0.0
         self.settle()
@@ -961,12 +961,12 @@ class School(Scene):
 
     def begging(self, dt):
         """Somebody by the sinks who smelled it on you, and isn't quiet about it."""
-        if not self.feind or self.fighting or self.inside > 0 or self.app.stack[-1] is not self:
+        if not self.fiend or self.fighting or self.inside > 0 or self.app.stack[-1] is not self:
             return
-        self.feind[1] -= dt
-        if self.feind[1] <= 0:
-            self.feind[1] = self.rng.uniform(10.0, 16.0)
-            self.say_kid(self.fresh(talk.FEINDS), talk.FEIND, self.feind[0], 0.9, excited=1, name="The feind")
+        self.fiend[1] -= dt
+        if self.fiend[1] <= 0:
+            self.fiend[1] = self.rng.uniform(10.0, 16.0)
+            self.say_kid(self.fresh(talk.FIENDS), talk.FIEND, self.fiend[0], 0.9, excited=1, name="The fiend")
             self.check_in = max(3.0, self.check_in - 1.5) if self.check_in > 3.0 else self.check_in  # that carries
 
     def puffing(self, vape, seconds, x, late=0.0):
@@ -976,25 +976,25 @@ class School(Scene):
             self.soon(late, lambda: self.voices.append((sound, "bathroom", x, 0.0, 0.9)))
         self.app.cloud(x, 0.0, 0.4 + 0.25 * seconds, late + seconds)
 
-    def feed_feind(self):
+    def feed_fiend(self):
         """Let them hit the yart. Returns what happens."""
-        day, x = self.day, self.feind[0]
-        self.feind = None
+        day, x = self.day, self.fiend[0]
+        self.fiend = None
         if not day.works("yart"):
-            self.say_kid("Bro, it's fucking empty? Why would you do that to me?", talk.FEIND, x, 0.8, name="The feind")
+            self.say_kid("Bro, it's fucking empty? Why would you do that to me?", talk.FIEND, x, 0.8, name="The fiend")
             return "You don't have any yart to hit. They walk out."
         day.left["yart"] = max(0.0, day.left["yart"] - 18.0)
         cash = self.rng.randrange(4, 13)
         day.cash += cash
         day.score += 40
         self.puffing("yart", 6.8, x)
-        self.say_kid(self.fresh(talk.FEIND_THANKS), talk.FEIND, x, 0.8, name="The feind")
+        self.say_kid(self.fresh(talk.FIEND_THANKS), talk.FIEND, x, 0.8, name="The fiend")
         return f"They hit it for way too long, and give you {cash} dollars. 40 points."
 
-    def meet_feind(self):
+    def meet_fiend(self):
         self.held.clear()
         self.engine.vape_release()
-        x = self.feind[0]
+        x = self.fiend[0]
 
         def leave(news):
             def fn(app):
@@ -1006,20 +1006,20 @@ class School(Scene):
             return fn
 
         def no():
-            self.say_kid(self.fresh(talk.FEIND_BEGS), talk.FEIND, x, 0.8, name="The feind")
-            self.feind[1] = 4.0
+            self.say_kid(self.fresh(talk.FIEND_BEGS), talk.FIEND, x, 0.8, name="The fiend")
+            self.fiend[1] = 4.0
             return "They don't take it well."
 
         def swing():
             self.app.stack.pop()  # the menu
-            self.fight_feind()
+            self.fight_fiend()
 
-        items = [("Let them hit the yart", self.feed_feind), ("Tell them no", no), ("Swing on them", swing)]
+        items = [("Let them hit the yart", self.feed_fiend), ("Tell them no", no), ("Swing on them", swing)]
         self.app.push(Live(self, "They want the yart.", [Action(t, leave(fn), sound=None) for t, fn in items]), sound=False)
 
-    def fight_feind(self):
-        self.feind = None
-        self.fight(Bully(self, talk.FEIND, talk.FEIND_FIGHT, talk.FEIND_LOST))
+    def fight_fiend(self):
+        self.fiend = None
+        self.fight(Bully(self, talk.FIEND, talk.FIEND_FIGHT, talk.FIEND_LOST))
 
     def look_in(self):
         if self.day.goose > 0:
@@ -1045,7 +1045,7 @@ class School(Scene):
         if self.flutes.after_you:
             self.flutes.escape("The flutes are still waiting at the door.")
         self.let_go_of_keys()
-        self.coming, self.feind = [], None
+        self.coming, self.fiend = [], None
         self.stalls.reset()
         self.app.push(Strip(self, self.rng, self.make_reader), sound=False)
 

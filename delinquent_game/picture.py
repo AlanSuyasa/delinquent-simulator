@@ -293,8 +293,8 @@ class Picture:
                 add("customer", *s.customer, "", "waiting for a package")
             if s.bully and s.bully[0] == s.room and not s.fighting:
                 add("bully", *s.bully[1:], "", "wants to fight")
-            if s.feind and s.room == "bathroom":
-                add("feind", s.feind[0], 0.0, "", "wants the yart")
+            if s.fiend and s.room == "bathroom":
+                add("fiend", s.fiend[0], 0.0, "", "wants the yart")
             if s.girl and s.girl[0] == s.room:
                 add("girl", *s.girl[1:], "hair", "your girlfriend")
             if s.room == "office":

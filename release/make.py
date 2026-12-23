@@ -117,6 +117,10 @@ def main():
     shutil.copytree(WORK / "dist/Delinquent", folder)
     words = (GAME / "release/readme.txt").read_text(encoding="utf-8")
     (folder / "readme.txt").write_text(words, encoding="utf-8", newline="\r\n")
+    sys.path.insert(0, str(GAME))
+    from delinquent_game.update import VERSION
+
+    (folder / "version.txt").write_text(VERSION + "\n", encoding="utf-8")
     licenses(folder / "licenses")
     source(OUT / f"{NAME} source.zip")
     check(folder, OUT / f"{NAME} source.zip")

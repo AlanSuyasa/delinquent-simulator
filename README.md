@@ -32,6 +32,15 @@ Tests: `.venv\Scripts\python.exe -m unittest discover tests`, and `cargo test --
 
 `.venv\Scripts\python.exe release\make.py` makes a copy to give to people, in `dist`.
 
+### Releasing a new version
+
+Copies of the game check `version.json` here when they start, and update themselves to a newer version.
+
+1. Change `VERSION` in `delinquent_game/update.py`.
+2. `.venv\Scripts\python.exe release\make.py`
+3. `.venv\Scripts\python.exe release\publish.py "What's new"` uploads the zips as a GitHub release, then
+   changes `version.json` and pushes it.
+
 ## What's where
 
 - `delinquent_game/` and `main.py`: the game. `levels/`, `text/` and `sounds/` are what it reads.

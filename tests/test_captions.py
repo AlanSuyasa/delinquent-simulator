@@ -17,7 +17,7 @@ class CaptionsTest(SchoolCase):
     def setUp(self):
         self.begin(3)
         self.no_principal()
-        self.s.friend = self.s.bully = self.s.feind = None
+        self.s.friend = self.s.bully = self.s.fiend = None
         self.s.crowd.scatter()
         self.s.crowd.until_chat = 1e9
         self.app.said_lately.clear()
@@ -130,10 +130,10 @@ class RepeatsTest(SchoolCase):
         self.no_principal()
         self.put(8.0, room="bathroom")
         self.s.check_in = 1e9
-        self.s.feind = [6.0, 1.0]
+        self.s.fiend = [6.0, 1.0]
         self.engine.made.clear()
         self.run_for(240)
-        lines = talk.FEINDS + talk.STALL_TALK + [c[0] for c in talk.GEEK]
+        lines = talk.FIENDS + talk.STALL_TALK + [c[0] for c in talk.GEEK]
         said = collections.Counter(t for t in self.heard() if t in lines)
         self.assertGreater(sum(said.values()), 40)
         self.assertEqual([t for t, n in said.items() if n > 1], [])

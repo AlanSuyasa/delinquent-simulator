@@ -14,7 +14,7 @@ class ChickenCase(SchoolCase):
         super().setUp()
         self.period(4)
         self.s.check_in = 1e9
-        self.s.bully = self.s.friend = self.s.feind = None
+        self.s.bully = self.s.friend = self.s.fiend = None
         self.s.crowd.scatter()
         self.kid = self.s.stalls.kids[0]
         self.put(self.kid.x, room="bathroom")
@@ -148,7 +148,7 @@ class ContestTest(ChickenCase):
 class LoseItTest(SchoolCase):
     def crowd(self, room, x):
         self.no_principal()
-        self.s.friend = self.s.feind = None
+        self.s.friend = self.s.fiend = None
         self.s.crowd.scatter()
         self.s.crowd.groups = [(room, x, 0.0, 0, 3), (room, x + 2, 0.0, 6, 7)]
         self.s.crowd.until_chat = 1e9
@@ -187,7 +187,7 @@ class LoseItTest(SchoolCase):
         self.no_principal()
         self.s.check_in = 1e9
         self.put(8.0, room="bathroom")
-        self.s.feind, self.s.stalls.kids = None, []
+        self.s.fiend, self.s.stalls.kids = None, []
         self.engine.made.clear()
         self.run_for(60)
         geek = {t for chat in talk.GEEK for t in chat}

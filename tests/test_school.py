@@ -325,7 +325,7 @@ class StallTest(SchoolCase):
         super().setUp()
         self.put(15.0, room="bathroom")
         self.s.check_in = 1e9
-        self.s.feind = self.s.friend = None
+        self.s.fiend = self.s.friend = None
         self.s.crowd.scatter()
         self.kid = stalls.Kid(4, 17.0, "yart", 1e9)
         self.s.stalls.kids = [self.kid]
@@ -431,11 +431,11 @@ class StallTest(SchoolCase):
         press(self.app, "b")
         self.assertIn("Nobody here", self.app.speech.last)
 
-    def test_b_feeds_the_feind(self):
+    def test_b_feeds_the_fiend(self):
         self.put(3.0, room="bathroom")
-        self.s.feind = [3.0, 9.0]
+        self.s.fiend = [3.0, 9.0]
         press(self.app, "b")
-        self.assertIsNone(self.s.feind)
+        self.assertIsNone(self.s.fiend)
         self.assertEqual(self.day.left["yart"], 32.0)
 
 
@@ -660,7 +660,7 @@ class NotPayingAttentionTest(SchoolCase):
 
     def test_he_leaves_the_bathroom_and_stays_gone_over_the_bell(self):
         self.put(6.0, 0.0, "bathroom")
-        self.s.feind, self.s.inside = None, 3.0
+        self.s.fiend, self.s.inside = None, 3.0
         self.s.principal.calm = 99.0
         self.tip("in the boiler room")
         self.s.check_in = 0.5
@@ -722,22 +722,22 @@ class NotPayingAttentionTest(SchoolCase):
         self.assertEqual((self.day.strikes, self.app.stack[-1]), (0, self.l))
 
 
-class FeindTest(SchoolCase):
+class FiendTest(SchoolCase):
     def setUp(self):
         super().setUp()
         self.no_principal()
         self.s.friend = None
         self.put(3.0, room="bathroom")
         self.s.check_in = 1e9
-        self.s.feind = [3.0, 0.1]
+        self.s.fiend = [3.0, 0.1]
         self.day.left["yart"] = 50.0
 
     def test_they_want_the_yart(self):
         self.run_for(0.5)
-        self.assertTrue(any(x in talk.FEINDS for x in self.heard()))
+        self.assertTrue(any(x in talk.FIENDS for x in self.heard()))
         press(self.app, "return")
         press(self.app, "return")
-        self.assertEqual((self.day.left["yart"], self.day.score, self.s.feind), (32.0, 40, None))
+        self.assertEqual((self.day.left["yart"], self.day.score, self.s.fiend), (32.0, 40, None))
         self.assertGreater(self.day.cash, 20)
 
     def test_saying_no_and_hitting_them(self):
@@ -745,14 +745,14 @@ class FeindTest(SchoolCase):
         press(self.app, "down")
         press(self.app, "return")
         self.assertIs(self.app.stack[-1], self.s)
-        self.assertIsNotNone(self.s.feind)
+        self.assertIsNotNone(self.s.fiend)
         press(self.app, "x")
         f = self.app.stack[-1]
         self.assertIsInstance(f, fight.Fight)
         f.state = "open"
         press(self.app, "space")
         self.tick()
-        self.assertTrue(any(x in talk.FEIND_FIGHT for x in self.heard()))
+        self.assertTrue(any(x in talk.FIEND_FIGHT for x in self.heard()))
 
     def test_you_can_fight_somebody_for_helping(self):
         self.put(20.0)
