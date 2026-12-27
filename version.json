@@ -1,5 +1,5 @@
 {
-  "version": "0.7",
-  "download": "https://github.com/AlanSuyasa/delinquent-simulator/releases/download/v0.7/Delinquent-Simulator.zip",
-  "notes": "You're Jayden now, and he talks. Paige, second chair flute, is somebody you can build something with, with a huge conversation menu. Alena is your friend who needs a TVI too. Everybody says one line at a time. Fights are beat-up style with the cane, fists or the gun. Walk around class when the teacher sits down to grade. Real recorded footsteps and doors, a real-sounding fire alarm, the morning news, dreams and classmates you get to know. Cerence voices for Paige, Alena and strangers if you have Cerence: you need to download it, and the link will be provided soon."
+  "version": "0.7.1",
+  "download": "https://github.com/AlanSuyasa/delinquent-simulator/releases/download/v0.7.1/Delinquent-Simulator.zip",
+  "notes": "Fixes: only boys' voices in the boys' bathroom (no more women's Cerence voices in there), and nobody but you talks with Jayden's voice any more: the stall kids, the tuba player in lung for lung and the hallway crowd all have their own."
 }
