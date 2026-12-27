@@ -71,6 +71,7 @@ def main():
                 from delinquent_game import classmates
 
                 classmates.STRANGERS[:] = app.classmate.strangers  # kids you don't know, in class
+                classmates.STRANGER_BOYS[:] = app.classmate.boys  # and the ones who can be in the boys' bathroom
         app.babble = delinquent_engine.crowd
         app.start_babble()
     try:

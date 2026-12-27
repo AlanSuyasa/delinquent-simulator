@@ -139,6 +139,10 @@ class Cerence:
 ENGINE = Cerence()
 
 
+# The men among the English voices (from the Voice Manager's list): the boys you don't know.
+MEN = {"Daniel", "Evan", "Lee", "Malcolm", "Nathan", "Oliver", "Rishi", "Tom"}
+
+
 def strangers():
     """{kid number: (voice, "embedded-compact")}: every English compact voice here but Samantha
     (she's Paige), each one a kid you don't know (the user, 2026-12-26: "for random characters")."""
@@ -170,4 +174,5 @@ def classmate(fallback, from_pcm, app):
         return fallback(text, who, breath, speed, seed, excited)
 
     make.strangers = list(others)
+    make.boys = [k for k, (name, _) in others.items() if name in MEN]
     return make

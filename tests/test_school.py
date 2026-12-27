@@ -1945,3 +1945,20 @@ class SpotsTest(unittest.TestCase):
             for p in level.places:
                 if p.height == height:
                     self.assertGreater(abs(p.x - x), 1.4, (room, x, p.name))
+
+
+class BoysBathroomTest(SchoolCase):
+    def test_only_boys_in_the_boys_bathroom_and_never_you_or_your_sister(self):
+        from delinquent_game import classmates, crowd, stalls
+
+        classmates.STRANGERS[:], classmates.STRANGER_BOYS[:] = [100, 101, 102], [101]  # 100 and 102 have women's voices
+        try:
+            for _ in range(30):
+                for room, x, height, a, b in self.s.crowd.regulars():
+                    if room == "bathroom":
+                        self.assertTrue({a, b} <= set(classmates.BOYS + [101]), (a, b))
+                    self.assertFalse({a, b} & {1, 2}, "your sister, or you")
+            self.assertFalse(set(stalls.KIDS) & {1, 2, 3, 5})
+            self.assertNotIn(2, crowd.WALKING)
+        finally:
+            classmates.STRANGERS[:], classmates.STRANGER_BOYS[:] = [], []

@@ -8,6 +8,7 @@ SPOTS = [(9.0, 0.0), (17.0, 0.0), (26.0, 0.0), (34.0, 0.0), (43.0, 0.0), (53.0, 
 TABLES = [(8.0, 0.0), (13.0, 0.0), (20.0, 0.0)]
 STRETCHES = [(2.0, 45.0, 0.0), (50.0, 80.0, 0.0), (23.0, 61.0, 3.5)]
 KIDS = 8
+WALKING = [0, 3, 4, 5, 6, 7]  # the voices of the kids walking past: not your sister's or yours
 # How loud the babble is: (room, whether it's lunch)
 BABBLE_LEVEL = {("school", False): 0.32, ("school", True): 0.14, ("cafeteria", True): 0.75}
 # What there is to talk about in some rooms
@@ -17,10 +18,18 @@ HELP_TIME = 16.0  # seconds somebody helps you for
 
 
 def anybody():
-    """The kids standing about talking: the eight ReLoq C ones, and the Cerence strangers if they're here."""
+    """The kids standing about talking: ReLoq C's, but not 1 (your sister) or 2 (you, Jayden), and
+    the Cerence strangers if they're here."""
     from .classmates import STRANGERS
 
-    return [*range(KIDS), *STRANGERS]
+    return [k for k in range(KIDS) if k not in (1, 2)] + STRANGERS
+
+
+def boys():
+    """Who can be in the boys' bathroom."""
+    from .classmates import BOYS, STRANGER_BOYS
+
+    return [*BOYS, *STRANGER_BOYS]
 
 
 class Walker:
@@ -66,7 +75,7 @@ class Crowd:
 
     def regulars(self):
         """There's always somebody in the bathroom. They're not there to go to the bathroom."""
-        kids = self.rng.sample(anybody(), 4)
+        kids = self.rng.sample(boys(), 4)  # it's the boys' bathroom
         found = [("bathroom", 5.0, 0.0, *kids[:2]), ("bathroom", 11.5, 0.0, *kids[2:])]
         # And in the gym and the band hall. And behind the bleachers, though nobody will say so.
         for room, x in (("gym", 19.0), ("gym", 31.0), ("band", 6.5), ("band", 13.5), ("bleachers", 6.0)):
@@ -171,7 +180,7 @@ class Crowd:
         if self.clumsy > 0 or self.helper or s.fighting:
             return
         cane = s.x + way * 1.0
-        near = [(g[1], g[2], g[3]) for g in self.groups if g[0] == s.room] + [(w.x, w.height, k % KIDS) for k, w in enumerate(self.walkers) if w.room == s.room]
+        near = [(g[1], g[2], g[3]) for g in self.groups if g[0] == s.room] + [(w.x, w.height, WALKING[k % len(WALKING)]) for k, w in enumerate(self.walkers) if w.room == s.room]
         hit = next((n for n in near if n[1] == s.height and abs(n[0] - cane) < 0.8), None)
         if not hit:
             return

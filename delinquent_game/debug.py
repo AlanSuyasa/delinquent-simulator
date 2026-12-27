@@ -337,7 +337,7 @@ def events(here):
                 p.turn_to(s.x)
 
         def helper():
-            s.crowd.helper = [2, HELP_TIME, 0.5]
+            s.crowd.helper = [4, HELP_TIME, 0.5]  # not 2: that's you
 
         def fight():
             s.fight()

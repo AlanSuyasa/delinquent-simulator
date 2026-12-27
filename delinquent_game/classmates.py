@@ -80,6 +80,8 @@ def make_amen(make, rng, text="Amen.", voices=None):
 DEVIN = 0
 NAMED = {0: "Devin", 11: "Marcus", 12: "Aaliyah", 13: "Ethan", 14: "Jordan", 15: "Nate", 8: "Brianna", 16: "Paige"}
 ANYBODY = [3, 4, 5, 6, 7]  # kids you don't know. Not 1, your sister, nor 2, which is you
+BOYS = [0, 4, 6, 7]  # the ReLoq C kids who sound like boys: for the boys' bathroom (2 is you, 1 your sister, 3 and 5 sound like girls)
+STRANGER_BOYS = []  # the strangers with men's voices
 STRANGERS = []  # more kids you don't know, with Cerence voices, when it's here (main.py, cerence.strangers)
 BESIDE_DEVIN = 0.3  # how often Devin's the one beside you
 

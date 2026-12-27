@@ -30,7 +30,7 @@ class Rung:
 LADDER = [
     Rung(4, "Kyle", 7.5, 0.25, 0.15, "I'm Kyle. I've never lost. I've never played.", "Oh my god, I can see my own blood.", "Wait, I won? I won! Mom!"),
     Rung(7, "the one from Chick-fil-A", 11.0, 0.5, 0.35, "It's my pleasure to destroy you.", "That was not my pleasure.", "My pleasure. Again."),
-    Rung(2, "the tuba player", 15.0, 0.65, 0.4, "I can hold a low F for a minute, bro.", "I've got to go lie down in the tuba.", "It's all in the diaphragm."),
+    Rung(6, "the tuba player", 15.0, 0.65, 0.4, "I can hold a low F for a minute, bro.", "I've got to go lie down in the tuba.", "It's all in the diaphragm."),
     Rung("tvi", "your TVI", 19.0, 0.85, 0.6, "Oh, it's you, honorable I've been doing this since 1987.", "Well. I'm putting that in your I E P.", "That's called experience. Drink some water."),
 ]
 

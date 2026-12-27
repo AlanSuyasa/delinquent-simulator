@@ -4,7 +4,7 @@ cloud comes over the top."""
 
 from . import chicken, talk
 
-KIDS = {2: (105.0, 1.25), 4: (150.0, 1.05), 7: (185.0, 1.0)}  # who, and how each of them coughs: pitch and size
+KIDS = {6: (105.0, 1.25), 4: (150.0, 1.05), 7: (185.0, 1.0)}  # who (boys: it's the boys' bathroom, and 2 is you), and how each of them coughs: pitch and size
 WITHIN = 2.2  # metres a hand reaches, from stall to stall
 ENOUGH = 3  # hits of yours before they've had plenty
 TAKES = 8.0  # percent of yours each one uses

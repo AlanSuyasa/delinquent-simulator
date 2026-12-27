@@ -16,7 +16,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-VERSION = "0.7"
+VERSION = "0.7.1"
 REPO = "AlanSuyasa/delinquent-simulator"
 FEED = os.environ.get("DELINQUENT_UPDATE_FEED") or f"https://raw.githubusercontent.com/{REPO}/main/version.json"
 AGENT = "Delinquent-Simulator-updater"

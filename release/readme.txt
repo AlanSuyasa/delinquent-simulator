@@ -8,7 +8,7 @@ Ok so basically before we get into this here's some stuff if you just wanna star
 
 
 HIGH SCHOOL DELINQUENT SIMULATOR
-Version 0.7
+Version 0.7.1
 
 
 WHAT IS THIS
