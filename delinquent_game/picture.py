@@ -12,7 +12,7 @@ from medbox_engine.menu import Menu
 
 from . import gym
 from .drive import Drive
-from .fight import SIDE, Fight
+from .fight import Fight
 from .scene import Scene
 from .science import Science
 
@@ -111,6 +111,31 @@ class Picture:
             self.word(f"{score} points", W / 2, 46)
             if self.app.high > WAVY:
                 self.wave(min(1.0, self.app.high))
+            if self.strobing(s):  # every strobe in the building, once a second, all together
+                self.small.fill((255, 255, 255), special_flags=self.pg.BLEND_RGB_MAX)
+
+    # The school's horn and strobe units, high on the hallway walls, downstairs and up.
+    ALARMS = [(8.0, 0.0), (26.0, 0.0), (44.0, 0.0), (58.0, 0.0), (72.0, 0.0), (28.0, 3.5), (46.0, 3.5), (60.0, 3.5)]
+
+    def strobing(self, s):
+        alarm = getattr(s, "alarm", None)
+        if not alarm or getattr(s, "room", "") != "school" or not alarm[0] <= self.app.clock <= alarm[1]:
+            return False
+        return (self.app.clock - alarm[0]) % 1.0 < 0.09
+
+    def alarms(self, s):
+        if getattr(s, "room", "") != "school" or getattr(s, "alarm", False) is False:
+            return
+        flash = self.strobing(s)
+        for x, height in self.ALARMS:
+            px, py = self.px(x), self.py(height) - 74
+            if abs(px - W / 2) > W:
+                continue
+            self.box(px - 7, py - 6, 14, 12)  # the horn's grille
+            self.box(px - 4, py + 7, 8, 5)  # the strobe's lens, underneath
+            if flash:
+                for dx, dy in ((-14, 4), (14, 4), (-10, 16), (10, 16), (0, 20)):
+                    self.line(px, py + 10, px + dx, py + 10 + dy)
 
     def move_camera(self, s):
         level = getattr(s, "level", s)
@@ -207,6 +232,7 @@ class Picture:
             for t in r.passing:
                 if t < 3.0:  # coming straight at you
                     self.car(self.px(r.middle), self.py(0.0), 62.0 / (1.0 + 1.6 * max(0.0, t)))
+        self.alarms(s)
         self.everybody(s)
         self.you(s, fight)
 
@@ -295,8 +321,8 @@ class Picture:
                 add("bully", *s.bully[1:], "", "wants to fight")
             if s.fiend and s.room == "bathroom":
                 add("fiend", s.fiend[0], 0.0, "", "wants the yart")
-            if s.girl and s.girl[0] == s.room:
-                add("girl", *s.girl[1:], "hair", "your girlfriend")
+            if s.alena and s.alena[0] == s.room:
+                add("girl", *s.alena[1:], "hair", "Alena")
             if s.room == "office":
                 add("tvi", 4.4, 0.0, "hair", "your TVI")
             elif s.room == "club":
@@ -333,9 +359,9 @@ class Picture:
         x, y = self.px(x), self.py(height)
         way = s.facing
         if fight and not fight.over:
-            way = fight.side
-            foe = self.px(s.x + SIDE * way)
-            coming = fight.state == "coming"
+            way = fight.toward()
+            foe = self.px(fight.x)
+            coming = fight.state == "winding"
             self.man(foe, y, "", "", -way, (foe - 20 * way, y - 38) if coming else None)
             if coming:
                 self.word("!", foe, y - TALL - 14, True)

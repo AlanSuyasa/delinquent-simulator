@@ -79,6 +79,7 @@ class Day:
         self.goose = 0.0  # seconds more that the principal spends looking where you told Tyler
         self.goose_at = ""  # where that is
         self.searched = set()  # and everywhere they've looked today
+        self.event = ""  # what's different about today (events.EVENTS), or ""
 
     # ----------------------------------------------------------------- the clock
 
@@ -103,7 +104,7 @@ class Day:
         if self.remaining <= 0:
             self.ring()
             return "bell"
-        if not self.period.room and self.next_class() and self.remaining <= WARNING and not self.warned:
+        if not self.period.room and self.next_class() and not (self.event == "half_day" and self.period.lunch) and self.remaining <= WARNING and not self.warned:
             self.warned = True
             return "warning"
         return None
@@ -115,7 +116,9 @@ class Day:
             self.lose(SKIPPED)
         self.t = 0.0
         self.warned = self.here = self.hall_pass = False
-        if self.now + 1 == len(self.periods):
+        if self.event == "half_day" and self.period.lunch:
+            self.why_over = "Half day. They let everybody out after lunch."
+        elif self.now + 1 == len(self.periods):
             self.why_over = "They locked the building and walked you out."
         else:
             self.now += 1
@@ -124,7 +127,7 @@ class Day:
         """You're in the right room. Returns whether you were late."""
         if self.here:
             return False
-        late = self.t > 3.0
+        late = self.t > 3.0 and not (self.event == "sub" and self.period.room == "math")  # he doesn't take attendance
         self.here = True
         if late:
             self.late += 1

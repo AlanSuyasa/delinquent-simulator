@@ -235,6 +235,7 @@ class Chicken:
         self.stop_theirs()
         self.engine.vape_limits(LONGEST, LONGEST)
         s.voices.clear()
+        s.qso.clear()
         s.coming = []  # nobody finishes what they were going to say
         self.app.say("Shoes. Let go.")
         for k in range(4):

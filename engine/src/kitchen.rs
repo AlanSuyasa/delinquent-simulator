@@ -363,11 +363,11 @@ pub const FX: [(&str, &str); 19] = [
     ("clove", "A kretek crackling"),
     ("gurgle", "Your stomach"),
     ("hurl", "Too much nicotine"),
-    ("subs", "Your girlfriend's car"),
+    ("subs", "Alena's brother's car"),
     ("ring", "The TVI's phone"),
     ("riff0", "Half a riff"),
     ("riff1", "The whole riff"),
     ("strum", "Somebody trying out a guitar"),
     ("pads", "A kid on electronic drums"),
-    ("bong1", "Your girlfriend's turn"),
+    ("bong1", "Paige or Alena's turn"),
 ];

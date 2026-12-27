@@ -11,7 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from medbox_engine.menu import Action, Info, Menu, Submenu
 
 from . import bench, bible
-from .classmates import Classmates
+from . import classmates
+from .classmates import SEATS, Classmates
 from .day import STRIKES, WORTH
 from .subtitles import said_by
 
@@ -25,6 +26,16 @@ BLUR = 10.0  # how many times faster class goes by when you're asleep
 SNORED = 0.05  # how likely you are to be noticed, each second of that
 RESTED = 40  # points for sleeping right through to the bell
 TOLD = 25  # points lost for being told off
+# Walking round the room (the user, 2026-12-26), while the teacher isn't teaching: grading papers.
+FREE = ("grading",)  # when the teacher's sat down, and may have said you can get up
+FREE_CHANCE = 0.5  # how often it's "walk around", not "do your work"
+FREE_COVER = 0.45  # in free time whispering and walking are fine: only a cough or a big hit is heard
+FREE_LONG = (60.0, 90.0)  # seconds of free time
+SKIP = 60.0  # seconds of class that go by while you do your work
+AISLE = (3.0, 13.0)  # how far you can walk, along the room
+DESK = 0.65  # how near a desk you have to be to talk to whoever's in it
+STRIDE, STRIDE_SECONDS = 1.0, 0.4
+CIDS = {11: "marcus", 12: "aaliyah", 13: "ethan", 14: "jordan", 15: "nate", 8: "brianna", 16: "paige"}  # voices you can get to know
 
 KEYS = [
     "Hold Backspace to pull, let go to breathe out. V changes vape",
@@ -35,7 +46,8 @@ KEYS = [
     "Riskier hits score more: double during a prayer, triple while he's looking. So does a blinker",
     "If he catches you, he takes that vape. Lose them both and you're done",
     "The kid on your right warns you when he's about to look up. That's always true",
-    "T whispers to Devin, beside you. P gets your phone out under the desk. Z puts your head down and sleeps",
+    "Sometimes he sits down to grade papers, and says do your work, and time goes by, or you may walk around. Then Left and Right get you up, and Enter talks to whoever's desk you're at. Who's in class is different every time. Don't be too loud",
+    "T whispers to whoever's beside you. P gets your phone out under the desk. Z puts your head down and sleeps",
     "Talking can be heard, a phone can be seen, and FaceTime in class is exactly as bad an idea as it sounds",
     "To get out of class, text Tyler where the vapes are. The principal runs off to look. Then press Escape, and walk out",
     "S says your score, the time left and how suspicious he is",
@@ -116,7 +128,7 @@ def percent(lesson):
     return [f"Let me see. {round(lesson.day.left['geekbar'])} percent."]
 
 
-# What you can whisper to Devin, and what he says back.
+# What you can whisper to whoever's beside you, and what they say back.
 IN_CLASS = [
     ("Is the teacher looking?", looking),
     ("What percent am I on?", percent),
@@ -142,7 +154,6 @@ class ClassMenu(Menu):
 class Science:
     tone = "classroom"
     height = 0.0
-    x = SEAT
     TOLD_OFF = ["The book of Proverbs has a word for you, and the word is sluggard.", "Eyes up here. The Lord isn't in your lap.", "Would you like to share that with the congregation?"]
     TITLE = "Science class"
     KEYS = KEYS
@@ -151,7 +162,12 @@ class Science:
     PASS = "They have both your vapes. He writes you a pass to go and see your TVI about your choices."
     HE, TAKES = "He's", "He takes the"
     RISKY = ("staring", "walking", "warning")  # when he can see you
-    CHATTY = ("reading", "page")  # when anybody dares to whisper
+    CHATTY = ("reading", "page", "grading")  # when anybody dares to whisper
+    LOOKING = "lookout"  # what the kid beside you whispers when he's about to look up
+    # When he sits down to grade (the user, 2026-12-26): either do your work, and time goes by, or walk about.
+    DO_WORK = ["Do your work. Quietly. The Lord is grading you too.", "Read the next chapter to yourselves. In silence."]
+    FREE_TIME = ["You may walk around. Don't be too loud.", "Stretch your legs. Fellowship. Quietly."]
+    SIT_DOWN = ["Back to your seats, everybody.", "All right. Sit down. Eyes up here."]
 
     def __init__(self, make, kid=None, rng=random, reader=Reader, day=None, first="", late=False):
         self.had = False  # whether you came in with a vape
@@ -163,7 +179,18 @@ class Science:
         self.reader = reader(make, rng)
         self.make = make
         self.kid = kid  # makes the classmates' voices, or None
-        self.kids = Classmates(kid, rng, self.reader, SEAT, BACK)
+        # On a real day, who's in class is different every time; to practise, it's the usual lot.
+        self.kids = Classmates(kid, rng, self.reader, SEAT, BACK, classmates.roster(rng) if day else None)
+        self.kids.namer = self.seat_name
+        self.x = SEAT  # where you are along the room: at your desk, or up and walking
+        self.walking = 0  # which way, while the arrow is down
+        self.stride = 0.0
+        self.by = None  # the desk you're beside
+        self.talked_to = {}  # seat -> how many things you've said to them
+        self.free = False  # whether the teacher said you can walk around
+        self.after = ""  # what the teacher's announcement leads to: "work" or "free"
+        self.clock = 0.0  # seconds of class so far
+        self.until = {}  # who -> when what they're saying is over: one line at a time each
         self.choir = 0.0  # seconds of amen still to come, which covers you
         self.answer = False  # whether the class will say amen to this verse
         self.lookout = False  # whether you'll be told that he's about to look
@@ -251,7 +278,11 @@ class Science:
             self.wake()
             return
         self.held.add(n)
-        if n == "escape":
+        if n in ("left", "right"):
+            self.get_up(1 if n == "right" else -1)
+        elif n in ("return", "enter") and self.x != SEAT:
+            self.talk_to_desk()
+        elif n == "escape":
             self.pause()
         elif n == "f1":
             self.stop_for_menu()
@@ -276,7 +307,173 @@ class Science:
     def key_up(self, app, key):
         if key.name == "backspace" and "backspace" in self.held:
             self.engine.vape_release()
+        if key.name in ("left", "right") and self.walking == (1 if key.name == "right" else -1):
+            self.walking = 0
         self.held.discard(key.name)
+
+    # ----------------------------------------------------------------- walking round the room
+
+    def seat_name(self, seat):
+        """What to call whoever sits there: by name, if you know them."""
+        voice = self.kids.voices[seat]
+        if voice == classmates.DEVIN:
+            return "Devin"
+        cid = CIDS.get(voice)
+        if cid and self.life:
+            from . import friends
+
+            if friends.known(self.life, cid):
+                return classmates.NAMED[voice]
+        return "A girl with a flute" if voice == 16 else "A kid"
+
+    def get_up(self, way):
+        if self.x == SEAT and not (self.free and self.state in FREE):
+            self.app.say(f"Not now. Sometimes when {self.HE.lower()[:-2]} sits down to grade, {self.HE.lower()[:-2]} lets you walk around.")
+            return
+        if self.desk:
+            return
+        self.walking = way
+        self.step_round(way)
+
+    def step_round(self, way):
+        self.stride = STRIDE_SECONDS
+        to = max(AISLE[0], min(AISLE[1], self.x + way * STRIDE))
+        if to == self.x:
+            self.engine.tap("wood", 0.3, **self.heard(self.x + way * 0.5, 0.0, 0.4))
+            self.app.say("The wall." if way > 0 else "The front desks.")
+            return
+        if self.x == SEAT:
+            self.app.say("You get up.", interrupt=False)
+        self.x = to
+        self.kids.seat = to
+        self.engine.stand(self.x, 0.0, BACK)
+        self.engine.step("tile", "sneakers", 0.5)
+        if abs(self.x - SEAT) < 1e-6:
+            self.x, self.walking, self.by = SEAT, 0, None
+            self.app.say("You sit back down.")
+            return
+        near = min(range(len(SEATS)), key=lambda k: abs(SEATS[k][1] - self.x))
+        if abs(SEATS[near][1] - self.x) <= DESK:
+            if near != self.by:
+                self.by = near
+                self.app.say(f"{self.seat_name(near)}'s desk.", interrupt=False)
+        else:
+            self.by = None
+
+    def sit_back_down(self):
+        self.x, self.walking, self.by = SEAT, 0, None
+        self.kids.seat = SEAT
+        self.engine.stand(SEAT, 0.0, BACK)
+
+    def walk_round(self, dt):
+        if self.walking:
+            self.stride -= dt
+            if self.stride <= 0:
+                self.step_round(self.walking)
+        if self.state not in FREE and self.free:
+            self.free = False  # free time is over: back to your seat, and that's all
+            if self.x != SEAT:
+                self.put_down()
+                self.sit_back_down()
+                if self.state not in ("warning", "caught"):
+                    self.interrupt(pick(self.rng, self.SIT_DOWN), "warning", (0.3, 0.4))
+                self.app.say("Free time's over. You go back and sit down.", interrupt=False)
+
+    # ----------------------------------------------------------------- the teacher sits down
+
+    def sit_down(self, free=None):
+        """The teacher sits down to grade, and says either do your work, or walk around (free: force one)."""
+        if free is None:
+            free = self.rng.random() < FREE_CHANCE
+        words = pick(self.rng, self.FREE_TIME if free else self.DO_WORK)
+        self.after = "free" if free else "work"
+        self.remark = (words, 0.3, 0.4, self.voice(words, 0.3, 0.4))
+        self.go("announcing")
+
+    def do_announcing(self):
+        if self.remark:
+            words, a, b, sound = self.remark
+            if sound.done():
+                self.speak(sound.result(), words, a, b, True)
+                self.remark = None
+            return
+        if self.speaking:
+            return
+        if self.after == "work":
+            self.skip()
+        else:
+            self.free = True
+            self.app.say("Left and Right get you up. Enter talks to whoever's desk you're at. Not too loud.", interrupt=False)
+            self.grading(self.rng.uniform(*FREE_LONG))
+
+    def skip(self):
+        """You do your work, and time goes by."""
+        if self.day:
+            gone = max(0.0, min(SKIP, self.day.remaining - 8.0))
+            self.day.t += gone
+            self.left = self.day.remaining
+        else:
+            gone = max(0.0, min(SKIP, self.left - 8.0))
+            self.left -= gone
+        self.app.tell(f"You do your work. {int(gone)} seconds go by.")
+        self.after_work()
+
+    def after_work(self):
+        self.go("page", 1.5)
+        self.turn_pages()
+
+    def grading(self, long):
+        self.shuffle = 0.0
+        self.lookout = self.rng.random() < 0.5
+        self.go("grading", long)
+        self.soon(self.rng.uniform(2.0, 5.0), lambda: self.chat("idle"))
+
+    def talk_to_desk(self):
+        if self.by is None:
+            self.app.say("Nobody's desk here.")
+            return
+        self.converse(self.by, self.desk_topics(self.by), CIDS.get(self.kids.voices[self.by]))
+
+    def desk_topics(self, seat):
+        """What you can whisper to them: a classmate you can get to know has their own things."""
+        cid = CIDS.get(self.kids.voices[seat])
+        if not cid or not self.life:
+            return IN_CLASS
+        from . import friends, paige
+        from .phone import prune
+
+        contact = paige.talking(self) if cid == "paige" else friends.talking(self, friends.BY_ID[cid])
+        return prune(contact.topics, lambda t: t[0] != "Can I get your number?" or cid == "paige") + IN_CLASS[:2]
+
+    def converse(self, seat, topics, cid=None):
+        """Whispering with whoever's in that seat: one line from them at a time."""
+        name = self.seat_name(seat)
+
+        def say(topic):
+            def fn(app):
+                if any(a[1] == seat for a in self.asides):
+                    app.say("Let them finish.")
+                    return
+                self.murmuring, self.murmur_loud = 1.4, 0.22
+                replies = topic[1](self) if callable(topic[1]) else topic[1]
+                reply = pick(self.rng, [r for r in replies if r != self.kids.last] or replies)
+                sound = self.kids.answer(reply, seat)
+                if sound:
+                    self.asides.append((said_by(sound, self.seat_name(seat), reply), seat, 0.5))
+                else:
+                    app.say(reply)
+                self.talked_to[seat] = self.talked_to.get(seat, 0) + 1
+                if cid and self.life and self.talked_to[seat] == 2:
+                    from . import friends, paige
+
+                    paige.talked(self.life) if cid == "paige" else friends.talked(self.life, cid)
+
+            return fn
+
+        from .phone import items
+
+        said = items(topics, lambda t: Action(t[0], say(t), sound=None), lambda title, i: ClassMenu(self, title, i))
+        self.under_the_desk("talk", ClassMenu(self, f"Whisper to {name}", said))
 
     def stop_for_menu(self):
         self.held.clear()
@@ -321,6 +518,7 @@ class Science:
             self.doze(dt)
             return
         self.murmuring = max(0.0, self.murmuring - dt)
+        self.clock += dt
         self.hear_asides()
         self.t += dt
         self.left -= dt
@@ -337,6 +535,7 @@ class Science:
             self.speaking = (sound, a, b, seconds, so_far + dt) if so_far + dt < seconds else None
         self.watch_vape(dt)
         self.judge(dt)
+        self.walk_round(dt)
         if self.over:
             return
         if self.left <= 0:
@@ -355,7 +554,7 @@ class Science:
     def from_him(self, loud):
         """Where he is, and the gain that makes him this loud at your seat. He carries: a
         voice from the front of the room is only a bit quieter than one beside you."""
-        away = ((self.at_x - SEAT) ** 2 + BACK**2) ** 0.5
+        away = ((self.at_x - self.x) ** 2 + BACK**2) ** 0.5
         return dict(gain=loud * away**1.1 * (BACK / away) ** 0.3, pos=(self.at_x, 0.0, 1.7))
 
     def speak(self, sound, words, a, b, aimed=False):
@@ -463,9 +662,28 @@ class Science:
         elif self.passages > 1 and self.rng.random() < 0.3:
             self.prayer = self.reader.line(pick(self.rng, PRAYER), 0.25, 0.15)
             self.go("calling")
+        elif self.passages > 1 and self.rng.random() < 0.35:
+            self.grade_papers()
         else:
             self.go("page", self.rng.uniform(1.5, 3.0))
             self.turn_pages()
+
+    def grade_papers(self):
+        """He sits down with a pile of papers (the user, 2026-12-26)."""
+        self.at_x = FRONT
+        self.app.say(f"{self.HE[:-2]} sits down to grade papers.", interrupt=False)
+        self.sit_down()
+
+    def do_grading(self):
+        if self.t >= self.shuffle:
+            self.shuffle = self.t + self.rng.uniform(1.2, 3.0)
+            self.engine.page(**self.from_him(0.8))
+        if self.lookout is not None and self.long - self.t < 1.8 and (self.lookout or self.phase == "pulling" or self.desk == "phone"):
+            if self.kids.whisper(self.LOOKING, 0.6):
+                self.lookout = None
+        if self.t >= self.long:
+            self.engine.tap("wood", 0.4, **self.from_him(0.8))  # the pen goes down
+            self.go("staring", self.rng.uniform(2.5, 4.5))
 
     def walk(self):
         """Down the aisle in his hard shoes, a look at you, and back again."""
@@ -573,6 +791,7 @@ class Science:
             if self.day and self.day.drain(self.vape, dt):
                 self.engine.vape_release()
                 self.app.say("It died.")
+                self.app.spent(self.vape)
             self.app.toke(self.vape, dt)
         if phase and self.state in self.RISKY:
             self.risk = 3
@@ -635,24 +854,11 @@ class Science:
             self.under_the_desk("phone", self.app.phone.menu(self))
 
     def talk_to_neighbor(self):
+        """Whoever's beside you today. Not always Devin."""
         if self.busy():
             self.app.say("Not right now.")
             return
-
-        def say(topic):
-            def fn(app):
-                self.murmuring, self.murmur_loud = 1.4, 0.22
-                replies = topic[1](self) if callable(topic[1]) else topic[1]
-                reply = pick(self.rng, [r for r in replies if r != self.kids.last] or replies)
-                sound = self.kids.answer(reply)
-                if sound:
-                    self.asides.append((said_by(sound, "Devin", reply), 0, 0.5))
-                else:
-                    app.say(reply)
-
-            return fn
-
-        self.under_the_desk("talk", ClassMenu(self, "Whisper to Devin", [Action(t[0], say(t), sound=None) for t in IN_CLASS]))
+        self.converse(0, self.desk_topics(0), CIDS.get(self.kids.voices[0]))
 
     def buzzed(self):
         """Your phone went off."""
@@ -675,13 +881,17 @@ class Science:
         self.asides.append((said_by(sound, name, text), None, loud))
 
     def hear_asides(self):
+        """Whatever's ready, but one line at a time from each of them."""
         for aside in [a for a in self.asides if a[0].done()]:
+            if self.until.get(aside[1], -1.0) > self.clock:
+                continue
+            self.until[aside[1]] = self.clock + aside[0].result().seconds + 0.1
             self.asides.remove(aside)
             sound, who, loud = aside
             name, text, aimed = sound.line
             self.app.heard(name, text, sound.result().seconds, aimed)
             if who is None:
-                self.engine.play_made(sound.result(), **self.heard(SEAT, 0.0, loud * self.app.setting("adults")))
+                self.engine.play_made(sound.result(), **self.heard(self.x, 0.0, loud * self.app.setting("adults")))
             else:
                 self.kids.play(who, sound.result(), loud)
 
@@ -773,6 +983,8 @@ class Science:
             hides = 0.25 + 0.8 * fire
         else:
             hides = {"prayer": 0.0, "staring": 0.05, "walking": 0.05}.get(self.state, 0.15)
+        if self.free and self.state in FREE:
+            hides = max(hides, FREE_COVER)
         return max(hides, 0.5) if self.choir > 0 else hides
 
     def sees(self):

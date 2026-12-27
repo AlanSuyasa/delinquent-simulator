@@ -1,0 +1,5 @@
+﻿REM GoldWave
+FILE "storm_sniper.ogg" BINARY
+  TRACK 01 AUDIO
+    TITLE "00:00:00.71000"
+    INDEX 01 00:00:53

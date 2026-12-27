@@ -58,6 +58,8 @@ class Life:
     chicken: int = 0  # how many you've beaten, lung for lung
     braille: float = 0.0  # your best time on the braille typewriter
     home: bool = False  # whether you've got in from school today
+    friends: dict = field(default_factory=dict)  # classmate id: {"talks", "last" (day), "number", "favor" (day)}
+    news: list = field(default_factory=list)  # what you did at school last time, for the morning news (events.DEEDS)
     path: Path = None  # where it's kept, or None not to
 
     @classmethod

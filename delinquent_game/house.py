@@ -6,7 +6,7 @@ import random
 
 from medbox_engine.menu import Action, Info
 
-from . import family, sounder, talk, world
+from . import dreams, family, sounder, talk, world
 from .day import Day
 from .life import LUNCH_MONEY, SHOP
 from .phone import SISTER, FaceToFace
@@ -161,7 +161,7 @@ def morning(life, rng=random, reader=Reader, first="", asleep=0.0):
 
 
 class House(Scene):
-    KNOWN = {1: "Your sister", 5: "Your girlfriend"}
+    KNOWN = {1: "Your sister", 16: "Paige", 17: "Alena"}
     keys = KEYS
 
     def __init__(self, life, day=None, first="", rng=random, reader=Reader):
@@ -588,4 +588,8 @@ class House(Scene):
         if woozy:
             app.high = 0.35
             first += "You slept through the alarm, and it hasn't worn off. "
-        app.replace(morning(self.life, self.rng, self.make_reader, first, 45.0 if woozy else 0.0))
+        wake = lambda: morning(self.life, self.rng, self.make_reader, first, 45.0 if woozy else 0.0)
+        if dreams.tonight(app, self.rng):
+            app.replace(dreams.Dream(dreams.pick(self.rng), wake))
+        else:
+            app.replace(wake())

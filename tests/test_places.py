@@ -386,6 +386,7 @@ class MachinesTest(ClosetCase):
         self.type("c5/0\n")
         self.assertTrue(any("Error" in x for x in self.heard()))
         self.type("c8008\n")
+        self.run_for(3)  # she finishes whatever she was saying first
         self.assertTrue(any(x in talk.MATURE for x in self.heard()))
         press(self.app, "escape")
         press(self.app, "escape")
@@ -547,7 +548,7 @@ class MusicTest(SchoolCase):
         call = self.app.stack[-1]
         self.assertIsInstance(call, phone.FaceToFace)
         choose(self.app, "How do I get good")
-        self.run_for(0.2)
+        self.run_for(5)  # after he says come in, and his hello: one line at a time
         self.assertIn(self.heard()[-1], dict(music_room.CONTACT.topics)["How do I get good?"])
         choose(self.app, "Say goodbye")
         self.assertIs(self.app.stack[-1], self.s)

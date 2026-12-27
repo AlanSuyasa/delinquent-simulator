@@ -98,13 +98,13 @@ class FluteTest(FluteCase):
         self.run_for(flutes.HELD)
         self.assertEqual(self.f.state, "")
         self.run_for(5)
-        self.assertTrue(self.app.phone.logs["girl"], "she hears about it")
+        self.assertTrue(self.app.phone.logs["alena"], "Alena hears about it, since there's no Paige yet")
 
     def test_running_loses_them_and_walking_does_not(self):
-        self.engine.pace = lambda effort: 0.75 - 0.45 * effort  # as the real one has it
+        self.no_principal()  # so nobody slows them down but you
         self.put(4.0)
         self.f.begin(4.0)
-        self.f.x = 1.0
+        self.f.x = 0.0
         self.run_to(45.0)
         self.assertEqual(self.f.state, "")
         self.assertEqual(self.day.score, 200)
@@ -145,21 +145,45 @@ class FluteTest(FluteCase):
             self.run_for(3)
             self.assertEqual(self.f.state, "")
 
-    def test_your_girlfriend_handles_it(self):
-        self.s.girl = ("school", 20.0, 0.0)
+    def date_paige(self):
+        from delinquent_game import paige
+
+        paige.record(self.s.life).update(talks=9, number=True, love=paige.YES_AT, dating=True)
+        return paige
+
+    def test_paige_handles_her_own_section(self):
+        paige = self.date_paige()
+        self.s.mates = [[paige.PAIGE, "school", 20.0, 0.0, 99.0]]
         self.put(19.0)
         self.f.begin(4.0)
         self.run_for(1)
         self.assertEqual((self.f.state, self.day.score), ("", 250))
-        self.assertTrue(set(self.heard()) & set(talk.GIRL_SAVES))
+        self.assertTrue(set(self.heard()) & set(talk.PAIGE_SAVES))
+
+    def test_she_does_not_if_you_are_not_together(self):
+        from delinquent_game import paige
+
+        self.s.mates = [[paige.PAIGE, "school", 20.0, 0.0, 99.0]]
+        self.put(19.0)
+        self.f.begin(4.0)
+        self.run_for(1)
+        self.assertNotEqual(self.f.state, "")
 
     def test_telling_them_only_helps_your_conscience(self):
+        self.date_paige()
         self.put(30.0)
         self.f.begin(9.0)
         press(self.app, "x")
         press(self.app, "x")
         self.assertEqual((self.f.state, self.day.score, self.s.fighting), ("chasing", 25, False))
         self.assertIn("They know", self.app.speech.last)
+
+    def test_without_paige_they_can_tell(self):
+        self.put(30.0)
+        self.f.begin(9.0)
+        press(self.app, "x")
+        self.assertEqual((self.f.state, self.day.score, self.f.told), ("chasing", 0, True))
+        self.assertIn("they can tell", self.app.speech.last)
 
     def test_a_cloud_backs_them_off(self):
         self.put(20.0)

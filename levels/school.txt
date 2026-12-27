@@ -1,7 +1,7 @@
 # The school. Distances are metres; x runs left to right, height runs up.
 # floor:  from x, to x, height, material
 # wall:   x, height, material, name
-# ladder: x, bottom height, top height
+# ladder: x, bottom height, top height, and stairs if they are
 # exit:   x, height, material, name
 # door:   x, height, material, name, the room it opens on
 name: The hallway
@@ -21,11 +21,11 @@ door: 64, 0, wood, bathroom, bathroom
 door: 77, 0, wood, your TVI's office, office
 
 # The stairwell is closed too. These are the maintenance ladders.
-ladder: 30, 0, 3.5
-ladder: 55, 0, 3.5
+ladder: 30, 0, 3.5, stairs
+ladder: 55, 0, 3.5, stairs
 
 wall: 22, 3.5, locker, lockers
-floor: 22, 62, 3.5, tile
+floor: 22, 62, 3.5, tile2
 wall: 62, 3.5, concrete, brick wall
 door: 34, 3.5, wood, braille club, club
 door: 41, 3.5, wood, science room, science

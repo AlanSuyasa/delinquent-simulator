@@ -49,7 +49,7 @@ pub struct Material {
     pub walk: bool,
 }
 
-pub const MATERIALS: [Material; 8] = [
+pub const MATERIALS: [Material; 11] = [
     Material {
         id: "tile", name: "Hallway tile",
         shape: Shape::Plate { f0: 620.0, aspect: 0.93 },
@@ -97,6 +97,27 @@ pub const MATERIALS: [Material; 8] = [
         shape: Shape::Plate { f0: 118.0, aspect: 0.47 },
         top: 7500.0, loss: 0.013, longest: 0.085, thin: 600.0, touch: 0.0003, grit: 0.18, grit_hz: 5600.0,
         shaft: 0.22, bounce: 0.12, rattle: 0.0, level: 0.55, joint: 0.0, walk: false,
+    },
+    Material {
+        // The bathrooms' floor (the user, 2026-12-26): softer and duller than tile, no joints.
+        // Upstairs (the user, 2026-12-26): the same tile to the cane, its own recorded steps.
+        id: "tile2", name: "Hallway tile",
+        shape: Shape::Plate { f0: 620.0, aspect: 0.93 },
+        top: 9000.0, loss: 0.09, longest: 0.02, thin: 0.0, touch: 0.00035, grit: 0.55, grit_hz: 4200.0,
+        shaft: 0.3, bounce: 0.16, rattle: 0.0, level: 0.55, joint: 0.305, walk: true,
+    },
+    Material {
+        // The school's stairs (the user, 2026-12-26): concrete treads, climbed like a ladder.
+        id: "stairs", name: "Stairs",
+        shape: Shape::Plate { f0: 900.0, aspect: 0.8 },
+        top: 7000.0, loss: 0.15, longest: 0.01, thin: 0.0, touch: 0.0003, grit: 0.7, grit_hz: 3200.0,
+        shaft: 0.3, bounce: 0.18, rattle: 0.0, level: 0.5, joint: 0.3, walk: true,
+    },
+    Material {
+        id: "linoleum", name: "Linoleum",
+        shape: Shape::Plate { f0: 380.0, aspect: 0.88 },
+        top: 5000.0, loss: 0.14, longest: 0.012, thin: 0.0, touch: 0.0008, grit: 0.3, grit_hz: 2600.0,
+        shaft: 0.25, bounce: 0.1, rattle: 0.0, level: 0.45, joint: 0.0, walk: true,
     },
 ];
 

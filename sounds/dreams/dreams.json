@@ -1,0 +1,1115 @@
+[
+ {
+  "file": "ep1_01.ogg",
+  "episode": "anime_ep1",
+  "room": "classroom",
+  "title": "Second period. math",
+  "seconds": 33.4
+ },
+ {
+  "file": "ep1_02.ogg",
+  "episode": "anime_ep1",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep1_03.ogg",
+  "episode": "anime_ep1",
+  "room": "cafeteria",
+  "title": "Fourth period. lunch",
+  "seconds": 17.3
+ },
+ {
+  "file": "ep1_04.ogg",
+  "episode": "anime_ep1",
+  "room": "bathroom",
+  "title": "The second floor bathroom",
+  "seconds": 19.5
+ },
+ {
+  "file": "ep1_05.ogg",
+  "episode": "anime_ep1",
+  "room": "hallway",
+  "title": "After school. braille club",
+  "seconds": 39.3
+ },
+ {
+  "file": "ep1_06.ogg",
+  "episode": "anime_ep1",
+  "room": "house",
+  "title": "Home",
+  "seconds": 17.9
+ },
+ {
+  "file": "ep1_07.ogg",
+  "episode": "anime_ep1",
+  "room": "bathroom",
+  "title": "The second floor bathroom",
+  "seconds": 69.6
+ },
+ {
+  "file": "ep1_08.ogg",
+  "episode": "anime_ep1",
+  "room": "gym",
+  "title": "Gym. the rematch",
+  "seconds": 21.0
+ },
+ {
+  "file": "ep1_09.ogg",
+  "episode": "anime_ep1",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 38.2
+ },
+ {
+  "file": "ep2_01.ogg",
+  "episode": "anime_ep2",
+  "room": "office",
+  "title": "Braille club. before first period",
+  "seconds": 31.0
+ },
+ {
+  "file": "ep2_02.ogg",
+  "episode": "anime_ep2",
+  "room": "hallway",
+  "title": "Day one",
+  "seconds": 20.4
+ },
+ {
+  "file": "ep2_03.ogg",
+  "episode": "anime_ep2",
+  "room": "band hall",
+  "title": "Day one. third period. music",
+  "seconds": 71.6
+ },
+ {
+  "file": "ep2_04.ogg",
+  "episode": "anime_ep2",
+  "room": "bleachers",
+  "title": "Behind the bleachers",
+  "seconds": 17.9
+ },
+ {
+  "file": "ep2_05.ogg",
+  "episode": "anime_ep2",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 42.6
+ },
+ {
+  "file": "ep2_06.ogg",
+  "episode": "anime_ep2",
+  "room": "cafeteria",
+  "title": "Day two. lunch",
+  "seconds": 19.6
+ },
+ {
+  "file": "ep2_07.ogg",
+  "episode": "anime_ep2",
+  "room": "outside",
+  "title": "The street",
+  "seconds": 21.2
+ },
+ {
+  "file": "ep2_08.ogg",
+  "episode": "anime_ep2",
+  "room": "chicken place",
+  "title": "Chick fil a",
+  "seconds": 55.6
+ },
+ {
+  "file": "ep2_09.ogg",
+  "episode": "anime_ep2",
+  "room": "outside",
+  "title": "The street. again",
+  "seconds": 23.0
+ },
+ {
+  "file": "ep2_10.ogg",
+  "episode": "anime_ep2",
+  "room": "cafeteria",
+  "title": "Back in",
+  "seconds": 55.8
+ },
+ {
+  "file": "ep2_11.ogg",
+  "episode": "anime_ep2",
+  "room": "band hall",
+  "title": "Sixth period. band",
+  "seconds": 31.5
+ },
+ {
+  "file": "ep2_12.ogg",
+  "episode": "anime_ep2",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 16.1
+ },
+ {
+  "file": "ep3_01.ogg",
+  "episode": "anime_ep3",
+  "room": "kitchen",
+  "title": "The night before",
+  "seconds": 43.0
+ },
+ {
+  "file": "ep3_02.ogg",
+  "episode": "anime_ep3",
+  "room": "office",
+  "title": "Day one. the vision room. before first period",
+  "seconds": 30.9
+ },
+ {
+  "file": "ep3_03.ogg",
+  "episode": "anime_ep3",
+  "room": "classroom",
+  "title": "First period. english",
+  "seconds": 33.9
+ },
+ {
+  "file": "ep3_04.ogg",
+  "episode": "anime_ep3",
+  "room": "classroom",
+  "title": "Second period. history",
+  "seconds": 38.9
+ },
+ {
+  "file": "ep3_05.ogg",
+  "episode": "anime_ep3",
+  "room": "hallway",
+  "title": "The hallway. during third period",
+  "seconds": 41.4
+ },
+ {
+  "file": "ep3_06.ogg",
+  "episode": "anime_ep3",
+  "room": "lab",
+  "title": "Fourth period. the computer lab",
+  "seconds": 34.2
+ },
+ {
+  "file": "ep3_07.ogg",
+  "episode": "anime_ep3",
+  "room": "office",
+  "title": "The vision room. training",
+  "seconds": 47.9
+ },
+ {
+  "file": "ep3_08.ogg",
+  "episode": "anime_ep3",
+  "room": "cafeteria",
+  "title": "Lunch",
+  "seconds": 49.9
+ },
+ {
+  "file": "ep3_09.ogg",
+  "episode": "anime_ep3",
+  "room": "classroom",
+  "title": "Sixth period. driver's ed",
+  "seconds": 19.8
+ },
+ {
+  "file": "ep3_10.ogg",
+  "episode": "anime_ep3",
+  "room": "house",
+  "title": "Home",
+  "seconds": 17.6
+ },
+ {
+  "file": "ep3_11.ogg",
+  "episode": "anime_ep3",
+  "room": "car",
+  "title": "Day two",
+  "seconds": 26.2
+ },
+ {
+  "file": "ep3_12.ogg",
+  "episode": "anime_ep3",
+  "room": "classroom",
+  "title": "First period. english",
+  "seconds": 19.1
+ },
+ {
+  "file": "ep3_13.ogg",
+  "episode": "anime_ep3",
+  "room": "office",
+  "title": "The principal's office",
+  "seconds": 27.9
+ },
+ {
+  "file": "ep3_14.ogg",
+  "episode": "anime_ep3",
+  "room": "hallway",
+  "title": "The hallway. during second period",
+  "seconds": 29.4
+ },
+ {
+  "file": "ep3_15.ogg",
+  "episode": "anime_ep3",
+  "room": "stairwell",
+  "title": "The stairwell",
+  "seconds": 20.3
+ },
+ {
+  "file": "ep3_16.ogg",
+  "episode": "anime_ep3",
+  "room": "bathroom",
+  "title": "The third floor bathroom",
+  "seconds": 59.0
+ },
+ {
+  "file": "ep3_17.ogg",
+  "episode": "anime_ep3",
+  "room": "office",
+  "title": "The principal's office. sixth period",
+  "seconds": 26.3
+ },
+ {
+  "file": "ep3_18.ogg",
+  "episode": "anime_ep3",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 22.2
+ },
+ {
+  "file": "ep4_01.ogg",
+  "episode": "anime_ep4",
+  "room": "office",
+  "title": "Wednesday. before first period",
+  "seconds": 41.0
+ },
+ {
+  "file": "ep4_02.ogg",
+  "episode": "anime_ep4",
+  "room": "front office",
+  "title": "The front office",
+  "seconds": 66.1
+ },
+ {
+  "file": "ep4_03.ogg",
+  "episode": "anime_ep4",
+  "room": "hallway",
+  "title": "The hallway",
+  "seconds": 23.1
+ },
+ {
+  "file": "ep4_04.ogg",
+  "episode": "anime_ep4",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 35.2
+ },
+ {
+  "file": "ep4_05.ogg",
+  "episode": "anime_ep4",
+  "room": "cafeteria",
+  "title": "Lunch",
+  "seconds": 17.2
+ },
+ {
+  "file": "ep4_06.ogg",
+  "episode": "anime_ep4",
+  "room": "house",
+  "title": "Home",
+  "seconds": 32.1
+ },
+ {
+  "file": "ep4_07.ogg",
+  "episode": "anime_ep4",
+  "room": "office",
+  "title": "Wednesday night. poker",
+  "seconds": 42.1
+ },
+ {
+  "file": "ep4_08.ogg",
+  "episode": "anime_ep4",
+  "room": "front office",
+  "title": "The front office. seven fifteen",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep4_09.ogg",
+  "episode": "anime_ep4",
+  "room": "front office",
+  "title": "The bell",
+  "seconds": 35.5
+ },
+ {
+  "file": "ep4_10.ogg",
+  "episode": "anime_ep4",
+  "room": "front office",
+  "title": "The front office. fourth period",
+  "seconds": 39.5
+ },
+ {
+  "file": "ep4_11.ogg",
+  "episode": "anime_ep4",
+  "room": "outside",
+  "title": "The smoke break",
+  "seconds": 40.4
+ },
+ {
+  "file": "ep4_12.ogg",
+  "episode": "anime_ep4",
+  "room": "office",
+  "title": "Sixth period",
+  "seconds": 22.9
+ },
+ {
+  "file": "ep5_01.ogg",
+  "episode": "anime_ep5",
+  "room": "kitchen",
+  "title": "Six fifteen in the morning",
+  "seconds": 57.9
+ },
+ {
+  "file": "ep5_02.ogg",
+  "episode": "anime_ep5",
+  "room": "hallway",
+  "title": "First period",
+  "seconds": 22.7
+ },
+ {
+  "file": "ep5_03.ogg",
+  "episode": "anime_ep5",
+  "room": "office",
+  "title": "Braille club. emergency meeting",
+  "seconds": 25.8
+ },
+ {
+  "file": "ep5_04.ogg",
+  "episode": "anime_ep5",
+  "room": "bathroom",
+  "title": "Second period. the second floor bathroom",
+  "seconds": 46.7
+ },
+ {
+  "file": "ep5_05.ogg",
+  "episode": "anime_ep5",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 25.8
+ },
+ {
+  "file": "ep5_06.ogg",
+  "episode": "anime_ep5",
+  "room": "stairwell",
+  "title": "Between classes. the stairwell",
+  "seconds": 24.9
+ },
+ {
+  "file": "ep5_07.ogg",
+  "episode": "anime_ep5",
+  "room": "classroom",
+  "title": "Third period. english",
+  "seconds": 21.3
+ },
+ {
+  "file": "ep5_08.ogg",
+  "episode": "anime_ep5",
+  "room": "nurse",
+  "title": "The nurse",
+  "seconds": 27.1
+ },
+ {
+  "file": "ep5_09.ogg",
+  "episode": "anime_ep5",
+  "room": "classroom",
+  "title": "Fourth period. math",
+  "seconds": 26.5
+ },
+ {
+  "file": "ep5_10.ogg",
+  "episode": "anime_ep5",
+  "room": "hallway",
+  "title": "The hallway",
+  "seconds": 23.3
+ },
+ {
+  "file": "ep5_11.ogg",
+  "episode": "anime_ep5",
+  "room": "front office",
+  "title": "The front office",
+  "seconds": 27.7
+ },
+ {
+  "file": "ep5_12.ogg",
+  "episode": "anime_ep5",
+  "room": "cafeteria",
+  "title": "Lunch",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep5_13.ogg",
+  "episode": "anime_ep5",
+  "room": "band hall",
+  "title": "Sixth period. band",
+  "seconds": 43.8
+ },
+ {
+  "file": "ep5_14.ogg",
+  "episode": "anime_ep5",
+  "room": "outside",
+  "title": "After school",
+  "seconds": 18.6
+ },
+ {
+  "file": "ep5_15.ogg",
+  "episode": "anime_ep5",
+  "room": "house",
+  "title": "Home",
+  "seconds": 17.7
+ },
+ {
+  "file": "ep6_01.ogg",
+  "episode": "anime_ep6",
+  "room": "car",
+  "title": "Senior year. the first day back from christmas break",
+  "seconds": 18.2
+ },
+ {
+  "file": "ep6_02.ogg",
+  "episode": "anime_ep6",
+  "room": "outside",
+  "title": "The front steps",
+  "seconds": 70.0
+ },
+ {
+  "file": "ep6_03.ogg",
+  "episode": "anime_ep6",
+  "room": "hallway",
+  "title": "The hallway",
+  "seconds": 19.7
+ },
+ {
+  "file": "ep6_04.ogg",
+  "episode": "anime_ep6",
+  "room": "classroom",
+  "title": "First period. senior english",
+  "seconds": 20.6
+ },
+ {
+  "file": "ep6_05.ogg",
+  "episode": "anime_ep6",
+  "room": "classroom",
+  "title": "Third period. history",
+  "seconds": 25.0
+ },
+ {
+  "file": "ep6_06.ogg",
+  "episode": "anime_ep6",
+  "room": "gym",
+  "title": "Second period. gym",
+  "seconds": 18.0
+ },
+ {
+  "file": "ep6_07.ogg",
+  "episode": "anime_ep6",
+  "room": "front office",
+  "title": "The front office",
+  "seconds": 36.3
+ },
+ {
+  "file": "ep6_08.ogg",
+  "episode": "anime_ep6",
+  "room": "office",
+  "title": "The principal's office",
+  "seconds": 32.3
+ },
+ {
+  "file": "ep6_09.ogg",
+  "episode": "anime_ep6",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 32.8
+ },
+ {
+  "file": "ep6_10.ogg",
+  "episode": "anime_ep6",
+  "room": "cafeteria",
+  "title": "Lunch",
+  "seconds": 52.5
+ },
+ {
+  "file": "ep6_11.ogg",
+  "episode": "anime_ep6",
+  "room": "band hall",
+  "title": "Sixth period",
+  "seconds": 29.1
+ },
+ {
+  "file": "ep6_12.ogg",
+  "episode": "anime_ep6",
+  "room": "outside",
+  "title": "The parking lot",
+  "seconds": 19.1
+ },
+ {
+  "file": "ep6_13.ogg",
+  "episode": "anime_ep6",
+  "room": "front office",
+  "title": "The last bell",
+  "seconds": 20.2
+ },
+ {
+  "file": "ep6_14.ogg",
+  "episode": "anime_ep6",
+  "room": "office",
+  "title": "The vision room. freshman year",
+  "seconds": 27.6
+ },
+ {
+  "file": "ep7_01.ogg",
+  "episode": "anime_ep7",
+  "room": "hallway",
+  "title": "Seven forty five in the morning",
+  "seconds": 23.6
+ },
+ {
+  "file": "ep7_02.ogg",
+  "episode": "anime_ep7",
+  "room": "classroom",
+  "title": "First period. english",
+  "seconds": 16.4
+ },
+ {
+  "file": "ep7_03.ogg",
+  "episode": "anime_ep7",
+  "room": "bathroom",
+  "title": "Lunch. the second floor bathroom",
+  "seconds": 46.9
+ },
+ {
+  "file": "ep7_04.ogg",
+  "episode": "anime_ep7",
+  "room": "hallway",
+  "title": "The hallway. in full hd",
+  "seconds": 45.1
+ },
+ {
+  "file": "ep7_05.ogg",
+  "episode": "anime_ep7",
+  "room": "stairwell hd",
+  "title": "The stairwell",
+  "seconds": 21.6
+ },
+ {
+  "file": "ep7_06.ogg",
+  "episode": "anime_ep7",
+  "room": "classroom",
+  "title": "Third period. history",
+  "seconds": 36.6
+ },
+ {
+  "file": "ep7_07.ogg",
+  "episode": "anime_ep7",
+  "room": "cafeteria",
+  "title": "Lunch",
+  "seconds": 44.9
+ },
+ {
+  "file": "ep7_08.ogg",
+  "episode": "anime_ep7",
+  "room": "gym",
+  "title": "Fifth period. gym",
+  "seconds": 29.5
+ },
+ {
+  "file": "ep7_09.ogg",
+  "episode": "anime_ep7",
+  "room": "front office",
+  "title": "The front office",
+  "seconds": 28.5
+ },
+ {
+  "file": "ep7_10.ogg",
+  "episode": "anime_ep7",
+  "room": "band hall",
+  "title": "Sixth period. band",
+  "seconds": 29.5
+ },
+ {
+  "file": "ep7_11.ogg",
+  "episode": "anime_ep7",
+  "room": "office",
+  "title": "The principal's office",
+  "seconds": 43.4
+ },
+ {
+  "file": "ep7_12.ogg",
+  "episode": "anime_ep7",
+  "room": "office",
+  "title": "The vision room",
+  "seconds": 57.5
+ },
+ {
+  "file": "ep7_13.ogg",
+  "episode": "anime_ep7",
+  "room": "kitchen",
+  "title": "That night",
+  "seconds": 16.7
+ },
+ {
+  "file": "ep8_01.ogg",
+  "episode": "anime_ep8",
+  "room": "hallway",
+  "title": "Seven forty five in the morning",
+  "seconds": 26.9
+ },
+ {
+  "file": "ep8_02.ogg",
+  "episode": "anime_ep8",
+  "room": "library",
+  "title": "The library",
+  "seconds": 73.1
+ },
+ {
+  "file": "ep8_03.ogg",
+  "episode": "anime_ep8",
+  "room": "hallway",
+  "title": "The hallway. second period",
+  "seconds": 27.0
+ },
+ {
+  "file": "ep8_04.ogg",
+  "episode": "anime_ep8",
+  "room": "classroom",
+  "title": "Third period. english",
+  "seconds": 21.2
+ },
+ {
+  "file": "ep8_05.ogg",
+  "episode": "anime_ep8",
+  "room": "band hall",
+  "title": "Third period. band",
+  "seconds": 37.6
+ },
+ {
+  "file": "ep8_06.ogg",
+  "episode": "anime_ep8",
+  "room": "office",
+  "title": "Fourth period. the vision room",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep8_07.ogg",
+  "episode": "anime_ep8",
+  "room": "cafeteria",
+  "title": "Lunch",
+  "seconds": 20.3
+ },
+ {
+  "file": "ep8_08.ogg",
+  "episode": "anime_ep8",
+  "room": "office",
+  "title": "The principal's office",
+  "seconds": 53.7
+ },
+ {
+  "file": "ep8_09.ogg",
+  "episode": "anime_ep8",
+  "room": "front office",
+  "title": "The front office",
+  "seconds": 22.0
+ },
+ {
+  "file": "ep8_10.ogg",
+  "episode": "anime_ep8",
+  "room": "gym",
+  "title": "Sixth period. an emergency assembly",
+  "seconds": 37.2
+ },
+ {
+  "file": "ep9_01.ogg",
+  "episode": "anime_ep9",
+  "room": "hallway",
+  "title": "Seven forty five in the morning",
+  "seconds": 16.0
+ },
+ {
+  "file": "ep9_02.ogg",
+  "episode": "anime_ep9",
+  "room": "library",
+  "title": "The library",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep9_03.ogg",
+  "episode": "anime_ep9",
+  "room": "hallway",
+  "title": "The hallway",
+  "seconds": 17.6
+ },
+ {
+  "file": "ep9_04.ogg",
+  "episode": "anime_ep9",
+  "room": "office",
+  "title": "The principal's office",
+  "seconds": 42.7
+ },
+ {
+  "file": "ep9_05.ogg",
+  "episode": "anime_ep9",
+  "room": "cafeteria",
+  "title": "Lunch",
+  "seconds": 36.4
+ },
+ {
+  "file": "ep9_06.ogg",
+  "episode": "anime_ep9",
+  "room": "bathroom",
+  "title": "The second floor bathroom",
+  "seconds": 24.0
+ },
+ {
+  "file": "ep9_07.ogg",
+  "episode": "anime_ep9",
+  "room": "office",
+  "title": "Fourth period. the vision room",
+  "seconds": 40.8
+ },
+ {
+  "file": "ep9_08.ogg",
+  "episode": "anime_ep9",
+  "room": "kitchen",
+  "title": "That night",
+  "seconds": 40.2
+ },
+ {
+  "file": "ep9_09.ogg",
+  "episode": "anime_ep9",
+  "room": "kitchen",
+  "title": "The call",
+  "seconds": 44.7
+ },
+ {
+  "file": "ep9_10.ogg",
+  "episode": "anime_ep9",
+  "room": "library",
+  "title": "The next morning. the library",
+  "seconds": 32.7
+ },
+ {
+  "file": "ep11_01.ogg",
+  "episode": "anime_ep11",
+  "room": "bedroom",
+  "title": "Jayden's room. nine thirty at night",
+  "seconds": 50.1
+ },
+ {
+  "file": "ep11_02.ogg",
+  "episode": "anime_ep11",
+  "room": "hallway",
+  "title": "Monday morning. in the game",
+  "seconds": 37.2
+ },
+ {
+  "file": "ep11_03.ogg",
+  "episode": "anime_ep11",
+  "room": "hallway",
+  "title": "The stairs. the gap in the floor",
+  "seconds": 24.2
+ },
+ {
+  "file": "ep11_04.ogg",
+  "episode": "anime_ep11",
+  "room": "classroom",
+  "title": "First period. science",
+  "seconds": 35.2
+ },
+ {
+  "file": "ep11_05.ogg",
+  "episode": "anime_ep11",
+  "room": "office",
+  "title": "Second period. the tvi's office",
+  "seconds": 29.9
+ },
+ {
+  "file": "ep11_06.ogg",
+  "episode": "anime_ep11",
+  "room": "bathroom",
+  "title": "The bathroom. the stalls",
+  "seconds": 34.1
+ },
+ {
+  "file": "ep11_07.ogg",
+  "episode": "anime_ep11",
+  "room": "hallway",
+  "title": "The hallway. second period",
+  "seconds": 44.4
+ },
+ {
+  "file": "ep11_08.ogg",
+  "episode": "anime_ep11",
+  "room": "music room",
+  "title": "The music room",
+  "seconds": 38.1
+ },
+ {
+  "file": "ep11_09.ogg",
+  "episode": "anime_ep11",
+  "room": "hallway",
+  "title": "Passing period. everybody around",
+  "seconds": 21.1
+ },
+ {
+  "file": "ep11_10.ogg",
+  "episode": "anime_ep11",
+  "room": "outside",
+  "title": "After the last bell. the walk home",
+  "seconds": 39.9
+ },
+ {
+  "file": "ep11_11.ogg",
+  "episode": "anime_ep11",
+  "room": "house",
+  "title": "Home. in the game",
+  "seconds": 16.1
+ },
+ {
+  "file": "ep12_01.ogg",
+  "episode": "anime_ep12",
+  "room": "bedroom",
+  "title": "Quan's room. eight forty five at night",
+  "seconds": 37.0
+ },
+ {
+  "file": "ep12_02.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "Reception. doctor travis bender hospital",
+  "seconds": 51.0
+ },
+ {
+  "file": "ep12_03.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "Mri. the table",
+  "seconds": 43.1
+ },
+ {
+  "file": "ep12_04.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "Mri. the scan room",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep12_05.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "Ct. the scan room",
+  "seconds": 47.4
+ },
+ {
+  "file": "ep12_06.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "The icu. bed 1",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep12_07.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "The icu. bed 2",
+  "seconds": 28.7
+ },
+ {
+  "file": "ep12_08.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "The staff room",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep12_09.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "The hall. outside imaging",
+  "seconds": 33.0
+ },
+ {
+  "file": "ep12_10.ogg",
+  "episode": "anime_ep12",
+  "room": "none",
+  "title": "Mri. the control room. code blue razz",
+  "seconds": 61.1
+ },
+ {
+  "file": "ep12_11.ogg",
+  "episode": "anime_ep12",
+  "room": "bedroom",
+  "title": "Quan's room. ten fifteen at night",
+  "seconds": 20.9
+ },
+ {
+  "file": "ep13_01.ogg",
+  "episode": "anime_ep13",
+  "room": "none",
+  "title": "The voice call. ten thirty at night",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep13_02.ogg",
+  "episode": "anime_ep13",
+  "room": "none",
+  "title": "The voice call. ten thirty at night",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep13_03.ogg",
+  "episode": "anime_ep13",
+  "room": "none",
+  "title": "The voice call. ten thirty at night",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep13_04.ogg",
+  "episode": "anime_ep13",
+  "room": "none",
+  "title": "The voice call. ten thirty at night",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep13_05.ogg",
+  "episode": "anime_ep13",
+  "room": "none",
+  "title": "The voice call. ten thirty at night",
+  "seconds": 60.0
+ },
+ {
+  "file": "ep13_06.ogg",
+  "episode": "anime_ep13",
+  "room": "none",
+  "title": "The voice call. ten thirty at night",
+  "seconds": 60.0
+ },
+ {
+  "file": "s2_ep1_01.ogg",
+  "episode": "anime_s2_ep1",
+  "room": "dorm",
+  "title": "",
+  "seconds": 46.2
+ },
+ {
+  "file": "s2_ep1_02.ogg",
+  "episode": "anime_s2_ep1",
+  "room": "dorm",
+  "title": "",
+  "seconds": 71.5
+ },
+ {
+  "file": "s2_ep1_03.ogg",
+  "episode": "anime_s2_ep1",
+  "room": "dock",
+  "title": "",
+  "seconds": 39.3
+ },
+ {
+  "file": "s2_ep1_04.ogg",
+  "episode": "anime_s2_ep1",
+  "room": "lake",
+  "title": "",
+  "seconds": 60.0
+ },
+ {
+  "file": "s2_ep1_05.ogg",
+  "episode": "anime_s2_ep1",
+  "room": "lake",
+  "title": "",
+  "seconds": 60.0
+ },
+ {
+  "file": "s2_ep2_01.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "living room",
+  "title": "",
+  "seconds": 55.5
+ },
+ {
+  "file": "s2_ep2_02.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "park",
+  "title": "",
+  "seconds": 43.1
+ },
+ {
+  "file": "s2_ep2_03.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "park",
+  "title": "",
+  "seconds": 45.2
+ },
+ {
+  "file": "s2_ep2_04.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "living room",
+  "title": "",
+  "seconds": 38.0
+ },
+ {
+  "file": "s2_ep2_05.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "park",
+  "title": "",
+  "seconds": 20.8
+ },
+ {
+  "file": "s2_ep2_06.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "park",
+  "title": "",
+  "seconds": 31.3
+ },
+ {
+  "file": "s2_ep2_07.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "furnace",
+  "title": "",
+  "seconds": 23.5
+ },
+ {
+  "file": "s2_ep2_08.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "park",
+  "title": "",
+  "seconds": 31.9
+ },
+ {
+  "file": "s2_ep2_09.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "hallway",
+  "title": "",
+  "seconds": 61.2
+ },
+ {
+  "file": "s2_ep2_10.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "diner",
+  "title": "",
+  "seconds": 27.0
+ },
+ {
+  "file": "s2_ep2_11.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "living room",
+  "title": "",
+  "seconds": 27.2
+ },
+ {
+  "file": "s2_ep2_12.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "park",
+  "title": "",
+  "seconds": 28.2
+ },
+ {
+  "file": "s2_ep2_13.ogg",
+  "episode": "anime_s2_ep2",
+  "room": "park",
+  "title": "",
+  "seconds": 23.6
+ }
+]

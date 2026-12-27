@@ -17,3 +17,6 @@ __pycache__/
 # Notes kept on this computer only: the design notes, and Claude Code's
 /DESIGN.md
 /CLAUDE.local.md
+
+# What NVDA synth drivers keep, run outside NVDA by tools/nvda_host.py
+/tools/nvda_config/

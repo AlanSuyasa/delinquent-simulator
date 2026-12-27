@@ -5,7 +5,7 @@ She writes with her back to you, and the chalk covers a quick hit. Then she read
 round, and looks at the one person who can answer.
 """
 
-from .science import FRONT, GRACE, Science, pick
+from .science import FREE, FREE_COVER, FRONT, GRACE, Science, pick
 
 LETTERS = dict(zip("abcdefghijklmnopqrstuvwxyz", "ay bee see dee ee eff gee aitch eye jay kay ell em en oh pea cue are ess tee you vee double-you ex why zee".split()))
 RIGHT = 25
@@ -36,9 +36,10 @@ KEYS = [
     "You can't answer with a mouthful, so breathe out first",
     "A right answer scores. A wrong one makes her watch you",
     "Hold Backspace to pull, let go to breathe out. V changes vape. Hold Control to hold a cough in",
-    "T whispers to Devin, beside you. P gets your phone out under the desk. Z puts your head down and sleeps",
+    "T whispers to whoever's beside you. P gets your phone out under the desk. Z puts your head down and sleeps",
     "Talking can be heard, a phone can be seen, and FaceTime in class is exactly as bad an idea as it sounds",
     "To get out of class, text Tyler where the vapes are. The principal runs off to look. Then press Escape, and walk out",
+    "When she sits down to grade, she says do your work, and time goes by, or you may walk around. Then Left and Right get you up, and Enter talks to whoever's desk you're at. Who's in class is different every time. Don't be too loud",
     "S says your score, the time left and how suspicious she is",
     "R repeats what's on the board. W says what was last whispered to you",
     "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
@@ -112,6 +113,10 @@ class Math(Science):
     PASS = "They have both your vapes. She writes you a pass to your TVI, in lay tech."
     HE, TAKES = "She's", "She takes the"
     RISKY = ("staring", "asking", "warning")
+    LOOKING = "looking"
+    DO_WORK = ["Do the odd numbers on page forty. I'll know.", "Work on your worksheet. Quietly. It's still not accessible."]
+    FREE_TIME = ["You may walk around. Don't be too loud.", "Go ahead and stretch. Don't be too loud. I am grading."]
+    SIT_DOWN = ["Okay. Back to your seats.", "Sit down please. Eyes on the board. Ears on the board."]
     CHATTY = ("grading", "writing", "settling", "spelling", "page")
 
     def voice(self, words, a, b):
@@ -152,15 +157,15 @@ class Math(Science):
             self.write()
 
     def grade(self):
-        """That's all of them. She sits down with a red pen."""
+        """That's all of them. She sits down with a red pen, and says what you're to do."""
         self.problem = None
-        self.shuffle = 1.0
-        self.lookout = self.rng.random() < 0.5
         if self.given == PROBLEMS:
             self.given += 1  # she only says it once
-            self.app.say("That was the last problem. She sits down to grade. The rest of class is yours.", interrupt=False)
-        self.go("grading", self.rng.uniform(9.0, 16.0))
-        self.soon(self.rng.uniform(2.0, 5.0), lambda: self.chat("idle" if self.rng.random() < 0.5 else "math"))
+            self.app.say("That was the last problem. She sits down to grade.", interrupt=False)
+        self.sit_down()
+
+    def after_work(self):
+        self.grading(self.rng.uniform(9.0, 16.0))  # and she's still grading
 
     def do_grading(self):
         if self.t >= self.shuffle:
@@ -267,6 +272,8 @@ class Math(Science):
             hides = 0.45
         else:
             hides = {"writing": 0.5, "grading": 0.3, "asking": 0.05, "staring": 0.05}.get(self.state, 0.15)
+        if self.free and self.state in FREE:
+            hides = max(hides, FREE_COVER)
         return max(hides, 0.5) if self.choir > 0 else hides
 
     def sees(self):

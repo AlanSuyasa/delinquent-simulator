@@ -437,7 +437,7 @@ mod tests {
         let bus = Arc::new(Bus::new());
         let (clips, rx) = crate::clips::Clips::new();
         let mut mixer = Mixer::new(48_000.0, bus).with_clips(rx);
-        clips.send(ClipCmd::Play { id: 1, sound: beep_file(), gain: 1.0, pos: Some([4.0, 0.0, 1.6]), looping: true, layer: crate::clips::Layer::World });
+        clips.send(ClipCmd::Play { id: 1, sound: beep_file(), gain: 1.0, pos: Some([8.0, 0.0, 1.6]), looping: true, layer: crate::clips::Layer::World });
         let mut buf = vec![0.0f32; 960];
         for _ in 0..3 {
             mixer.render(&mut buf);
@@ -512,7 +512,7 @@ mod tests {
         let listener = Arc::new(Listener::new());
         let place = Arc::new(Placement::new());
         place.spatial.set(true);
-        place.x.set(-3.0);
+        place.x.set(-8.0);
         place.y.set(0.0);
         place.z.set(1.6);
         let mut mixer = Mixer::new(48_000.0, bus).with_listener(listener.clone());

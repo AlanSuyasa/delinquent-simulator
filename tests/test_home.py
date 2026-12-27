@@ -1,5 +1,6 @@
 """The walk home, your house, what lasts between days, and your phone. No sound card, no model."""
 
+import json
 import random
 import tempfile
 import unittest
@@ -13,7 +14,7 @@ from delinquent_game import drive, fight, house, outside, phone, school, sounder
 from delinquent_game.app import DEFAULT_SETTINGS, DelinquentApp
 from delinquent_game.day import Day
 from delinquent_game.life import JAR, RANKS, SHOP, Life
-from fakes import FakeSounds, FakeSpeech, press, release
+from fakes import FakeSounds, FakeSpeech, brawl, press, release
 
 PARTS = (["None", "Slow", "Boom", "Line"], ["None", "Pipe"], ["Bar", "Bell"], ["Stop", "Bell"])
 
@@ -190,15 +191,9 @@ class PeopleTest(StreetCase):
         f = self.app.stack[-1]
         self.assertIsInstance(f, fight.Fight)
         self.assertEqual(f.needed, 3)
-        for _ in range(30 * 60):
-            if self.app.stack[-1] is not f:
-                break
-            if f.state == "coming" and f.guard is None and f.wait < f.warning() - 0.3:
-                press(self.app, "right" if f.side > 0 else "left")
-            elif f.state == "open" and f.wait < 0.7:
-                press(self.app, "space")
-            self.tick()
-        self.assertEqual((self.day.fights, self.day.score), (1, 700))
+        brawl(self, f)
+        self.assertEqual(self.day.fights, 1)
+        self.assertGreaterEqual(self.day.score, 700)
         self.assertGreater(self.day.cash, 49)
         self.assertFalse(self.s.fighting)
         self.assertNotIn(talk.CHANT, self.heard())
@@ -224,8 +219,8 @@ class PeopleTest(StreetCase):
         self.meet("wise")
         press(self.app, "return")
         self.tick()
-        self.assertIn("97 metres, straight ahead", self.heard()[-1])
-        self.assertIn("The road is 9 metres", self.heard()[-1])
+        self.assertIn("194 metres, straight ahead", self.heard()[-1])
+        self.assertIn("The road is 18 metres", self.heard()[-1])
         self.meet("cart")
         left = self.day.left["geekbar"]
         press(self.app, "return")
@@ -380,7 +375,7 @@ class HouseTest(HouseCase):
         self.quiet_phone()
         s.principal.calm = 1e9
         self.engine.made.clear()
-        self.run_for(30)
+        self.run_for(45)  # the day's own news comes first
         self.assertIn("Good morning. This is the news.", self.heard())
         self.assertIn("sounder", self.heard())
         self.assertIn("yo", self.heard())
@@ -476,7 +471,7 @@ class PhoneTest(HouseCase):
         self.run_for(5)
         self.assertTrue(any(x in phone.CONTACTS[1].hello for x in self.heard()))
         self.choose("I got caught")
-        self.run_for(0.2)
+        self.run_for(2.5)  # after their hello: one line at a time
         answers = dict(phone.CONTACTS[1].topics)["I got caught"]
         self.assertTrue(any(x in answers for x in self.heard()))
         press(self.app, "tab")
@@ -557,7 +552,7 @@ class OutsideTest(OutsideCase):
         self.o.x, self.o.facing = 50.0, 1
         self.o.people.append(street.Stranger("robber", 56.0, self.rng))
         press(self.app, "g")
-        self.assertEqual(len(self.made("shot")), 1)
+        self.assertEqual(self.app.sounds.played.count("dat/stp"), 1, "sounds.dat's pistol")
         self.assertGreater(self.o.day.cash, 29)
         release(self.app, "g")
         press(self.app, "g")
@@ -577,7 +572,6 @@ class OutsideTest(OutsideCase):
         self.assertIn("Your mom drives you home", self.app.speech.last)
 
     def test_you_can_outrun_them_or_hide(self):
-        self.engine.pace = lambda effort: 0.75 - 0.45 * effort  # as in the real engine
         self.o.x = 68.0
         self.o.crime(1, 0.1)
         self.run_for(0.2)
@@ -697,3 +691,67 @@ class MashTest(HomeCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DreamTest(HouseCase):
+    def setUp(self):
+        super().setUp()
+        from delinquent_game import dreams
+        self.dreams = dreams
+        self.folder = Path(tempfile.mkdtemp())
+        self.listed = [{"file": f"ep{e}_{k}.ogg", "episode": f"anime_ep{e}", "title": "A scene", "seconds": 3.0} for e in (1, 2, 3) for k in (1, 2)]
+        for p in self.listed:
+            (self.folder / p["file"]).write_bytes(b"")
+        (self.folder / "dreams.json").write_text(json.dumps(self.listed), encoding="utf-8")
+        self.engine.load = lambda path: path
+        self.engine.play = lambda key, **kw: self.engine.made.append(("play", key)) or len(self.engine.made)
+
+    def test_two_or_three_scenes_from_different_episodes(self):
+        for seed in range(20):
+            chosen = self.dreams.pick(random.Random(seed), self.dreams.pieces(self.folder))
+            self.assertIn(len(chosen), (2, 3))
+            self.assertEqual(len({c["episode"] for c in chosen}), len(chosen))
+
+    def plays(self, what="play"):
+        return sum(1 for m in self.engine.made if m[0] == what)
+
+    def dream(self, chosen):
+        woke = []
+        d = self.dreams.Dream(chosen, lambda: woke.append(1) or self.h, self.folder)
+        self.app.push(d)
+        return d, woke
+
+    def test_it_plays_them_one_after_another_and_wakes_you(self):
+        d, woke = self.dream(self.listed[:2])
+        self.assertIn("dream", self.app.speech.last)
+        self.run_for(2.6)
+        self.assertEqual(self.plays(), 1)
+        self.run_for(4.8)
+        self.assertEqual(self.plays(), 2)
+        self.assertFalse(woke)
+        self.run_for(5.0)
+        self.assertTrue(woke)
+        self.assertIs(self.app.stack[-1], self.h)
+
+    def test_right_skips_and_enter_wakes_you(self):
+        d, woke = self.dream(self.listed[:3])
+        self.run_for(2.6)
+        press(self.app, "right")
+        self.run_for(0.5)
+        self.assertEqual(self.plays(), 2)
+        self.assertIsNotNone(d.playing, "the second one, a long way before the first had ended")
+        press(self.app, "return")
+        self.assertTrue(woke)
+
+    def test_every_night_you_dream_before_the_morning(self):
+        self.app.settings["dreams"] = 2
+        old = self.dreams.FOLDER
+        self.dreams.FOLDER = self.folder
+        try:
+            self.use(27.5)
+            press(self.app, "return")
+            self.assertIsInstance(self.app.stack[-1], self.dreams.Dream)
+            press(self.app, "return")
+            self.assertNotIsInstance(self.app.stack[-1], self.dreams.Dream)
+        finally:
+            self.dreams.FOLDER = old

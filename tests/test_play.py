@@ -78,13 +78,13 @@ class PlayTest(unittest.TestCase):
 
     def test_the_whole_hallway(self):
         self.hold("right", 15)
-        self.assertAlmostEqual(self.play.x, 11.7)
+        self.assertEqual(self.play.x, 11.5)  # the last whole step before the edge
         self.assertEqual(self.app.speech.last, "Edge, right.")
         self.sweep()
         self.assertEqual(self.names()[-2:], ["swish", "hook"])
         press(self.app, "space")
         self.wait(1.5)
-        self.assertAlmostEqual(self.play.x, 15.3)
+        self.assertEqual(self.play.x, 15.5)  # landed on the grid
         while self.play.x < 21.6:
             self.hold("right", 0.1)
         self.hold("up", 5)
@@ -105,7 +105,7 @@ class PlayTest(unittest.TestCase):
 
     def test_you_cannot_fall_or_hook_on_nothing(self):
         self.hold("right", 15, "left shift")
-        self.assertAlmostEqual(self.play.x, 11.7)
+        self.assertEqual(self.play.x, 11.5)  # the last whole step before the edge
         press(self.app, "space")
         self.assertIsNone(self.play.flight)
         self.assertNotIn("pull_across", self.names())
@@ -127,7 +127,7 @@ class PlayTest(unittest.TestCase):
         slow = self.play.x - 2.0
         self.play.x = 2.0
         self.hold("right", 2, "left shift")
-        self.assertGreater(self.play.x - 2.0, 2 * slow)
+        self.assertGreater(self.play.x - 2.0, 1.8 * slow)  # every step is as long: only quicker
 
     def test_a_folded_cane_is_silent(self):
         press(self.app, "f")
@@ -169,7 +169,7 @@ class PlayTest(unittest.TestCase):
 
     def test_look_around(self):
         press(self.app, "l")
-        self.assertEqual(self.app.speech.last, "Facing right. Left: brick wall, 2 metres. Right: edge, 10 metres.")
+        self.assertEqual(self.app.speech.last, "Facing right. Left: brick wall, 3 metres. Right: edge, 19 metres.")
 
 
 if __name__ == "__main__":

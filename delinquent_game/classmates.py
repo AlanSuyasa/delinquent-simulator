@@ -61,18 +61,35 @@ WHISPERS = {
 }
 
 
-def make_whisper(make, kind, rng, breath, fresh=None):
-    """(what is said, who says it, the sound). `fresh` is fn(lines) -> the ones nobody has said lately"""
+def make_whisper(make, kind, rng, breath, fresh=None, voices=None):
+    """(what is said, which seat says it, the sound). `fresh` is fn(lines) -> the ones nobody has said
+    lately. voices: whose voice is in each seat today, or the seat's own number."""
     who, lines = WHISPERS[kind]
     lines = fresh(lines) if fresh else lines
     text, k = lines[rng.randrange(len(lines))], who[rng.randrange(len(who))]
-    return text, k, make(text, k, breath, SPEED, rng.randrange(1 << 32))
+    return text, k, make(text, voices[k] if voices else k, breath, SPEED, rng.randrange(1 << 32))
 
 
-def make_amen(make, rng, text="Amen."):
-    """[(who, their sound)], one for everybody"""
+def make_amen(make, rng, text="Amen.", voices=None):
+    """[(seat, their sound)], one for everybody"""
     speeds = rng.sample(AMEN["speeds"], len(SEATS))
-    return [(who, make(text, who, AMEN["breath"], speed, rng.randrange(1 << 32))) for (who, _, _), speed in zip(SEATS, speeds)]
+    return [(who, make(text, voices[who] if voices else who, AMEN["breath"], speed, rng.randrange(1 << 32))) for (who, _, _), speed in zip(SEATS, speeds)]
+
+
+# Who can be in a class with you (the user, 2026-12-26: not Devin beside you every single time).
+DEVIN = 0
+NAMED = {0: "Devin", 11: "Marcus", 12: "Aaliyah", 13: "Ethan", 14: "Jordan", 15: "Nate", 8: "Brianna", 16: "Paige"}
+ANYBODY = [3, 4, 5, 6, 7]  # kids you don't know. Not 1, your sister, nor 2, which is you
+STRANGERS = []  # more kids you don't know, with Cerence voices, when it's here (main.py, cerence.strangers)
+BESIDE_DEVIN = 0.3  # how often Devin's the one beside you
+
+
+def roster(rng):
+    """Whose voice is in each seat this class: seat 0 is beside you."""
+    named = [v for v in NAMED if v != DEVIN]
+    beside = DEVIN if rng.random() < BESIDE_DEVIN else rng.choice(named)
+    rest = [v for v in [DEVIN, *named, *ANYBODY, *STRANGERS] if v != beside]
+    return [beside, *rng.sample(rest, len(SEATS) - 1)]
 
 
 def placed(who, loud, seat, back):
@@ -86,8 +103,9 @@ class Classmates:
     """Everyone but you. `make` is fn(text, who, breath, speed, seed) -> a sound, or None if
     their voices weren't built in: then nobody says anything."""
 
-    def __init__(self, make, rng, reader, seat, back):
+    def __init__(self, make, rng, reader, seat, back, voices=None):
         self.make = (lambda *a: reader.kid(make, *a)) if make else None
+        self.voices = voices or [who for who, _, _ in SEATS]  # whose voice is in each seat
         self.rng = rng
         self.seat, self.back = seat, back
         self.stock = {}  # a whisper of each kind, made ahead
@@ -100,12 +118,12 @@ class Classmates:
         self.soon = soon  # fn(seconds, fn)
         if self.make:
             for text in ("Amen.", "Ohhh.", "Bro."):
-                self.unison[text] = make_amen(self.make, self.rng, text)
+                self.unison[text] = make_amen(self.make, self.rng, text, self.voices)
             for kind in WHISPERS:
                 self.restock(kind)
 
     def restock(self, kind):
-        self.stock[kind] = make_whisper(self.make, kind, self.rng, int(self.app.setting("breath")), self.app.fresh_or_oldest)
+        self.stock[kind] = make_whisper(self.make, kind, self.rng, int(self.app.setting("breath")), self.app.fresh_or_oldest, self.voices)
 
     def play(self, who, sound, loud):
         self.playing.append(self.app.engine.play_made(sound, **placed(who, loud * self.app.setting("kids"), self.seat, self.back)))
@@ -120,16 +138,20 @@ class Classmates:
             return False
         sound = sound.result()
         self.play(who, sound, loud)
-        self.app.heard("Devin" if who == 0 else "A kid", text, sound.seconds, kind not in ("idle", "math"))
+        self.app.heard(self.name(who), text, sound.seconds, kind not in ("idle", "math"))
         self.last = text
         self.app.spoke(text)
         self.restock(kind)
         return True
 
-    def answer(self, text):
-        """The kid beside you, whispering back. Returns the sound to come, or None."""
+    def name(self, seat):
+        """What to call whoever sits there."""
+        return self.names[seat] if hasattr(self, "names") else "Devin" if seat == 0 else "A kid"
+
+    def answer(self, text, seat=0):
+        """The kid beside you, or in that seat, whispering back. Returns the sound to come, or None."""
         self.last = text
-        return self.make(text, 0, int(self.app.setting("breath")), SPEED, self.rng.randrange(1 << 32)) if self.make else None
+        return self.make(text, self.voices[seat], int(self.app.setting("breath")), SPEED, self.rng.randrange(1 << 32)) if self.make else None
 
     def amen(self):
         return self.together("Amen.")
@@ -144,7 +166,7 @@ class Classmates:
             self.soon(late, lambda who=who, sound=sound, loud=loud: self.play(who, sound, loud))
             long = max(long, late + sound.seconds)
             late += self.rng.uniform(0.06, 0.2)
-        self.unison[text] = make_amen(self.make, self.rng, text)
+        self.unison[text] = make_amen(self.make, self.rng, text, self.voices)
         self.app.heard("Everybody", text, long, text != "Amen.")
         return long
 

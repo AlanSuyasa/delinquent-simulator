@@ -7,6 +7,7 @@ only yours once you're through your own front door.
 
 from . import talk
 from .drive import Drive
+from .play import snap
 from .science import pick
 from .street import TRUST, Stranger, Street
 
@@ -15,7 +16,7 @@ CORNER = 46.0  # where the crackhead is
 END = 109.0
 ROUNDS, ROUNDS_COST = 6, 20
 GEEK_BAR, SNACK = 30, 3
-STRIDE, STEP = 0.42, 0.95  # seconds and metres of a policeman's step: slower than you can run
+STRIDE, STEP = 0.44, 1.0  # seconds and metres of a policeman's step, two points of the grid: slower than you can run
 LOST = 22.0  # metres at which they can't see you
 GIVE_UP = 5.0  # seconds of that before they stop
 AIM = 9.0  # metres
@@ -27,7 +28,7 @@ KEYS = [
     "The bus stop, before the first road, goes to the strip, for your friends and Chick-fil-A, and to Guitar Center",
     "The crackhead by the road will talk to you. Be good to them. They hear things",
     "A siren means the police are coming. Run until they lose you, hide in the dumpster, or get home",
-    "If you ever find a gun, G fires it the way you're facing. Everybody hears it. It never goes to school",
+    "If you ever find a gun, G fires it the way you're facing. Everybody hears it. In a fight, W puts it in your hand and Control fires it. It never goes to school",
     "Hold Backspace to pull, let go to breathe out. V changes vape. Nobody out here cares",
     "What you're carrying isn't yours until you're home",
     "P is your phone",
@@ -86,7 +87,7 @@ class Chased:
             way = 1 if self.x > c.x else -1
             if self.hidden:
                 way = 1 if c.x < self.far_end - 1.0 else 0  # looking further up the street
-            c.x += way * STEP
+            c.x = snap(c.x + way * STEP)
             self.engine.step("concrete", "boots", 0.9, **self.heard(c.x, 0.0, 0.8))
         away = abs(c.x - self.x)
         if away < 1.2 and not self.hidden:
@@ -204,11 +205,11 @@ class Outside(Chased, Street):
             self.app.say("You don't have a gun.")
             return
         if life.rounds <= 0:
-            self.engine.fx("click", **self.heard(self.x, 0.0, 0.8))
+            self.app.sounds.play("dat/stpempty", **self.heard(self.x, 0.0, 0.8))  # sounds.dat's pistol
             self.app.say("Empty.")
             return
         life.rounds -= 1
-        self.engine.fx("shot", **self.heard(self.x + self.facing * 0.5, 0.0, 1.0))
+        self.app.sounds.play("dat/stp", **self.heard(self.x + self.facing * 0.5, 0.0, 1.0))  # sounds.dat's pistol
         self.dog = 0.4
         said = f"{life.rounds} left."
         ahead = [p for p in self.people if p.kind == "robber" and not p.met and 0 <= (p.x - self.x) * self.facing <= AIM]

@@ -64,7 +64,8 @@ pub fn step(m: &Material, shoe: &Shoe, effort: f32, rng: &mut Rng) -> Vec<f32> {
     out
 }
 
-/// Seconds between steps at this effort.
+/// Seconds between steps at this effort: 250 ms walking and 150 ms running (the user,
+/// 2026-12-26), sneaking a little slower than walking.
 pub fn pace(effort: f32) -> f32 {
     0.75 - 0.45 * effort.clamp(0.0, 1.0)
 }

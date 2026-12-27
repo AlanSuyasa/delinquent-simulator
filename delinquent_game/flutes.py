@@ -1,4 +1,4 @@
-"""Flute players who heard you on the piano. They know you have a girlfriend. It's just that
+"""Flute players who heard you on the piano. Whether or not you have a girlfriend. It's just that
 you're the blind guy, and you can play. They listen for as long as you keep going, and the longer
 that is, the more of them there are when you stop.
 
@@ -7,7 +7,9 @@ they can't: over the hole in the floor, up a ladder, into the bathroom, or behin
 """
 
 from . import talk
-from .phone import GIRL
+from . import jayden, paige
+from .phone import ALENA
+from .play import snap
 
 WHO = (8, 9, 10)  # which of the kids
 NOTES = 14  # on the piano before anybody comes
@@ -41,8 +43,9 @@ class Flutes:
         self.wait = self.shout = self.slow = self.lost = 0.0
         self.told = self.scolded = False  # about your girlfriend, and by the principal
         self.known = False  # whether you've been told how this works
-        self.text_in = None  # seconds until your girlfriend hears about it
-        self.gossip = []
+        self.text_in = None  # seconds until Paige or Alena hears about it
+        self.gossip = "heard"
+        self.got = 0  # times they've caught you today
 
     @property
     def after_you(self):
@@ -138,9 +141,10 @@ class Flutes:
         self.told = self.scolded = False
         self.play(1)
         s.engine.vape_release()
-        how = "" if self.known else " Run. They can't climb, and they can't cross the hole. X tells them you have a girlfriend."
+        how = "" if self.known else " Run. They can't climb, and they can't cross the hole. X tells them you have a girlfriend, if you do."
         self.known = True
         s.app.say(f"{'The' if self.count == 1 else 'All'} {self.names()} {'is' if self.count == 1 else 'are'} after you.{how}", interrupt=False)
+        s.quip("flutes_after", 0.7, later=1.5)
 
     # ----------------------------------------------------------------- how it goes
 
@@ -151,7 +155,11 @@ class Flutes:
             self.text_in -= dt
             if self.text_in <= 0:
                 self.text_in = None
-                s.app.phone.arrive(GIRL, self.rng.choice(self.gossip))
+                mine = paige.dating(s.life)
+                lines = {"heard": talk.PAIGE_HEARD if mine else talk.ALENA_HEARD, "caught": talk.PAIGE_CAUGHT if mine else talk.ALENA_CAUGHT}[self.gossip]
+                her = next((c for c in s.app.phone.friends if c.cid == "paige"), None)
+                who = her if mine and her else ALENA
+                s.app.phone.arrive(who, self.rng.choice(lines))
         if not self.state or s.fighting:
             return
         self.t += dt
@@ -220,7 +228,7 @@ class Flutes:
         speed = FAST * (0.4 if self.slow > 0 else 1.0) * (1.08 if self.told else 1.0)
         stride = min(1.0, abs(to - self.x))
         self.wait = 1.0 / speed
-        self.x += stride * (1 if to > self.x else -1)
+        self.x = snap(self.x + stride * (1 if to > self.x else -1))  # on the grid, as everybody steps
         floor = s.level.floor_at(self.x, self.height).material
         feet = min(self.count, 7)
         for k in range(feet):
@@ -228,13 +236,14 @@ class Flutes:
             s.soon(0.3 * k / feet + self.rng.uniform(0.0, 0.03), lambda place=place: s.engine.step(floor, "sneakers", 0.9, **place))
 
     def saved(self):
-        """Your girlfriend is right there, and so are they."""
+        """Paige is your girlfriend, she's right there, and so is her own section."""
         s = self.school
-        if not s.girl or s.girl[0] != s.room or abs(s.girl[1] - s.x) > 3.0 or abs(self.x - s.x) > 5.0:
+        her = s.paige_here() if paige.dating(s.life) else None
+        if not her or her[1] != s.height or abs(her[0] - s.x) > 3.0 or abs(self.x - s.x) > 5.0:
             return False
-        s.speak(GIRL.voice, s.fresh(talk.GIRL_SAVES), s.girl[1], 0.9, name="Your girlfriend")
+        s.speak(paige.VOICE, s.fresh(talk.PAIGE_SAVES), her[0], 0.9, name="Paige")
         self.say(talk.FLUTES_SORRY, 3, 0.6, 2.0)
-        self.escape("Your girlfriend handles it.", 50, text=False)
+        self.escape("Paige handles it. They're her section.", 50, text=False)
         return True
 
     def loiter(self, dt):
@@ -251,11 +260,13 @@ class Flutes:
         s.held.clear()
         s.engine.vape_release()
         cost = 30 + 10 * (self.count - 1)
+        self.got += 1
         s.day.lose(cost)
         self.become("holding")
         s.engine.fx("serenade", **self.heard(0.45))
         self.say(talk.FLUTES_GOT_YOU, 3, 0.55, 1.6)
-        self.hear_about(talk.GIRL_CAUGHT)
+        self.hear_about("caught")
+        s.quip("flutes_caught", 0.7, later=3.0)
         news = f"They've got you. They're signing your cane, and there's a song. You lose {cost} points."
         if s.app.stack[-1] is not s:
             s.close_menus()
@@ -269,11 +280,13 @@ class Flutes:
         self.rest = REST
         s.day.score += prize
         if text:
-            self.hear_about(talk.GIRL_HEARD)
+            self.hear_about("heard")
+        s.quip("flutes_escaped", 0.7, later=1.5)
         s.app.say(f"{why} {prize} points.", interrupt=False)
 
-    def hear_about(self, words):
-        self.gossip, self.text_in = words, self.rng.uniform(5.0, 9.0)
+    def hear_about(self, kind):
+        """Somebody's going to text you about it: "heard" or "caught"."""
+        self.gossip, self.text_in = kind, self.rng.uniform(5.0, 9.0)
 
     def over(self):
         """The day has moved you or them somewhere else."""
@@ -348,7 +361,13 @@ class Flutes:
             s.app.say("They know. They think it's sweet.")
             return True
         self.told = True
+        if not paige.dating(s.life):  # they can tell
+            s.app.say("You tell them you have a girlfriend. You don't, and they can tell. They're faster now.")
+            s.jay(s.fresh(jayden.SAYS["flutes_lie"]))
+            self.say(talk.FLUTES_LIAR, 3, 0.55, 1.8)
+            return True
         s.day.score += 25
-        s.app.say("You tell them you have a girlfriend. 25 points for honesty.")
-        self.say(talk.FLUTES_KNOW, 3, 0.55, 0.8)
+        s.app.say("You tell them about Paige. 25 points for honesty.")
+        s.jay(s.fresh(jayden.SAYS["flutes_true"]))
+        self.say(talk.FLUTES_KNOW, 3, 0.55, 2.4)
         return True

@@ -10,6 +10,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from delinquent_game import bench  # noqa: E402
 from delinquent_game.app import DEFAULT_SETTINGS, DelinquentApp  # noqa: E402
 from fakes import FakeSounds, FakeSpeech, press, release  # noqa: E402
+from delinquent_game import dreams  # noqa: E402
+
+dreams.CHANCE[1] = 0.0  # "some nights" never comes in tests: a test that wants a dream asks for every night
 
 
 class School:

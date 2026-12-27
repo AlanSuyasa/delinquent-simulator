@@ -5,7 +5,7 @@ start: 1, 0
 goal: Decide what's going where, and mess with everybody.
 
 wall: 0, 0, concrete, wall
-floor: 0, 20, 0, tile
+floor: 0, 20, 0, carpet
 wall: 20, 0, concrete, wall
 door: 1, 0, wood, hallway, school
 spot: 3.4, 0, wood, the lookout, lookout

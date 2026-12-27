@@ -8,7 +8,7 @@ Ok so basically before we get into this here's some stuff if you just wanna star
 
 
 HIGH SCHOOL DELINQUENT SIMULATOR
-Version 0.6
+Version 0.7
 
 
 WHAT IS THIS
@@ -89,6 +89,12 @@ in the main menu too.
 The people in the game have their own voices, which aren't your screen
 reader. The grown-ups and the kids speak with two different speech
 synthesizers, and most of the kids whisper.
+
+CERENCE VOICES: Paige, Alena and lots of the kids you don't know can talk
+with Cerence voices instead, like Samantha. Cerence isn't part of the game:
+you need to download it. The link will be provided soon. Without it,
+everybody just talks with the game's own voices. When the game finds it, the
+main menu has a switch for it.
 
 
 KEYS
@@ -207,10 +213,23 @@ Your twin sister: goes to Catholic school, so you never see her at yours. On
 Sunday mornings she and your mom are at Mass, and the house is yours. She
 borrows blunts out of your shoebox and leaves an IOU.
 
-Your girlfriend: is only at your school for second period and lunch. The rest
-of her classes are Dual Enrollment, which means college classes she takes
-while she's still in high school, at the college. That's why she's always
-talking about college. She comes over on Sundays.
+You: Jayden. He says out loud whatever you pick to say in a conversation, and
+the main menu's "Jayden talks" decides how much more: never, only in
+conversations, or a lot, when he reacts to what happens and talks to himself.
+
+Alena, your friend: is only at your school for second period and lunch. She
+needs a TVI too, so second period she's in your TVI's office. The rest of her
+classes are Dual Enrollment, which means college classes she takes while
+she's still in high school, at the college. That's why she's always talking
+about college. Her brother drops her off, and you'll hear his subs. She comes
+over on Sundays, unless Paige is coming.
+
+Paige: second chair flute, between classes and at lunch. She isn't your
+girlfriend, not yet. Talk to her every day, say the right things (and not the
+wrong ones), get her number, and when she likes you enough, ask her out. Ask
+too soon and she says no. Alena can tell you how it's going. Once you're
+together she texts, she comes to Sunday dinner, telling the flutes you have
+a girlfriend is true, and she tells her own section to back off.
 
 Your TVI: your teacher of the visually impaired, who works with you one on
 one in her little office during second period. She's also the head of the

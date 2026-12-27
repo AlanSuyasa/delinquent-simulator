@@ -6,13 +6,15 @@ import random
 
 from medbox_engine.menu import Action, Menu, Submenu
 
-from . import bench, play, talk, world
-from .play import BACK, metres
+from . import bench, jayden, play, talk, world
+from .play import BACK, SPREAD, metres
 from .science import Reader, pick
 from .subtitles import said_by
 
 CHOIR = (1, 2, 3, 5, 7)  # the kids who say things together
 TALKING = 78  # how fast a kid talks
+STALE = 4.0  # seconds a line waits for its speaker before it isn't worth saying
+REPEAT = 3.0  # seconds after saying something before somebody will say the very same thing again
 
 
 # What the captions call people. Anybody else is just a kid.
@@ -20,6 +22,12 @@ NAMES = {
     "principal": "The principal", "tvi": "Your TVI", "math": "The teacher", "lunch": "The lunch lady", "mom": "Your mom", "cart": "The crackhead", "seller": "The cane salesman",
     "wise": "The wise man", "robber": "The robber", "cop": "The police", "mcmillan": "Dr. McMillan", "coach": "Coach", "state": "The state guy", "dealer": "The guy in the back", "machine": "The machine",
 }
+
+
+def words(sound):
+    """What a line to come says, if it says."""
+    line = getattr(sound, "line", None)
+    return line[1] if line else None
 
 
 class Live(Menu):
@@ -44,7 +52,14 @@ class Scene(play.Play):
         self.make_reader = reader
         self.room = ""
         self.coming = []  # [(seconds from now, fn)], dropped when you change rooms
-        self.voices = []  # [(sound to come, room, x, height, loud)]
+        self.voices = []  # [(sound to come, room, x, height, loud, and maybe who and when it was said)]
+        self.speaking = {}  # who -> when the line they're saying is over: one line at a time each
+        self.saying = {}  # who -> the words of it
+        self.qso = []  # the same, but a QSO, two people talking: each line waits till the one before is over
+        self.now = 0.0  # seconds this scene has run
+        self.over_at = 0.0  # when the QSO's last line is over, and the other side can talk
+        self.quiet_till = 0.0  # when Jayden can say something again
+        self.cq_in = jayden.MUTTER[0]  # seconds until Jayden calls CQ, talking to nobody (no dice thrown here, so the rest of the day goes as it would)
         self.said = {}  # (text, who, excited) -> a kid's line to come, kept
         self.choruses = []  # [sounds to come] that everyone says together
         self.takes = {}  # what they say together -> [sounds to come]
@@ -70,6 +85,8 @@ class Scene(play.Play):
             from .phone import Phone
 
             app.phone = Phone(app, self.rng)
+        if getattr(self, "life", None):
+            app.phone.meet(self.life)  # classmates whose numbers you've got
 
     def settle(self):
         """The sound of the room you're in."""
@@ -93,8 +110,8 @@ class Scene(play.Play):
 
     def heard(self, x, height, loud):
         """How to play something so it carries: fainter far away, but never lost."""
-        away = ((x - self.x) ** 2 + (height - self.height) ** 2 + BACK**2) ** 0.5
-        return dict(gain=loud * away**1.1 * (BACK / away) ** 0.6, pos=(x, 0.0, height + 1.6))
+        away = (((x - self.x) * SPREAD) ** 2 + (height - self.height) ** 2 + BACK**2) ** 0.5
+        return dict(gain=loud * away**1.1 * (BACK / away) ** 0.6, pos=(x * SPREAD, 0.0, height + 1.6))
 
     def key(self, app, key):
         n = key.name
@@ -192,6 +209,8 @@ class Scene(play.Play):
         self.tick(dt)
 
     def tick(self, dt):
+        self.now += dt
+        self.cq(dt)
         due = [c for c in self.coming if c[0] <= dt]
         self.coming = [(s - dt, fn) for s, fn in self.coming if s > dt]
         for _, fn in due:
@@ -206,11 +225,13 @@ class Scene(play.Play):
 
     def name(self, who):
         """What to call whoever this is."""
-        return NAMES[who] if isinstance(who, str) else "A flute player" if who >= 8 else self.KNOWN.get(who, "A kid")
+        return NAMES[who] if isinstance(who, str) else "A flute player" if 8 <= who <= 10 else self.KNOWN.get(who, "A kid")
 
-    def talk(self, who, text, x, height, loud=0.6, name=None):
+    def talk(self, who, text, x, height, loud=0.6, name=None, qso=False, keep=False):
         """Someone says something out loud: an adult by name, or a kid by number. Without
-        their voices, your screen reader says it."""
+        their voices, your screen reader says it. qso: it's part of a QSO, a conversation, so it
+        waits till whatever was said before it is over, Jayden's lines included. keep: it waits
+        for them however long, and is never dropped as stale."""
         self.last_said = text
         grown = isinstance(who, str)
         make = self.app.grownup if grown else self.app.classmate
@@ -220,7 +241,68 @@ class Scene(play.Play):
         seed = self.rng.randrange(1 << 32)
         sound = self.reader.ahead(make, text, who, seed) if grown else self.reader.kid(make, text, who, 0, TALKING, seed)
         loud *= self.app.setting("adults" if grown else "kids")
-        self.voices.append((said_by(sound, name or self.name(who), text), self.room, x, height, loud))
+        self.add_voice((said_by(sound, name or self.name(who), text), self.room, x, height, loud, who, float("inf") if keep or qso else self.now), qso)
+
+    # ----------------------------------------------------------------- Jayden: you
+
+    def jay(self, text, qso=False, loud=0.55):
+        """You say this out loud, as Jayden. qso: in a QSO, where whoever you're talking to
+        comes back with their QSL after you. Returns whether he said it."""
+        mode = jayden.mode(self.app)
+        if mode == jayden.NEVER or (mode == jayden.CONVERSATIONS and not qso):
+            return False
+        if not qso:
+            self.quiet_till = self.now + jayden.QUIET
+        self.app.spoke(text)
+        if not self.app.classmate:
+            if not qso:  # in a conversation the menu has said it already
+                self.app.say(f"You: {text}", interrupt=False)
+            return True
+        sound = said_by(self.voice(text, jayden.VOICE, breath=jayden.BREATH), "Jayden", text)
+        self.add_voice((sound, self.room, self.x, self.height, loud * self.app.setting("kids"), "jayden", float("inf") if qso else self.now), qso)
+        return True
+
+    def quip(self, kind, chance=1.0, later=0.0):
+        """Jayden says something about what just happened, if he hasn't just said something."""
+        if jayden.mode(self.app) < jayden.A_LOT or self.now < self.quiet_till or self.rng.random() >= chance:
+            return
+        lines = jayden.SAYS.get(kind) or jayden.ROOMS.get(kind)
+        if not lines:
+            return
+        text = self.fresh(lines)
+        self.quiet_till = self.now + jayden.QUIET + later
+        if later:
+            self.soon(later, lambda: self.jay(text))
+        else:
+            self.jay(text)
+
+    def cq(self, dt):
+        """CQ: Jayden talking to himself, to nobody, when nothing's going on."""
+        if not getattr(self, "app", None) or jayden.mode(self.app) < jayden.A_LOT:
+            return
+        if self.app.stack[-1:] != [self] or self.fighting or self.voices or self.qso:
+            return
+        self.cq_in -= dt
+        if self.cq_in > 0:
+            return
+        self.cq_in = self.rng.uniform(*jayden.MUTTER)
+        if self.now < self.quiet_till:
+            return
+        pool = list(jayden.MUTTERING)
+        if getattr(self.app, "high", 0) > 0.6:
+            pool += jayden.MUTTERING_HIGH * 2
+        life = getattr(self, "life", None)
+        paige = life.friends.get("paige") if life else None
+        if paige and paige.get("dating"):
+            pool += jayden.MUTTERING_MINE
+        elif paige and paige.get("talks"):
+            pool += jayden.MUTTERING_PAIGE
+        self.jay(self.fresh(pool))
+
+    def blocked(self, why, way):
+        super().blocked(why, way)
+        if why != "edge":
+            self.quip("wall", 0.2)
 
     def voice(self, text, who, breath=0, speed=TALKING, excited=0):
         """A kid's line, made once and kept."""
@@ -240,7 +322,7 @@ class Scene(play.Play):
         if not self.app.classmate:
             self.app.say(text, interrupt=False)
             return
-        self.voices.append((said_by(self.voice(text, who, excited=excited), name or self.name(who), text), self.room, x, self.height, loud * self.app.setting("kids")))
+        self.add_voice((said_by(self.voice(text, who, excited=excited), name or self.name(who), text), self.room, x, self.height, loud * self.app.setting("kids"), who, self.now))
 
     def murmur(self, text, who, x, loud=0.4):
         """One of the kids says something under their breath."""
@@ -248,7 +330,7 @@ class Scene(play.Play):
         if not self.app.classmate:
             self.app.say(text, interrupt=False)
             return
-        self.voices.append((said_by(self.voice(text, who, breath=int(self.app.setting("breath")), speed=TALKING), self.name(who), text), self.room, x, self.height, loud * self.app.setting("kids")))
+        self.add_voice((said_by(self.voice(text, who, breath=int(self.app.setting("breath")), speed=TALKING), self.name(who), text), self.room, x, self.height, loud * self.app.setting("kids"), who, self.now))
 
     def rehearse(self, text):
         """Have everyone's voices ready to say this together, each at their own speed. Any closer
@@ -278,14 +360,75 @@ class Scene(play.Play):
                 self.soon(late, lambda sound=sound, place=place: self.engine.play_made(sound.result(), **place))
 
     def hear_voices(self):
-        while self.voices and self.voices[0][0].done():
-            sound, room, x, height, loud = self.voices.pop(0)
-            if room == self.room:
-                line, sound = getattr(sound, "line", None), sound.result()
-                self.engine.play_made(sound, **self.heard(x, height, loud))
-                if line:
-                    name, text, aimed = line
-                    self.app.heard(name, text, sound.seconds, aimed)
+        """Whatever's ready, but one line at a time for each person: a second line waits for the
+        first to be over, and a line that has waited too long isn't said at all."""
+        waiting, held = [], set()
+        for v in self.voices:
+            who = v[5] if len(v) > 5 else None
+            if who is not None and (who in held or self.speaking.get(who, 0.0) > self.now):
+                held.add(who)  # their next one waits behind this one
+                if self.now - v[6] < STALE:
+                    waiting.append(v)
+                continue
+            if not v[0].done():
+                waiting.append(v)
+                if who is not None:
+                    held.add(who)
+                continue
+            self.say_line(v)
+        self.voices = waiting
+        # A QSO: one after another, each waiting for the other's over.
+        while self.qso and self.qso[0][0].done() and self.now >= self.over_at:
+            v = self.qso[0]
+            if len(v) > 5 and self.speaking.get(v[5], 0.0) > self.now:
+                break
+            seconds = self.say_line(self.qso.pop(0))
+            self.over_at = self.now + seconds + 0.15
+
+    def say_line(self, v):
+        seconds = self.play_voice(*v[:5])
+        if len(v) > 5 and v[5] is not None:
+            self.speaking[v[5]] = self.now + seconds + 0.1
+            self.saying[v[5]] = words(v[0])
+        return seconds
+
+    def add_voice(self, v, qso=False):
+        """One line at a time for each person (the user, 2026-12-26: press Enter on the TVI's
+        computer sixty times and she said it sixty times, over herself). The same words they're
+        already saying, or about to, aren't said again. And they only have one line waiting: a
+        newer one takes its place, unless the waiting one is an answer in a conversation."""
+        who, text = v[5], words(v[0])
+        if who is None:
+            (self.qso if qso else self.voices).append(v)
+            return
+        if self.speaking.get(who, 0.0) + REPEAT > self.now and self.saying.get(who) == text:
+            return  # they've only just said it
+        queue = self.qso if qso else self.voices
+        for w in [*self.voices, *self.qso]:
+            if len(w) > 5 and w[5] == who and words(w[0]) == text:
+                return
+        if not qso:
+            for w in list(self.voices):
+                if len(w) > 5 and w[5] == who and w[6] != float("inf") and v[6] != float("inf"):
+                    self.voices.remove(w)  # the newer one takes its place
+        queue.append(v)
+
+    def busy(self, *who):
+        """Whether any of them is still saying something, or has something to say."""
+        if any(self.speaking.get(w, 0.0) > self.now for w in who):
+            return True
+        return any(len(v) > 5 and v[5] in who for v in [*self.voices, *self.qso])
+
+    def play_voice(self, sound, room, x, height, loud):
+        """Returns how long it is."""
+        if room != self.room:
+            return 0.0
+        line, sound = getattr(sound, "line", None), sound.result()
+        self.engine.play_made(sound, **self.heard(x, height, loud))
+        if line:
+            name, text, aimed = line
+            self.app.heard(name, text, sound.seconds, aimed)
+        return getattr(sound, "seconds", 0.0)
 
     # ----------------------------------------------------------------- the vapes
 
@@ -360,6 +503,7 @@ class Scene(play.Play):
             if self.run_down(dt):
                 self.engine.vape_release()
                 self.app.say("That was the last of it." if self.vape in ("blunt", "kretek") else "It died.")
+                self.app.spent(self.vape)
             self.app.toke(self.vape, dt)
         if phase:
             self.riskier()
@@ -381,6 +525,8 @@ class Scene(play.Play):
             self.held_in = bool(self.held & {"left ctrl", "right ctrl"})
             strength = min(1.0, self.pulled / (9.0 if self.vape == "geekbar" else 5.0))
             self.coughing = self.engine.cough(strength, self.held_in, gain=bench.COUGH)
+        if blinker:  # once he can breathe again
+            self.quip("big_hit", 0.6, later=float(self.coughing or 0.0) + 0.8)
 
     # ----------------------------------------------------------------- words
 

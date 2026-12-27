@@ -475,18 +475,25 @@ FLUTES_KNOW = [
 ]
 FLUTES_GOT_YOU = ["We got him! We got him!", "Nobody touch his hands! They're for the piano!", "Sit still. This is in three parts.", "I'm signing it here, by the bent bit.", "He smells like a fruit stand!", "This is the best day of band!"]
 FLUTES_STUCK = ["How did he do that?", "Did he just fly?", "I can't. I've got a flute.", "He's gone. He's like the wind. He's like a woodwind.", "Tell him we'll be in the band hall!"]
-FLUTES_BLEACHERS = ["He went behind the bleachers!", "I'm not going back there.", "Nobody knows what goes on back there!", "Somebody tell his girlfriend he was brave.", "We lost him. We lost him to the bleachers."]
+FLUTES_BLEACHERS = ["He went behind the bleachers!", "I'm not going back there.", "Nobody knows what goes on back there!", "Somebody tell Paige he was brave.", "We lost him. We lost him to the bleachers."]
 FLUTES_OUTSIDE = ["We can hear you washing your hands!", "Take your time!", "Is he okay in there? It's been so long!", "We'll sing, so you know where we are!", "It smells like mango out here. Why does it smell like mango?"]
 FLUTES_CLOUD = ["My lungs! My lungs!", "Cover your embouchure!", "I've got all-state on Saturday!", "Is that mango? I can't have mango!", "Back up! Back up! Save your breath!"]
 FLUTES_SORRY = ["Sorry! Sorry! He's so talented!", "We love your car!", "Okay! Bye! Tell him he's amazing!"]
-GIRL_SAVES = [
-    "Hi, flutes. This one's mine. Go play a scale.", "Ladies. He's got a girlfriend, and she's got a car, and it's loud.", "No. Shoo. Take the piccolo with you.",
+PAIGE_SAVES = [  # Paige, once she's your girlfriend: they're her own section
+    "Hi section. This one's mine. Go play a scale.", "Ladies. He's taken. By me. Second chair.", "No. Shoo. Take the piccolo with you.",
+    "Brianna. Call them off. Now. I know where you keep your reeds.",
 ]
-GIRL_HEARD = [
-    "why is the whole flute section crying. what did you do", "someone just texted me the words your boyfriend is so fast", "you played the piano again didn't you",
+PAIGE_HEARD = [
+    "why is the whole section crying. what did you do", "someone just texted me the words your boyfriend is so fast", "you played the piano again didn't you",
+    "the section made you a fan page. it has nine posts. it's been an hour. I reported it",
+]
+PAIGE_CAUGHT = ["why does your cane say brianna on it", "I heard you got serenaded. was it flat. tell me it was flat", "the section asked me for my blessing. I said no refunds"]
+ALENA_HEARD = [  # Alena, your friend, hears about it from everybody
+    "why is the whole flute section crying. what did you do", "three people just texted me run jayden run. at college", "you played the piano again didn't you",
     "the flutes made you a fan page. it has nine posts. it's been an hour",
 ]
-GIRL_CAUGHT = ["why does your cane say brianna on it in the picture", "I heard you got serenaded. was it flat. tell me it was flat", "the flutes have asked me for my blessing. I said no refunds"]
+ALENA_CAUGHT = ["why does your cane say brianna on it. our TVI is gonna have to braille over that", "I heard you got serenaded. was it flat. tell me it was flat", "the flutes asked me if you're single. I said ask paige"]
+FLUTES_LIAR = ["He's lying! He's single!", "What's her name? He doesn't know her name!", "Liar! Get him!", "She's in Canada? Get him!", "That's not a girlfriend! That's a vibe!"]
 WALKING_FEET = ["Flutes! Walking feet!", "Ladies! We do not chase the piano player!", "Is this a sectional? Slow down!"]
 
 # The band hall.
@@ -746,11 +753,11 @@ HUNGRY = [
 ]
 SISTER_COUGHS = ["I'm fine! I'm fine. That was on purpose.", "Holy shit. I saw my patron saint.", "I'm good. Whose lungs are these?"]
 MOM_CALM = ["Anyway, so I said to the lady at the bank, that's not my signature.", "So then they moved the bingo to Thursdays. Can you believe that?", "Did somebody take the chicken out for tomorrow?"]
-ROUND_THE_TABLE = [  # who says what. 1 is your sister, 5 is your girlfriend
-    [(5, "That steak was ridiculous."), (1, "I'd marry that steak.")],
+ROUND_THE_TABLE = [  # who says what. 1 is your sister, "guest" is Paige if she's your girlfriend, or else Alena
+    [("guest", "That steak was ridiculous."), (1, "I'd marry that steak.")],
     [(1, "Do you think the cow had a name?"), ("mom", "Don't.")],
-    [("mom", "What if we're the ones on the plate?"), (5, "Nobody's boiling me.")],
-    [(1, "Did the steak know?"), (5, "Know what?"), (1, "That it was Sunday."), ("mom", "It knew.")],
+    [("mom", "What if we're the ones on the plate?"), ("guest", "Nobody's boiling me.")],
+    [(1, "Did the steak know?"), ("guest", "Know what?"), (1, "That it was Sunday."), ("mom", "It knew.")],
 ]
 
 # Guitar Center.

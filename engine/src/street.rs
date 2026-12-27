@@ -342,7 +342,7 @@ pub fn running(gear: usize, rng: &mut Rng) -> Vec<f32> {
 /// Any of these by name, ready to play.
 pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
     let mut x = match name {
-        "car" => car(rng),
+        "car" => crate::cars::passby(2.0 * CAR_PASS, rng),
         "horn" => horn(rng),
         "bark" => bark(rng),
         "fence" => fence(rng),
@@ -358,12 +358,12 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
         "shot" => shot(rng),
         "click" => click(rng),
         "snore" => snore(rng),
-        "gear0" => running(0, rng),
-        "gear1" => running(1, rng),
-        "gear2" => running(2, rng),
-        "gear3" => running(3, rng),
-        "gear4" => running(4, rng),
-        "gear5" => running(5, rng),
+        "gear0" => crate::cars::inside(RUNNING, 0.0 / 5.0, OVERLAP, rng),
+        "gear1" => crate::cars::inside(RUNNING, 1.0 / 5.0, OVERLAP, rng),
+        "gear2" => crate::cars::inside(RUNNING, 2.0 / 5.0, OVERLAP, rng),
+        "gear3" => crate::cars::inside(RUNNING, 3.0 / 5.0, OVERLAP, rng),
+        "gear4" => crate::cars::inside(RUNNING, 4.0 / 5.0, OVERLAP, rng),
+        "gear5" => crate::cars::inside(RUNNING, 5.0 / 5.0, OVERLAP, rng),
         _ => match crate::music::fx(name, rng) {
             Some(x) => x,
             None => crate::kitchen::fx(name, rng).or_else(|| crate::gym::fx(name, rng))?,

@@ -9,7 +9,7 @@ import random
 
 from medbox_engine.menu import Action, Menu
 
-from . import band, closet, gym, music_room, play, sounder, talk, world
+from . import band, closet, events, friends, gym, music_room, paige, play, sounder, talk, world
 from .club import Club
 from .crowd import Crowd
 from .day import STRIKES, Day, clock
@@ -17,7 +17,8 @@ from .fight import Bully, Fight
 from .flutes import Flutes
 from .house import morning
 from .math_class import Math
-from .phone import CONTACTS, GIRL, FaceToFace
+from .phone import ALENA, CONTACTS, FaceToFace
+from .play import snap
 from .life import JAR, Life
 from .scene import TALKING, Live, Scene
 from .science import SEAT, Reader, Science, pick
@@ -65,13 +66,14 @@ KEYS = [
     "Hard shoes are the principal. Don't let them come towards you while you're pulling, or when you should be in class",
     "The bathroom has a window. It goes to the strip: your friends, and Chick-fil-A. Bells keep ringing without you",
     "The music room is near the front doors. Dr. McMillan lets you skip in there, and there's a piano. Don't vape in his room",
-    "Play that piano for long enough and a flute player hears it. They know you have a girlfriend. Keep playing and more of them come, up to twelve, and when you stop, they're after you. More flutes, more points for getting away. Run: they can't climb, cross the hole, or go into the boys' bathroom, and they won't go behind the bleachers. A big cloud slows them down",
-    "When the flutes are after you, X tells them you have a girlfriend",
+    "Play that piano for long enough and a flute player hears it. Keep playing and more of them come, up to twelve, and when you stop, they're after you. More flutes, more points for getting away. Run: they can't climb, cross the hole, or go into the boys' bathroom, and they won't go behind the bleachers. A big cloud slows them down",
+    "When the flutes are after you, X tells them you have a girlfriend. If you don't, they can tell, and they're faster",
+    "Paige plays second chair flute. She's about between classes and at lunch. Talk to her every day, say the right things, get her number, and when she likes you enough, ask her out. Alena can tell you how it's going",
     "The band hall is next to the music room, and there's a back door between them. There's a drum, a tuba, and a podium: whoever's on it is in charge",
     "In the gym, sneak past Coach if you should be in class. He'll believe one inhaler a day",
     "Behind the bleachers, nobody can see you. Nobody knows what goes on back there, and it's different every day",
     "The office also has a computer she needs help with, a braille typewriter, a closet of old machines, a phone that rings, and your IEP, which you can add one thing to a day",
-    "Your girlfriend is only here for second period, in the office, and lunch. You'll hear her car",
+    "Your friend Alena is only here for second period, at your TVI's office, and lunch. She's at college the rest of the day. You'll hear her brother's car",
     "The Geek Bar makes you faster. Too much of it makes you sick, and your mouth waters first",
     "In the bathroom, hard shoes outside mean you have about two seconds",
     "Your cane finds people's ankles sometimes. They'll want to help. You can outrun them",
@@ -83,6 +85,7 @@ KEYS = [
     "B passes your vape to whoever is in the next stall, and N asks for a hit of theirs. Share first, and they'll never say no",
     "At lunch, get a tray in the cafeteria line and sit at a table to eat it. Don't run with a tray",
     "Somebody at lunch wants to fight. Press Enter on them if you do too. You never have to",
+    "In a fight you both move. Left and Right walk, Control hits with the cane or your fists, W changes which, and holding Space guards. A stomp is a punch coming: step out of reach, guard it, or hit them first. Three hits in a row is a combo",
     "Last period is braille club, upstairs. It's the whole operation, and everybody's in on it. Enter at the table settles what's going where. There's also a map, brownies, a lookout, and Devin, who's counting",
     "After the last bell, go out of the front doors and walk home. Nothing counts until you're in your house",
     "A little of the yart makes your hits worth more. A lot makes everything swim. Food brings you back down",
@@ -122,8 +125,8 @@ class Principal:
             self.way = -self.way
             self.wait = 1.6
             return False
-        self.x += self.way * 0.8
-        self.wait = 0.6
+        self.x = snap(self.x + self.way * 1.0)  # two points of the grid, at his old speed
+        self.wait = 0.75
         return True
 
     def near(self, x, height, far):
@@ -141,6 +144,20 @@ class Principal:
             self.turn_to(x)
 
 
+class Chat(FaceToFace):
+    """Talking to a classmate where they stand, upstairs or down."""
+
+    def __init__(self, scene, x, height, met, contact):
+        super().__init__(scene, x, met, contact)
+        self.height = height
+
+    def place(self):
+        return self.x, self.height
+
+    def leave(self, app):
+        self.scene.talking_to = None
+
+
 class School(Scene):
     keys = KEYS
 
@@ -151,8 +168,22 @@ class School(Scene):
         self.day.cash = self.life.pocket()
         self.day.t = asleep  # how much of the morning you slept through
         self.first = first
-        self.news_in = NEWS_AT if self.life.song else None  # seconds until the morning news
+        self.day.event = events.today(self.life)
+        self.gone_before = set(self.day.gone)  # so the news knows which vape he took today
+        self.puked = False
+        self.headlines = events.news(self.life, self.day.event, rng)
+        self.news_in = NEWS_AT if self.life.song or self.headlines else None  # seconds until the morning news
+        self.drill = None  # seconds into lunch the fire alarm goes, on a fire drill day
+        if self.day.event == "fire_drill":
+            self.drill = rng.uniform(25.0, 60.0)
+        self.elsewhere = 0.0  # seconds more the principal is out front, or at the pep rally
+        self.cheer = 0.0  # seconds until the pep rally cheers again
+        self.mates = []  # classmates hanging about: [classmate, room, x, height, seconds till they say something]
+        self.talking_to = None
+        self.alarm = None  # [began, ends] on the app's clock, while the fire alarm sounds
         self.on_air = 0.0
+        self.playing_sounder = False
+        self.sent_away = False  # whether today's thing took the principal, not a goose
         self.room = "school"
         self.lesson = None  # the Science you're sitting in
         self.friend = None  # (room, x, height)
@@ -185,7 +216,9 @@ class School(Scene):
         self.called = False
         self.ringing = 6.0  # seconds until it rings again
         self.iep = ""  # what you've added to it today
-        self.girl = None  # (room, x, height), when your girlfriend is here
+        self.alena = None  # (room, x, height), when Alena is here
+        self.heard_shoes = False  # whether Jayden's said anything about the principal this period
+        self.saw_paige = False  # or about Paige
         # And in Dr. McMillan's room.
         self.combo = None  # his band, being made
         self.combo_id = None
@@ -287,13 +320,20 @@ class School(Scene):
             self.engine.bell(2.0)
             if not self.day.why_over:
                 self.app.tell(self.new_period() or self.bell_news())
-        if self.principal.room == AWAY and self.day.goose <= 0:
-            self.come_back()
+        self.happenings(dt)
+        if self.principal.room == AWAY and self.day.goose <= 0 and not self.away_today():
+            if not self.sent_away:
+                self.come_back()
+            else:  # back from the conference, the drill or the pep rally
+                p = self.principal
+                p.room, p.calm, self.sent_away = p.home, 3.0, False
         self.tick(dt)
         if not self.lesson:
             self.sing()
             self.broadcast(dt)
             self.crowd.update(dt)
+            self.mates_talk(dt)
+            self.shoes_coming()
             self.picked_on(dt)
             if not self.fighting:
                 getattr(self, "in_" + self.room)(dt)
@@ -312,12 +352,15 @@ class School(Scene):
         self.friend = self.bully = None
         self.crowd.scatter()
         self.stalls.fill()
-        self.girl = None
+        self.alena = None
+        self.heard_shoes = self.saw_paige = False
         if day.period.room == "office" or day.period.lunch:
-            if day.period.room == "office":  # she's only here for this and lunch
+            if day.period.room == "office":  # she's only here for this and lunch: she sees your TVI too
                 self.engine.fx("subs", **self.heard(self.x + 12.0, self.height, 0.35))
-                self.app.say("That's your girlfriend's car.", interrupt=False)
-            self.girl = ("cafeteria", 22.4, 0.0) if day.period.lunch else ("office", 9.4, 0.0)
+                self.app.say("That's Alena's brother's car.", interrupt=False)
+            self.alena = ("cafeteria", 22.4, 0.0) if day.period.lunch else ("office", 9.4, 0.0)
+        elif day.period.room and self.room == "school":
+            self.quip("late", 0.5, later=1.5)
         if self.iep == "snacks":
             day.score += 40
             self.engine.munch(**self.heard(self.x, self.height, 0.6))
@@ -326,6 +369,7 @@ class School(Scene):
             away = [h for h in (LUNCH_HANGOUTS if day.period.lunch else HANGOUTS) if h[0] != self.room or h[2] != self.height or abs(h[1] - self.x) > 8]
             self.friend = pick(self.rng, away)
             self.crowd.gather(day.period.lunch)
+        self.place_mates()
         if day.period.lunch:
             self.bully = pick(self.rng, BULLIES)
             self.served = False
@@ -355,9 +399,9 @@ class School(Scene):
         if self.on_air > 0:
             before, self.on_air = self.on_air, self.on_air - dt
             self.principal.calm = max(self.principal.calm, 1.0)  # he stops to listen
-            if before > 10.0 >= self.on_air:
+            if self.playing_sounder and before > 10.0 >= self.on_air:
                 sounder.perform(self, self.life.song, self.x, self.height + 1.5, 0.9, pa=True)
-            elif self.on_air <= 0:
+            elif self.on_air <= 0 and self.playing_sounder:
                 self.reviews()
             return
         if self.news_in is None or self.day.period.room:
@@ -367,10 +411,130 @@ class School(Scene):
             return
         self.news_in = None
         song = self.life.song
-        if not sounder.fits(song) or not self.app.sounder:
+        self.playing_sounder = sounder.fits(song) and bool(self.app.sounder)
+        if not self.playing_sounder and not self.headlines:
             return
-        self.on_air = 13.0
         self.talk(PRINCIPAL, "Good morning. This is the news.", self.x, self.height + 1.5, 0.9)
+        at = 2.2
+        for line in self.headlines:
+            self.soon(at, lambda line=line: self.talk(PRINCIPAL, line, self.x, self.height + 1.5, 0.9))
+            at += 0.6 + 0.36 * len(line.split())  # about how long he takes over it
+        self.headlines = []
+        self.life.news = []
+        self.on_air = at - 2.2 + (13.0 if self.playing_sounder else 0.5)
+
+    # ----------------------------------------------------------------- classmates
+
+    def place_mates(self):
+        """A few of them, somewhere between classes and at lunch. In class they're in class."""
+        self.mates = []
+        day = self.day
+        if day.period.room or day.why_over:
+            return
+        spots = [s for s in (friends.LUNCH_SPOTS if day.period.lunch else friends.SPOTS)
+                 if not (self.friend and self.friend[0] == s[0] and abs(self.friend[1] - s[1]) < 3.0)]
+        if not spots:
+            return
+        # Paige is always about, with a few of the others.
+        who = [paige.PAIGE] + self.rng.sample(friends.ROSTER, max(0, min(friends.OUT - 1, len(friends.ROSTER), len(spots) - 1)))
+        for mate, (room, x, height) in zip(who, self.rng.sample(spots, len(who))):
+            self.mates.append([mate, room, x, height, self.rng.uniform(1.0, friends.IDLE[1])])
+
+    def mate_near(self):
+        here = [m for m in self.mates if m[1] == self.room and m[3] == self.height and abs(m[2] - self.x) <= REACH]
+        return min(here, key=lambda m: abs(m[2] - self.x))[0] if here else None
+
+    def mates_talk(self, dt):
+        """They say something now and then, to nobody, so you can find them."""
+        if self.on_air > 0:
+            return
+        for m in self.mates:
+            mate, room, x, height = m[:4]
+            if room != self.room or height != self.height or abs(x - self.x) > friends.HEARD or mate is self.talking_to:
+                continue
+            if mate is paige.PAIGE and not self.saw_paige and abs(x - self.x) < 5.0 and friends.known(self.life, "paige"):
+                self.saw_paige = True
+                self.quip("paige_mine" if paige.dating(self.life) else "paige", 0.6)
+            m[4] -= dt
+            if m[4] <= 0:  # CQ: they call out to anybody
+                m[4] = self.rng.uniform(*friends.IDLE)
+                name = mate.name if friends.known(self.life, mate.cid) else "A girl with a flute" if mate is paige.PAIGE else "A kid"
+                lines = paige.idle(self.life) if mate is paige.PAIGE else mate.idle
+                self.talk(mate.voice, self.rng.choice(lines), x, height, 0.5, name=name)
+
+    def talk_to(self, mate):
+        m = next(m for m in self.mates if m[0] is mate)
+        self.busy_hands()
+        self.talking_to = mate
+
+        if mate is paige.PAIGE:
+            self.app.push(Chat(self, m[2], m[3], lambda: paige.talked(self.life), paige.talking(self)), sound=False)
+            return
+
+        def met():
+            friends.talked(self.life, mate.cid)
+
+        self.app.push(Chat(self, m[2], m[3], met, friends.talking(self, mate)), sound=False)
+
+    def shoes_coming(self):
+        """Jayden hears the principal close, once a period."""
+        p = self.principal
+        if self.heard_shoes or not p or p.room != self.room or p.height != self.height or abs(p.x - self.x) > 7.0:
+            return
+        self.heard_shoes = True
+        self.quip("principal", 0.6)
+
+    def mate_name(self):
+        mate = self.mate_near()
+        if not mate:
+            return "a classmate"
+        if friends.known(self.life, mate.cid):
+            return mate.name
+        return "a girl with a flute" if mate is paige.PAIGE else "a classmate"
+
+    def paige_here(self):
+        """Where Paige is, if she's in this room: (x, height)."""
+        m = next((m for m in self.mates if m[0] is paige.PAIGE and m[1] == self.room), None)
+        return (m[2], m[3]) if m else None
+
+    # ----------------------------------------------------------------- what's different today
+
+    def away_today(self):
+        """Whether today's thing has the principal somewhere else right now."""
+        day = self.day
+        lunch = next((i for i, p in enumerate(day.periods) if p.lunch), len(day.periods))
+        if day.event == "conference" and day.now < lunch:
+            return True
+        if day.event == "pep_rally" and day.period.lunch:
+            return True
+        return self.elsewhere > 0
+
+    def happenings(self, dt):
+        day = self.day
+        self.elsewhere = max(0.0, self.elsewhere - dt)
+        if self.drill is not None and day.period.lunch and day.t >= self.drill:
+            self.drill = None
+            self.fire_alarm()
+        p = self.principal
+        if p and p.room != AWAY and self.away_today():
+            p.room, self.sent_away = AWAY, True
+        if day.event == "pep_rally" and day.period.lunch and self.room == "school":
+            self.cheer -= dt
+            if self.cheer <= 0:  # through the gym doors
+                self.cheer = self.rng.uniform(5.0, 12.0)
+                self.app.sounds.play(f"dat/applause{self.rng.choice((1, 2, 3))}", **self.heard(33.0, 0.0, 0.12))
+                if self.rng.random() < 0.5:
+                    self.soon(self.rng.uniform(0.5, 2.0), lambda: self.engine.fx("whistle", **self.heard(33.0, 0.0, 0.25)))
+
+    def fire_alarm(self):
+        """The drill: three beeps and a rest, over and over, and the principal's out front counting."""
+        cycles = 4
+        for t in [cycle * 4.0 + k * 1.0 for cycle in range(cycles) for k in range(3)]:  # temporal three
+            self.soon(t, lambda: self.engine.fx("firehorn", **self.heard(self.x, self.height + 2.0, 0.3)))
+        self.alarm = [self.app.clock, self.app.clock + cycles * 4.0 - 1.5]  # and the strobes, once a second
+        self.elsewhere = 60.0
+        self.quip("fire_alarm", 0.8, later=2.2)
+        self.app.say("The fire alarm. It's the drill. Everybody's filing out the front doors, and the principal is out there counting heads for a minute.", interrupt=False)
 
     def reviews(self):
         """Everybody has heard it."""
@@ -387,6 +551,7 @@ class School(Scene):
         if self.done:
             return
         self.done = True
+        self.life.news = events.deeds(self, self.gone_before)  # for tomorrow morning
         if self.day.strikes < STRIKES:
             self.close_menus()
             self.let_go_of_keys()
@@ -562,6 +727,7 @@ class School(Scene):
 
     def threw_up(self):
         p = self.principal
+        self.puked = self.puked or bool(p and p.room == self.room and p.near(self.x, self.height, 3.0))
         if p and p.room == self.room and p.near(self.x, self.height, 3.0):
             self.held.clear()
             p.calm = 45.0
@@ -637,8 +803,8 @@ class School(Scene):
         for text, (who, x, height), speed in zip(r.sample(lines, n), r.sample(people, n), speeds):
             self.app.spoke(text)
             sound = said_by(self.voice(text, who, speed=speed, excited=int(r.random() < excited)), self.name(who), text)
-            voice = (sound, self.room, x, height, loud * r.uniform(0.7, 1.2) * self.app.setting("kids"))
-            self.soon(late, lambda voice=voice: self.voices.append(voice))
+            voice = (sound, self.room, x, height, loud * r.uniform(0.7, 1.2) * self.app.setting("kids"), who)
+            self.soon(late, lambda voice=voice: self.add_voice(voice + (self.now,)))  # one line at a time each
             late += r.uniform(*gap)
         return n
 
@@ -731,6 +897,7 @@ class School(Scene):
         self.principal.calm = 8.0
         self.talk(who, pick(self.rng, words), x, self.height)
         name = dict(self.engine.vapes())[vape]
+        self.quip("caught", 0.7, later=2.5)
         self.app.tell(f"Caught. {'Coach' if who == 'coach' else 'The principal'} takes the {name}{' and the package' if had else ''}.{" It wasn't even yours." if kid else ''} That's {self.day.strikes} of {STRIKES}.")
         if not self.day.why_over:
             self.soon(3.5, self.escort)
@@ -771,7 +938,7 @@ class School(Scene):
         who = self.person()
         at = who or self.level.place_at(self.x, self.height)
         if at and at != self.near:
-            name = {"bully": "somebody who wants to fight", "fiend": "a fiend"}.get(who) or f"your {who}" if who else self.stalls.describe(at) if at.to == "stall" else at.name
+            name = {"bully": "somebody who wants to fight", "fiend": "a fiend", "alena": "Alena", "classmate": self.mate_name()}.get(who) or f"your {who}" if who else self.stalls.describe(at) if at.to == "stall" else at.name
             self.app.say(f"{name[0].upper()}{name[1:]}.")
         self.near = at
 
@@ -787,8 +954,10 @@ class School(Scene):
             return "bully"
         if self.fiend and self.room == "bathroom" and close(self.fiend[0], 0.0):
             return "fiend"
-        if self.girl and self.girl[0] == self.room and close(*self.girl[1:]):
-            return "girlfriend"
+        if self.alena and self.alena[0] == self.room and close(*self.alena[1:]):
+            return "alena"
+        if self.mate_near():
+            return "classmate"
         return None
 
     def use(self):
@@ -806,9 +975,11 @@ class School(Scene):
             self.fight()
         elif who == "fiend":
             self.meet_fiend()
-        elif who == "girlfriend":
+        elif who == "classmate":
+            self.talk_to(self.mate_near())
+        elif who == "alena":
             self.busy_hands()
-            self.app.push(FaceToFace(self, self.girl[1], lambda: None, GIRL), sound=False)
+            self.app.push(FaceToFace(self, self.alena[1], lambda: None, ALENA), sound=False)
         elif who:
             self.deliver()
         elif thing and thing.kind == "exit":
@@ -854,6 +1025,7 @@ class School(Scene):
         self.lying, self.rest = None, 0.0
         self.settle()
         self.flutes.follow(old, room, door)
+        self.quip(room, 0.35, later=1.2)  # what Jayden thinks of it
         if room == "gym":
             return self.into_gym(old)
         if room == "music":
@@ -1477,7 +1649,7 @@ class School(Scene):
         self.app.say(f"{pay} dollars, and 100 points.")
 
     def others(self):
-        found = [("your girlfriend", self.girl[1])] if self.girl and self.girl[0] == self.room else []
+        found = [("Alena", self.alena[1])] if self.alena and self.alena[0] == self.room else []
         f = self.flutes
         if f.state in ("staring", "chasing", "holding") and f.behind <= 0:
             found.append((f"{'a ' if f.count == 1 else ''}{f.names()}", f.x))

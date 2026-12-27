@@ -173,6 +173,45 @@ fn whistle(rng: &mut Rng) -> Vec<f32> {
     out
 }
 
+/// One half-second blast of a school fire alarm horn (the user, 2026-12-26: as genuine as
+/// possible, with the 60 Hz buzz). Two things make it: a buzzer driven off the 60 Hz mains, a
+/// train of sharp pulses that rings the metal body and the horn's throat, and the electronic
+/// horn's own 3.1 kHz tone chopped at the same 60 Hz, all driven hard enough to rasp. The game
+/// plays it three times, half a second on and half off, then rests a second and a half.
+fn fire_horn(rng: &mut Rng) -> Vec<f32> {
+    use medbox_core::dsp::Biquad;
+    let long = 0.5;
+    let n = samples(long + 0.05);
+    let sr = SR as f64;
+    let mains = 60.0 * rng.range(0.998, 1.002);
+    let mut bodies = [
+        (Biquad::new_bandpass(sr, 520.0, 6.0), 1.0),
+        (Biquad::new_bandpass(sr, 1100.0, 5.0), 0.7),
+        (Biquad::new_bandpass(sr, 2900.0, 9.0), 0.9),
+        (Biquad::new_bandpass(sr, 3400.0, 12.0), 0.5),
+    ];
+    let mut low = Biquad::new_highpass(sr, 90.0, 0.7);
+    let (mut top, mut top2) = (Biquad::new_lowpass(sr, 6500.0, 0.7), Biquad::new_lowpass(sr, 6500.0, 0.7));
+    let (mut phase, mut tone) = (0.0f32, 0.0f32);
+    let mut out: Vec<f32> = (0..n)
+        .map(|i| {
+            let t = i as f32 / SR;
+            phase = (phase + mains / SR).fract();
+            // The armature slaps the pole once a cycle: a sharp pulse, and a smaller rebound.
+            let pulse = (-phase / 0.012).exp() - 0.35 * (-(phase - 0.5).abs() / 0.02).exp();
+            let rung: f32 = bodies.iter_mut().map(|(b, g)| b.process(pulse) * *g).sum();
+            tone = (tone + 3100.0 / SR).fract();
+            let s = (TAU * tone).sin();
+            let chopped = if phase < 0.5 { s + 0.25 * (3.0 * TAU * tone).sin() } else { 0.0 };
+            let swell = (t / 0.008).min(1.0) * ((long - t) / 0.015).clamp(0.0, 1.0);
+            let x = 10.0 * rung + 0.3 * chopped + 0.2 * pulse;
+            top2.process(top.process(low.process((1.4 * x).tanh() * swell)))
+        })
+        .collect();
+    set_peak(&mut out, 0.7);
+    out
+}
+
 /// A basketball on a wooden floor: the floor, and the air inside the ball.
 fn dribble(rng: &mut Rng) -> Vec<f32> {
     let mut force = Vec::new();
@@ -238,6 +277,7 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
         "wet tuba" => tuba(true, rng),
         "boom" => boom(rng),
         "whistle" => whistle(rng),
+        "firehorn" => fire_horn(rng),
         "dribble" => dribble(rng),
         "net" => net(rng),
         "rim" => rim(&[(0.0, 1.0), (0.31, 0.35)], rng),
@@ -248,7 +288,8 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
 }
 
 /// (name, what it is), for the sound bench.
-pub const FX: [(&str, &str); 14] = [
+pub const FX: [(&str, &str); 15] = [
+    ("firehorn", "One blast of the school's fire alarm"),
     ("flute0", "A flute, showing off"),
     ("flute1", "A flute, running at you"),
     ("flute2", "A flute, out of breath"),

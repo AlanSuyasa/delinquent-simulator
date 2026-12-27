@@ -31,6 +31,11 @@ DEFAULT_SETTINGS = {
     "best_science": 0,
     "best_day": 0,
     "breath": 100,  # of a classmate's whisper: 100 has no voice in it, only breath
+    "dreams": 1,  # 0 never, 1 some nights, 2 every night
+    "real_steps": 2,  # recorded footsteps: 0 never, 1 after a hit of the Geek Bar or a kretek till it's gone, 2 always
+    "cerence": 1,  # Paige and Alena with Cerence's Samantha, from the user's NVDA add-on, if it's there
+    "nvda_synths": 1,  # old technology with the SSI 263 and the like, from the user's NVDA add-ons (synths.py)
+    "jayden": 2,  # how much you say out loud, as Jayden: 0 nothing, 1 only in conversations, 2 a lot
 }
 
 TOKE = 0.13  # how high a second of the yart gets you
@@ -61,6 +66,8 @@ class DelinquentApp(App):
     puff = None  # fn(vape, seconds, seed) -> somebody in a stall hitting one
     combo = None  # fn(seed) -> Dr. McMillan's band, to loop
     classmate = None  # fn(text, who, breath, speed, seed) -> a sound, or None if ReLoq C wasn't built in
+    has_synths = False  # whether any of synths.CAST's NVDA synths were found
+    has_cerence = False  # whether Cerence was found in NVDA's add-ons (cerence.py)
 
     sounder = None  # fn(beat, bass, lead, notes, bpm, ending, cough, pa, seed) -> the news sounder
     sounder_parts = None  # fn() -> the names of the beats, basses, leads and endings
@@ -83,6 +90,8 @@ class DelinquentApp(App):
         self.swum = 0.0  # what the engine was last told
         self.nic = 0.0  # nicotine, 0 up to SICK
         self.sick = None  # seconds until you throw up
+        self.hd = None  # the Geek Bar or kretek whose hit made the steps real, till it's gone (as in the anime's episode 7)
+        self.real = None  # what the engine was last told about real steps
         self.hums = {}  # room -> its hum, being made
         self.humming = {}  # room -> [sound id, how loud]
         self.maker = None
@@ -250,6 +259,8 @@ class DelinquentApp(App):
 
     def toke(self, vape, seconds):
         """Some of a pull. The Geek Bar only makes you quick, and then sick."""
+        if vape in ("geekbar", "kretek"):
+            self.hd = vape
         if vape == "geekbar":
             before, self.nic = self.nic, self.nic + NICOTINE * seconds
             if before < WATERING <= self.nic:
@@ -303,8 +314,25 @@ class DelinquentApp(App):
         """What a hit is worth: more while you're in the sweet spot."""
         return 1.5 if SWEET[0] <= self.high <= SWEET[1] else 1.0
 
+    def spent(self, vape):
+        """That one's gone: if it made the steps real, they aren't any more."""
+        if self.hd == vape:
+            self.hd = None
+
+    def real_steps(self):
+        mode = int(self.setting("real_steps"))
+        if mode == 1 and self.hd:
+            day = self.top("day")
+            if day and not day.works(self.hd):
+                self.hd = None
+        return mode == 2 or (mode == 1 and self.hd is not None)
+
     def feel_it(self, dt):
         """It comes on over a few seconds, and wears off over a minute or two."""
+        real = self.real_steps()
+        if real != self.real and hasattr(self.engine, "set_real_steps"):
+            self.engine.set_real_steps(real)
+        self.real = real
         self.clock += dt
         self.nic = max(0.0, self.nic - dt / 90.0)
         if self.sick is not None:

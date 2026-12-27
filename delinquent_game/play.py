@@ -9,6 +9,12 @@ from medbox_engine.menu import Action, Info, Menu, Submenu
 from . import bench, world
 
 BACK = 3.0  # metres the listener stands back from the scene
+# Every step lands on a whole number, at the speeds the game always had (the user, 2026-12-26).
+# The levels' own numbers stay in their old metres, mostly whole and halves, and everybody walks
+# on a grid of SPREAD points to that metre. The world is heard and told in points, so the levels
+# are twice as big. A step is one point, or two at a run, and its pace keeps the old speed.
+SPREAD = 2
+UNIT = 1 / SPREAD  # one step, in the levels' numbers
 LEVEL = BACK**1.1  # makes up for that distance, so what is beside you is at full level
 CANE_SPEED = 0.13  # seconds for the cane to go out a metre
 RUNG = 0.3  # metres
@@ -28,8 +34,34 @@ KEYS = [
 ]
 
 
-def metres(d):
-    n = round(d)
+def snap(x):
+    """The nearest point of the grid everybody steps on."""
+    return round(x * SPREAD) / SPREAD
+
+
+def speed(effort):
+    """Metres a second through the level, as the game always had it."""
+    return (0.4 + 0.6 * effort) / (0.75 - 0.45 * effort)
+
+
+def points(effort):
+    """How many points of the grid one step goes: two at a run."""
+    return 2 if effort >= 0.9 else 1
+
+
+def pace(effort):
+    """Seconds between steps: walking 0.375, running 0.3, sneaking about 0.7."""
+    return points(effort) * UNIT / speed(effort)
+
+
+def point(x):
+    """Where x is on the grid, as the whole number you step to."""
+    return round(x * SPREAD)
+
+
+def metres(d, across=True):
+    """A distance in the level, said out loud. Heights aren't stretched, only across."""
+    n = round(d * (SPREAD if across else 1.0))
     return "right here" if n == 0 else "1 metre" if n == 1 else f"{n} metres"
 
 
@@ -40,6 +72,14 @@ def keys_menu(keys=KEYS):
 class Play:
     keys = KEYS
     tone = "hallway"  # whose hum you can hear, or None
+
+    @property
+    def x(self):
+        return self._x
+
+    @x.setter
+    def x(self, x):
+        self._x = snap(x)  # wherever you're put, you stand on the grid
 
     def __init__(self, level):
         self.level = level
@@ -77,11 +117,11 @@ class Play:
         bench.set_room(app, app.setting("room"))
 
     def stand(self):
-        self.engine.stand(self.x, self.height, BACK)
+        self.engine.stand(self.x * SPREAD, self.height, BACK)
 
     def at(self, x, height):
         """Where in the world a sound at this spot is, and how loud to play it there."""
-        return dict(gain=LEVEL, pos=(x, 0.0, height + 1.6))
+        return dict(gain=LEVEL, pos=(x * SPREAD, 0.0, height + 1.6))
 
     def key(self, app, key):
         n = key.name
@@ -189,17 +229,16 @@ class Play:
     def step(self, way):
         effort = self.effort()
         self.facing = way
-        self.wait = self.engine.pace(effort)
+        self.wait = pace(effort)
         end, why = self.level.limit(self.x, self.height, way)
-        if (end - self.x) * way < 0.05:
+        if (end - self.x) * way < UNIT - 1e-6:  # not room for a whole step
             if self.stopped_by != (way, end):
                 self.stopped_by = (way, end)
                 self.blocked(why, way)
             return
         self.let_go()
         self.stopped_by = None
-        stride = 0.4 + 0.6 * effort
-        self.x += way * min(stride, (end - self.x) * way)
+        self.x += way * UNIT * min(points(effort), int(round((end - self.x) * way / UNIT, 6)))
         self.stand()
         self.steps += 1
         self.engine.step(self.level.floor_at(self.x, self.height).material, "sneakers", effort, gain=1.0 if effort < 1.0 else RUNNING)
@@ -238,7 +277,7 @@ class Play:
         if self.folded:
             self.app.say("The cane is folded. F unfolds it.")
         elif self.climbing:
-            self.app.say("Not while you're on the ladder.")
+            self.app.say(f"Not while you're on the {self.climbing.material}.")
         else:
             return True
         return False
@@ -321,7 +360,7 @@ class Play:
             self.engine.step(self.level.floor_at(self.x, end).material, "sneakers", 0.5)
             self.app.say("Top." if way > 0 else "Bottom.")
         else:
-            self.engine.step("ladder", "sneakers", 0.4)
+            self.engine.step(ladder.material, "sneakers", 0.4)
         self.stand()
 
     def use(self):
@@ -345,7 +384,7 @@ class Play:
     def around(self):
         if self.climbing:
             up, down = self.climbing.top - self.height, self.height - self.climbing.bottom
-            return f"On a ladder. Top, {metres(up)}. Bottom, {metres(down)}."
+            return f"On {'the stairs' if self.climbing.material == 'stairs' else 'a ladder'}. Top, {metres(up, across=False)}. Bottom, {metres(down, across=False)}."
         parts = [f"Facing {'right' if self.facing > 0 else 'left'}."]
         if self.flight:
             return "Being pulled over."
@@ -359,7 +398,7 @@ class Play:
                 goes = "up" if d.top > self.height else "down"
                 off = d.x - self.x
                 where = "here" if abs(off) <= world.AT else f"{metres(abs(off))} {'right' if off > 0 else 'left'}"
-                parts.append(f"Ladder {goes}, {where}.")
+                parts.append(f"{'Stairs' if d.material == 'stairs' else 'Ladder'} {goes}, {where}.")
         return " ".join(parts)
 
 

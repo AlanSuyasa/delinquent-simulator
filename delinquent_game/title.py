@@ -1,6 +1,6 @@
 """The main menu."""
 
-from medbox_engine.menu import Action, Menu, Number, Submenu, Toggle
+from medbox_engine.menu import Action, Choice, Menu, Number, Submenu, Toggle
 
 from . import school, science
 from .life import Life
@@ -76,6 +76,13 @@ def main_menu(app):
             volume("Adults' voices", "adults"),
             volume("Room hum", "hum"),
             volume("Menu volume", "interface"),
+            Choice("Real steps", lambda: app.setting("real_steps"), lambda i: app.set_setting("real_steps", int(i)),
+                   ["Off", "Only after a hit of the Geek Bar or a kretek, till it's gone", "Always"]),
+            Choice("Dreams", lambda: app.setting("dreams"), lambda i: app.set_setting("dreams", int(i)), ["Off", "Some nights", "Every night"]),
+            Choice("Jayden talks", lambda: app.setting("jayden"), lambda i: app.set_setting("jayden", int(i)),
+                   ["Never", "Only in conversations", "A lot: in conversations, about what happens, and to himself"]),
+            *([Toggle("NVDA synths for old technology, like the SSI 263 in the TVI's closet", lambda: app.setting("nvda_synths"), lambda on: app.set_setting("nvda_synths", int(on)))] if app.has_synths else []),
+            *([Toggle("Cerence voices for Paige and Alena, from your NVDA add-on", lambda: app.setting("cerence"), lambda on: app.set_setting("cerence", int(on)))] if app.has_cerence else []),
             Toggle("Stick figures on the screen", lambda: app.setting("graphics"), lambda on: app.set_setting("graphics", int(on))),
             Toggle("Text mode, what the screen reader says and what people say to you, as subtitles", lambda: app.setting("text_mode"), lambda on: app.set_setting("text_mode", int(on))),
             Toggle("Speech", lambda: app.setting("screen_reader"), app.set_speech),

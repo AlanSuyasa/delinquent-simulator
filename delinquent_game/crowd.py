@@ -1,7 +1,7 @@
 """Everybody else at school: kids walking by, kids standing around talking, the babble of all
 of them at once, and whoever your cane just hit in the ankle."""
 
-from . import talk
+from . import play, talk
 
 SPOTS = [(9.0, 0.0), (17.0, 0.0), (26.0, 0.0), (34.0, 0.0), (43.0, 0.0), (53.0, 0.0), (61.0, 0.0), (73.0, 0.0),
          (26.0, 3.5), (36.0, 3.5), (45.0, 3.5), (56.0, 3.5)]
@@ -16,11 +16,18 @@ NEARBY = 16.0  # how far off you can follow what someone is saying
 HELP_TIME = 16.0  # seconds somebody helps you for
 
 
+def anybody():
+    """The kids standing about talking: the eight ReLoq C ones, and the Cerence strangers if they're here."""
+    from .classmates import STRANGERS
+
+    return [*range(KIDS), *STRANGERS]
+
+
 class Walker:
     def __init__(self, rng, room, stretch):
         left, right, self.height = stretch
         self.room = room
-        self.x = rng.uniform(left, right)
+        self.x = play.snap(rng.uniform(left, right))
         self.way = rng.choice([-1, 1])
         self.effort = rng.uniform(0.35, 0.85)
         self.wait = rng.random() * 0.5
@@ -47,10 +54,10 @@ class Crowd:
         r, self.lunch = self.rng, lunch
         self.walkers = [Walker(r, "school", STRETCHES[k % 3]) for k in range(3 if lunch else 8)]
         spots = r.sample(SPOTS[1:], 3 if lunch else 6) + SPOTS[:1]  # always somebody by the front doors
-        self.groups = [("school", *s, *r.sample(range(KIDS), 2)) for s in spots]
+        self.groups = [("school", *s, *r.sample(anybody(), 2)) for s in spots]
         if lunch:
             self.walkers += [Walker(r, "cafeteria", (2.0, 23.0, 0.0)) for _ in range(4)]
-            self.groups += [("cafeteria", *t, *r.sample(range(KIDS), 2)) for t in TABLES]
+            self.groups += [("cafeteria", *t, *r.sample(anybody(), 2)) for t in TABLES]
         self.groups += self.regulars()
 
     def scatter(self):
@@ -59,11 +66,11 @@ class Crowd:
 
     def regulars(self):
         """There's always somebody in the bathroom. They're not there to go to the bathroom."""
-        kids = self.rng.sample(range(KIDS), 4)
+        kids = self.rng.sample(anybody(), 4)
         found = [("bathroom", 5.0, 0.0, *kids[:2]), ("bathroom", 11.5, 0.0, *kids[2:])]
         # And in the gym and the band hall. And behind the bleachers, though nobody will say so.
         for room, x in (("gym", 19.0), ("gym", 31.0), ("band", 6.5), ("band", 13.5), ("bleachers", 6.0)):
-            found.append((room, x, 0.0, *self.rng.sample(range(KIDS), 2)))
+            found.append((room, x, 0.0, *self.rng.sample(anybody(), 2)))
         return found
 
     def hush(self):
@@ -109,8 +116,8 @@ class Crowd:
             w.wait -= dt
             if w.wait > 0:
                 continue
-            w.wait += s.engine.pace(w.effort)
-            w.x += w.way * (0.4 + 0.6 * w.effort)
+            w.wait += play.pace(w.effort)
+            w.x = play.snap(w.x + w.way * play.UNIT)
             if not s.levels[w.room].floor_at(w.x + 1.5 * w.way, w.height):
                 w.way = -w.way
             if w.room == s.room and w.height == s.height and abs(w.x - s.x) < 22:

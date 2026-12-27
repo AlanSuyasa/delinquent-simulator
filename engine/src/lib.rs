@@ -6,6 +6,7 @@
 
 pub mod body;
 pub mod cane;
+pub mod cars;
 pub mod grownups;
 pub mod gym;
 pub mod kitchen;

@@ -3,9 +3,9 @@
 Cooking is something you hear, not something you have to do.
 """
 
-from . import bench, talk
+from . import bench, paige, talk
 from .closet import Gadget
-from .phone import GIRL, SISTER
+from .phone import ALENA, SISTER
 from .science import pick
 
 STOVE, TABLE, COUCH = 7.0, 5.0, 12.3
@@ -59,24 +59,30 @@ def noises(house, x=STOVE):
 # ----------------------------------------------------------------- Sunday
 
 
+def guest(life):
+    """Who's over on a Sunday: Paige if she's your girlfriend, or else your friend Alena. (voice, name)"""
+    return (paige.VOICE, "Paige") if paige.dating(life) else (ALENA.voice, "Alena")
+
+
 def steaks(house):
     """Four steaks, in butter, if you're home in time."""
     fx, say = noises(house)
     life, day = house.life, house.day
+    her = guest(life)[0]
     late = day.out >= TOO_LATE
     if late:
         steps = [
             say(2.5, "mom", "You were late, so I started it. I'm boiling it.", TABLE, 0.8), fx(5.0, "boil"),
             say(8.0, SISTER.voice, "She's boiling it. I told you. I texted you.", 8.5), fx(11.0, "lid"), fx(13.0, "cutlery", 0.6, TABLE),
-            say(15.5, GIRL.voice, "It's... warm.", TABLE + 1), (18.0, lambda: None),
+            say(15.5, her, "It's... warm.", TABLE + 1), (18.0, lambda: None),
         ]
     else:
         steps = [
             fx(3.0, "butter"), fx(6.5, "sear", 1.0), say(10.0, SISTER.voice, "Oh my god, that sound.", 9.0), fx(11.0, "sear", 0.9),
             fx(13.5, "detector", 0.5, 9.0), say(16.2, "mom", "It's ready.", TABLE),
-            say(18.0, "mom", "The good one is for her.", TABLE), say(20.0, GIRL.voice, "It's always for me.", TABLE + 1),
+            say(18.0, "mom", "The good one is for her.", TABLE), say(20.0, her, "It's always for me.", TABLE + 1),
             fx(21.5, "cutlery", 0.6, TABLE),
-            say(24.5, SISTER.voice, "Oh my god.", TABLE + 2), say(25.6, GIRL.voice, "Oh my god.", TABLE + 1), say(26.9, "mom", "Oh my god.", TABLE),
+            say(24.5, SISTER.voice, "Oh my god.", TABLE + 2), say(25.6, her, "Oh my god.", TABLE + 1), say(26.9, "mom", "Oh my god.", TABLE),
             (29.0, lambda: None),
         ]
 
@@ -96,12 +102,12 @@ def steaks(house):
 
 
 class BongPass(Gadget):
-    """Your mom, your girlfriend, your sister, you. You follow it round by the bubbles."""
-
-    ORDER = [("mom", "Your mom", -3.0, "bong0", 5.4), (GIRL.voice, "Your girlfriend", -1.2, "bong1", 3.2), (SISTER.voice, "Your sister", 2.2, "bong2", 2.6)]
+    """Your mom, Paige or Alena, your sister, you. You follow it round by the bubbles."""
 
     def enter(self, app):
         self.app = app
+        voice, name = guest(self.scene.life)
+        self.ORDER = [("mom", "Your mom", -3.0, "bong0", 5.4), (voice, name, -1.2, "bong1", 3.2), (SISTER.voice, "Your sister", 2.2, "bong2", 2.6)]
         self.lap, self.turn = 1, 0
         self.wait = 5.0
         self.mine = False
@@ -185,7 +191,8 @@ class BongPass(Gadget):
             return
         app.say(f"{said} {points} points.")
         places = {who: x for who, _, x, _, _ in self.ORDER}
-        self.talking = [(who, text, places[who]) for who, text in talk.ROUND_THE_TABLE[self.lap - 1]]
+        places["guest"] = places[self.ORDER[1][0]]
+        self.talking = [(self.ORDER[1][0] if who == "guest" else who, text, places[who]) for who, text in talk.ROUND_THE_TABLE[self.lap - 1]]
         self.lap, self.turn, self.wait = self.lap + 1, 0, 3.5
 
     def finish(self, first):

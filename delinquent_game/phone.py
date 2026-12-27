@@ -7,7 +7,7 @@ import random
 
 from medbox_engine.menu import Action, Info, Submenu
 
-from . import talk
+from . import jayden, talk
 from .scene import Live, Scene
 
 KEPT = 20  # lines remembered of each conversation
@@ -24,6 +24,51 @@ class Contact:
     @property
     def short(self):
         return self.name.split(",")[0]
+
+
+class Group(tuple):
+    """Topics under one heading, a submenu of a conversation: Group(("Flirt", [topics]))."""
+
+    @property
+    def name(self):
+        return self[0]
+
+    @property
+    def topics(self):
+        return self[1]
+
+
+def flat(topics):
+    """Every topic, out of their groups."""
+    for t in topics:
+        if isinstance(t, Group):
+            yield from flat(t.topics)
+        else:
+            yield t
+
+
+def prune(topics, keep):
+    """The same groups, with only the topics keep(topic) likes, and no empty groups."""
+    out = []
+    for t in topics:
+        if isinstance(t, Group):
+            inner = prune(t.topics, keep)
+            if inner:
+                out.append(Group((t.name, inner)))
+        elif keep(t):
+            out.append(t)
+    return out
+
+
+def items(topics, act, wrap):
+    """Menu items for topics: act(topic) is an item, wrap(title, items) is the menu for a group."""
+    out = []
+    for t in topics:
+        if isinstance(t, Group):
+            out.append(Submenu(t.name, lambda t=t: wrap(t.name, items(t.topics, act, wrap)), hint=None))
+        else:
+            out.append(act(t))
+    return out
 
 
 # ----------------------------------------------------------------- answers that depend on the game
@@ -133,7 +178,14 @@ def bully(scene):
         scene.bully = None
         scene.day.score += 80
         return ["That guy? He cried at the eighth grade science fair. Hey! Kyle! How's the volcano? ... Yeah. He's leaving."]
-    return ["Who? Babe, that's a wall."]
+    return ["Who? Jayden that's a wall."]
+
+
+def paige_advice(scene):
+    """Alena knows how you're doing with Paige, and tells you."""
+    from . import paige
+
+    return paige.advice(scene.life)
 
 
 def debt(scene):
@@ -163,23 +215,26 @@ SISTER = Contact(
         ("Don't tell mom", ["Mom's in the kitchen asking where YOURS is.", "That'll cost you. I take IOUs too."]),
     ],
 )
-GIRL = Contact(
-    "girl", "Your girlfriend", 5,
-    ["Hey. I'm in a parking lot between two schools. It's my whole life.", "Hi. Make it good, I've got statistics in ten."],
-    ["my professor just said the word pedagogy eleven times. I counted. for you", "eat something that isn't a vape today", "pulling up later. you'll hear me"],
+ALENA = Contact(  # your friend (the user, 2026-12-26: she was the girlfriend, and now she's a friend who needs a TVI too)
+    "alena", "Alena, your friend", 17,
+    ["Hey Jayden. I'm in a parking lot between two schools. It's my whole life.", "Hi. Make it good, I've got statistics in ten."],
+    ["my professor just said the word pedagogy eleven times. I counted. for you", "eat something that isn't a vape today", "my brother's dropping me off later. you'll hear the subs",
+     "the college disability office lost my braille again. third time. they're making a folder about me"],
     [
         ("How's college?", [
-            "I'm seventeen, and a forty year old man asked me for my notes. I charged him.",
+            "I'm seventeen and a forty year old man asked me for my notes. I charged him.",
             "They let you just leave. Whenever. I left twice today to see if it was true.",
+            "Good. The college sends my stuff to our TVI and she brailles it. She hates statistics. She says so in braille.",
         ]),
-        ("The principal walked me to class again", ["He held the door for me this morning. He said, have a great day, professor.", "That's what you get for having an enrollment."]),
+        ("Are you at the office today?", ["Second period like always. Save me the good chair. The one that doesn't scream.", "Yeah. She's making me do the abacus. At seventeen. In college."]),
+        ("The principal walked me to class again", ["He held the door for me this morning. He said have a great day professor.", "That's what you get for having an enrollment."]),
         ("That guy wants to fight me", bully),
         ("Are you coming over Sunday?", ["For the steak. I'm coming for the steak. You'll also be there.", "Your mom already texted me. She said the good one's mine."]),
         ("Do I smell like mango?", ["You smell like a mango's older brother.", "You smell like a fruit salad with a secret."]),
-        ("I like you", ["I know. You're not subtle. You tapped my car with your cane and said, wow.", "I like you too. Don't make the voice do anything weird."]),
+        ("What do I say to Paige?", paige_advice),
     ],
 )
-CONTACTS += [SISTER, GIRL]
+CONTACTS += [SISTER, ALENA]
 
 # Not in your phone: you have to go and find them.
 CART = Contact(
@@ -225,7 +280,24 @@ class Phone:
         self.arriving = []  # [(seconds, contact, text)], texts on their way
         self.last = {}  # what each of them last answered each thing with
         self.next = rng.uniform(40.0, 90.0)  # seconds until somebody texts you
+        self.friends = []  # classmates whose numbers you've got, as contacts
         app.background.append(lambda app, dt: self.update(dt))
+
+    def contacts(self):
+        return [*CONTACTS, *self.friends]
+
+    def meet(self, life):
+        """Everybody whose number is in your phone, from your life."""
+        from .friends import BY_ID
+
+        from . import paige
+
+        self.friends = [BY_ID[cid].contact(None, True) for cid, f in life.friends.items() if f.get("number") and cid in BY_ID]
+        her = paige.contact(life)
+        if her:
+            self.friends.insert(0, her)
+        for c in self.friends:
+            self.logs.setdefault(c.cid, [])
 
     def reply(self, scene, contact, topic):
         """What they say to that: not the same twice running, if there's a choice."""
@@ -263,7 +335,7 @@ class Phone:
         self.next -= dt
         if self.next <= 0 and self.app.stack[-1] is scene:
             self.next = self.rng.uniform(*QUIET)
-            contact = self.rng.choice(CONTACTS)
+            contact = self.rng.choice(self.contacts())
             self.arrive(contact, self.rng.choice(contact.first))
 
     # ----------------------------------------------------------------- texts
@@ -299,7 +371,7 @@ class Phone:
                 return Action(topic[0], send, sound=None)
 
             def lines():
-                last = self.logs[contact.cid]
+                last = self.logs.setdefault(contact.cid, [])
                 return Live(scene, "Messages", [Info(f"{'You' if who == 'you' else contact.short}: {said}") for who, said in reversed(last)] or [Info("Nothing yet")])
 
             def build():
@@ -309,7 +381,7 @@ class Phone:
                     scene,
                     contact.name,
                     [
-                        Submenu("Send a text", lambda: Live(scene, f"Text {contact.short}", [text(t) for t in contact.topics]), hint=None),
+                        Submenu("Send a text", lambda: Live(scene, f"Text {contact.short}", items(contact.topics, text, lambda title, i: Live(scene, title, i))), hint=None),
                         Action("FaceTime", lambda app: app.push(Call(self, scene, contact), sound=False), sound=None),
                         Submenu("Read the messages, newest first", lines, hint=None),
                     ],
@@ -318,7 +390,7 @@ class Phone:
             new = ", new" if contact.cid in self.unread else ""
             return Submenu(contact.name + new, build, hint=None)
 
-        return Live(scene, "Phone", [chat(c) for c in CONTACTS])
+        return Live(scene, "Phone", [chat(c) for c in self.contacts()])
 
 
 class Call(Live):
@@ -327,8 +399,8 @@ class Call(Live):
     leaving = "Hang up"
 
     def __init__(self, phone, scene, contact):
-        items = [Action(topic[0], lambda app, topic=topic: self.ask(topic), sound=None) for topic in contact.topics]
-        super().__init__(scene, contact.short, [*items, Action(self.leaving, lambda app: app.pop(), sound=None)])
+        said = items(contact.topics, lambda topic: Action(topic[0], lambda app: self.ask(topic), sound=None), lambda title, i: Live(scene, title, i))
+        super().__init__(scene, contact.short, [*said, Action(self.leaving, lambda app: app.pop(), sound=None)])
         self.phone, self.contact = phone, contact
         self.ringing = phone.rng.uniform(2.2, 4.5)
         self.ring = 0.0
@@ -357,7 +429,12 @@ class Call(Live):
     def speak(self, text):
         self.last = text
         self.phone.log(self.contact, "them", text)
-        self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short)
+        if hasattr(self.scene, "qso") and jayden.mode(self.scene.app) >= jayden.CONVERSATIONS:  # a QSO: they wait for Jayden's over
+            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, qso=True)
+        elif hasattr(self.scene, "add_voice"):  # they finish one line before the next, and answers are never dropped
+            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, keep=True)
+        else:  # in class, on FaceTime under the desk
+            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short)
 
     def place(self):
         """Where their voice comes from: your hand."""
@@ -365,6 +442,9 @@ class Call(Live):
 
     def ask(self, topic):
         self.phone.log(self.contact, "you", topic[0])
+        jay = getattr(self.scene, "jay", None)
+        if jay:
+            jay(topic[0], qso=True)  # Jayden says it, and they come back with their QSL
         self.speak(self.phone.reply(self.scene, self.contact, topic))
 
     def key(self, app, key):

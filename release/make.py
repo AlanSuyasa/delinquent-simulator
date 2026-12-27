@@ -47,7 +47,7 @@ def freeze():
     speech = VENV / "Lib/site-packages/prism/_native/_prism_cffi.pyd"
     run(PY, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--name", "Delinquent", "--distpath", WORK / "dist", "--workpath", WORK / "work", "--specpath", WORK,
         "--paths", GAME, "--collect-all", "prism", "--add-binary", f"{speech};prism/_native", "--hidden-import", "_cffi_backend", "--add-data", f"{GAME / 'levels'};levels", "--add-data", f"{GAME / 'text'};text",
-        "--add-data", f"{GAME / 'sounds/menu'};sounds/menu", GAME / "main.py")
+        "--add-data", f"{GAME / 'sounds/menu'};sounds/menu", "--add-data", f"{GAME / 'sounds/dat'};sounds/dat", "--add-data", f"{GAME / 'sounds/dreams'};sounds/dreams", GAME / "main.py")
 
 
 def reloq_commit():
@@ -84,7 +84,7 @@ def licenses(to):
 
 def source(path):
     """Everything it takes to build this, and nothing of yours."""
-    skip = {"__pycache__", ".git", ".venv", "target", "dist", "save.json", "settings.json", "CLAUDE.local.md", "DESIGN.md"}
+    skip = {"cerence", "__pycache__", ".git", ".venv", "target", "dist", "save.json", "settings.json", "CLAUDE.local.md", "DESIGN.md"}
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for folder, inside, files in os.walk(GAME):
             inside[:] = sorted(set(inside) - skip)
@@ -104,6 +104,8 @@ def check(folder, source_zip):
             sys.exit(f"{f} is private, or has your folders in it")
     with zipfile.ZipFile(source_zip) as z:
         for n in z.namelist():
+            if "cerence/" in n.lower().replace("\\", "/") and not n.endswith("cerence.py") or "CerenceTTS" in n:
+                sys.exit(f"{n}: Cerence is the user's own, never in a zip")
             if n.endswith(("/save.json", "/settings.json")) or PRIVATE.search(z.read(n)):
                 sys.exit(f"{n} in the source is private, or has your folders in it")
 

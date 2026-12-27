@@ -252,7 +252,7 @@ class SisterTest(HouseCase):
         self.use(9.6)
         self.assertIsInstance(self.app.stack[-1], phone.FaceToFace)
         choose(self.app, "We did Leviticus")
-        self.run_for(0.2)
+        self.run_for(2.5)  # after their hello: one line at a time
         self.assertIn(self.heard()[-1], dict(phone.SISTER.topics)["We did Leviticus. In science"])
 
 
@@ -366,7 +366,7 @@ class PhoneCallTest(SchoolCase):
         self.assertTrue(any(x in talk.STATE_COOL for x in self.heard()))
         self.s.called, self.s.caller = False, "state"
         press(self.app, "return")
-        self.run_for(0.2)
+        self.run_for(2.5)  # after their hello: one line at a time
         self.assertIn(talk.STATE_HELLO[1], self.heard())
         choose(self.app, "Let me let you speak")
         choose(self.app, "Something from the East")
@@ -420,13 +420,13 @@ class IepTest(SchoolCase):
         self.assertIsNone(self.s.crowd.helper)
 
 
-class GirlfriendTest(SchoolCase):
+class AlenaTest(SchoolCase):
     def test_she_is_only_there_for_second_period_and_lunch(self):
         self.no_principal()
         where = []
         for n in range(9):
             self.period(n)
-            where.append(self.s.girl and self.s.girl[0])
+            where.append(self.s.alena and self.s.alena[0])
         self.assertEqual(where, [None, None, None, "office", "cafeteria", None, None, None, None])
 
     def test_she_deals_with_him(self):
@@ -437,7 +437,7 @@ class GirlfriendTest(SchoolCase):
         press(self.app, "return")
         choose(self.app, "That guy wants to fight me")
         self.assertIsNone(self.s.bully)
-        self.run_for(0.2)
+        self.run_for(2.5)  # after their hello: one line at a time
         self.assertTrue(any("volcano" in x for x in self.heard()))
 
 

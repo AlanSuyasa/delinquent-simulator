@@ -32,7 +32,7 @@ const fn kid(throat: i32, head: i32, pitch: i32, inflection: i32, rough: i32) ->
 }
 
 /// The class. They start from ReLoq's own presets, made younger and moved apart.
-pub const KIDS: [Kid; 11] = [
+pub const KIDS: [Kid; 18] = [
     kid(0, 45, 70, 30, 0),
     kid(1, 50, 80, 32, 0),
     kid(0, 62, 62, 42, 4),
@@ -45,6 +45,16 @@ pub const KIDS: [Kid; 11] = [
     kid(1, 30, 92, 52, 0),
     kid(1, 46, 86, 58, 0),
     kid(1, 38, 97, 46, 3),
+    // Classmates you can get to know (2026-12-26): Marcus, Aaliyah, Ethan, Jordan and Nate.
+    kid(0, 54, 66, 48, 2),
+    kid(1, 36, 90, 50, 0),
+    kid(0, 66, 60, 22, 3),
+    kid(0, 48, 64, 38, 6),
+    kid(1, 52, 72, 24, 0),
+    // Paige (2026-12-26): kid 5 a little higher, as in the anime (kid=5, pitch=4).
+    kid(1, 58, 88, 40, 0),
+    // Alena, your friend from the TVI's office, who was the girlfriend's voice 5 before.
+    kid(1, 46, 78, 30, 2),
 ];
 
 /// Whether the voices were built in.

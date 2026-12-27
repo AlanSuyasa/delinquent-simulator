@@ -38,9 +38,20 @@ def main():
     engine = delinquent_engine.Engine()
     if engine.error():
         speech.say("No sound output: " + engine.error())
+    if hasattr(engine, "set_recordings") and (HERE / "sounds" / "dat").is_dir():
+        engine.set_recordings(str(HERE / "sounds" / "dat"))  # recorded footsteps and doors
     app = DelinquentApp(engine, speech, Sounds(engine, HERE / "sounds"))
     app.preach = delinquent_engine.preach
     app.grownup = delinquent_engine.grownup
+    if hasattr(delinquent_engine, "from_pcm"):
+        from delinquent_game import synths
+
+        made = synths.grownup(delinquent_engine.grownup, delinquent_engine.from_pcm, app)
+        if made.cast:  # any NVDA synth, from the user's own add-ons, run outside NVDA
+            app.has_synths = True
+            app.grownup = made
+            for voice in set(made.cast.values()):
+                synths.ENGINE.warm(voice)
     app.ping = delinquent_engine.ping
     app.embosser = delinquent_engine.embosser
     if hasattr(delinquent_engine, "make_sounder"):
@@ -51,6 +62,15 @@ def main():
     app.beat = getattr(delinquent_engine, "beat", None)
     if delinquent_engine.has_classmates():
         app.classmate = delinquent_engine.classmate
+        if hasattr(delinquent_engine, "from_pcm"):
+            from delinquent_game import cerence
+
+            if cerence.available():  # the user's own NVDA add-on: nothing of it is in the game
+                app.has_cerence = True
+                app.classmate = cerence.classmate(delinquent_engine.classmate, delinquent_engine.from_pcm, app)
+                from delinquent_game import classmates
+
+                classmates.STRANGERS[:] = app.classmate.strangers  # kids you don't know, in class
         app.babble = delinquent_engine.crowd
         app.start_babble()
     try:
@@ -58,6 +78,8 @@ def main():
     finally:  # don't sit there finishing the hallway's chatter
         SLOW.shutdown(wait=False, cancel_futures=True)
         delinquent_engine.stop_crowd()
+        if "delinquent_game.synths" in sys.modules:
+            sys.modules["delinquent_game.synths"].ENGINE.close()
     return 0
 
 

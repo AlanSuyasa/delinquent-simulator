@@ -68,6 +68,8 @@ pub struct Spot {
 
 /// Distance at which a source plays at full level.
 pub const NEAR_M: f32 = 1.0;
+/// How far to one side a source is all the way over in one ear.
+pub const PAN_SPREAD_M: f32 = 9.0;
 /// Beyond this a source is silent.
 pub const FAR_M: f32 = 60.0;
 
@@ -84,8 +86,10 @@ pub fn spot(listener: [f32; 4], src: [f32; 3], sr: f32) -> Spot {
     let front = dx * s + dy * c;
     let side = dx * c - dy * s;
     let flat = (front * front + side * side).sqrt();
-    // Very close sources come from the middle, so walking through one doesn't flip sides.
-    let pan = if flat < 1e-3 { 0.0 } else { (side / flat.max(0.5)).clamp(-1.0, 1.0) };
+    // Pan evenly by how far to the side it is, about 3 dB between the ears a metre, all the way
+    // over at PAN_SPREAD_M. Panning by the angle put anything past 2 m nearly hard left or
+    // right, so nothing could be only a little to one side (the user, 2026-12-25).
+    let pan = if flat < 1e-3 { 0.0 } else { (side / PAN_SPREAD_M).clamp(-1.0, 1.0) };
     let angle = (pan + 1.0) * std::f32::consts::FRAC_PI_4;
     let level = (NEAR_M / dist.max(NEAR_M)).powf(1.1);
     // Fade to nothing over the last fifth of the range.
@@ -146,14 +150,22 @@ mod tests {
 
     #[test]
     fn a_source_to_the_right_is_louder_on_the_right() {
-        let s = spot(AT_ORIGIN_FACING_NORTH, [3.0, 0.0, 1.6], 48000.0);
+        let s = spot(AT_ORIGIN_FACING_NORTH, [6.0, 0.0, 1.6], 48000.0);
         assert!(s.right > 3.0 * s.left, "{s:?}");
+    }
+
+    #[test]
+    fn a_little_to_one_side_is_only_a_little_over() {
+        let s = spot(AT_ORIGIN_FACING_NORTH, [1.0, 3.0, 1.6], 48000.0);
+        assert!(s.right > s.left && s.right < 1.5 * s.left, "{s:?}");
+        let far = spot(AT_ORIGIN_FACING_NORTH, [9.0, 3.0, 1.6], 48000.0);
+        assert!(far.left < 0.01 * far.right, "{far:?}");
     }
 
     #[test]
     fn turning_round_swaps_the_sides() {
         let facing_south = [0.0, 0.0, 1.6, std::f32::consts::PI];
-        let s = spot(facing_south, [3.0, 0.0, 1.6], 48000.0);
+        let s = spot(facing_south, [6.0, 0.0, 1.6], 48000.0);
         assert!(s.left > 3.0 * s.right, "{s:?}");
     }
 

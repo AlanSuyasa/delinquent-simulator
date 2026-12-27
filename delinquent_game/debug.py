@@ -406,6 +406,17 @@ def events(here):
         from .phone import SISTER
 
         found.append(("Your sister texts you", lambda: app.phone.arrive(SISTER, random.choice(talk.HUNGRY)[1])))
+    if isinstance(s, Science) and not s.over and s.state not in ("waiting", "caught", "announcing"):
+
+        def sits(free):
+            def fn():
+                s.stop_for_menu()
+                s.sit_down(free)
+
+            return fn
+
+        found.append(("The teacher sits down: you may walk around", sits(True)))
+        found.append(("The teacher sits down: do your work", sits(False)))
     if isinstance(s, (Scene, Science)):
 
         def sick():

@@ -49,6 +49,7 @@ class Ladder:
     x: float
     bottom: float
     top: float
+    material: str = "ladder"  # or "stairs"
 
 
 @dataclass
@@ -133,7 +134,7 @@ class Level:
                 return out + [Touch("hook", edge, floor.height, floor.material)]
             for d in self.ladders:
                 if last * direction < d.x * direction <= at * direction and d.bottom <= height <= d.top:
-                    out.append(Touch("ladder", d.x, height, "ladder"))
+                    out.append(Touch("ladder", d.x, height, d.material))
             for p in self.places:
                 if p.height == height and last * direction < p.x * direction <= at * direction:
                     out.append(Touch(p.kind, p.x, height, p.material))
@@ -145,7 +146,7 @@ class Level:
         """What is overhead within reach: a ladder first, then the underside of a floor."""
         d = self.ladder_at(x, height)
         if d and d.top > height:
-            return Touch("ladder", d.x, height + 1.0, "ladder")
+            return Touch("ladder", d.x, height + 1.0, d.material)
         over = [f for f in self.floors if f.left <= x <= f.right and 0 < f.height - height <= REACH]
         if over:
             f = min(over, key=lambda f: f.height)
@@ -155,7 +156,7 @@ class Level:
     def below(self, x, height):
         d = self.ladder_at(x, height)
         if d and d.bottom < height:
-            return Touch("ladder", d.x, height - 1.0, "ladder")
+            return Touch("ladder", d.x, height - 1.0, d.material)
         return Touch("floor", x, height, self.floor_at(x, height).material)
 
 
@@ -180,7 +181,9 @@ def parse(text):
             if key not in FIELDS:
                 raise ValueError(f"{key!r} is not something a level has")
             parts = [p.strip() for p in rest.split(",")]
-            if len(parts) != FIELDS[key]:
+            if key == "ladder" and len(parts) == 4:
+                pass  # a ladder can say what it's made of: stairs
+            elif len(parts) != FIELDS[key]:
                 raise ValueError(f"{key} takes {FIELDS[key]} values, not {len(parts)}")
             if key == "floor":
                 floor = Floor(*map(float, parts[:3]), parts[3])
@@ -188,7 +191,7 @@ def parse(text):
                     raise ValueError("a floor goes from left to right")
                 level.floors.append(floor)
             elif key == "ladder":
-                level.ladders.append(Ladder(*map(float, parts)))
+                level.ladders.append(Ladder(*map(float, parts[:3]), *parts[3:]))
             elif key in ("door", "spot"):
                 level.places.append(Place(key, float(parts[0]), float(parts[1]), *parts[2:]))
             elif key == "start":
