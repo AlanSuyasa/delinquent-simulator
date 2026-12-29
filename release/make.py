@@ -38,6 +38,14 @@ def engine():
     return next(wheels.glob("*.whl"))
 
 
+def vendor():
+    """vendor/ as it goes in the game: without Python's caches, which have your folders in them."""
+    to = WORK / "vendor"
+    shutil.rmtree(to, ignore_errors=True)
+    shutil.copytree(GAME / "vendor", to, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    return to
+
+
 def freeze():
     if not PY.exists():
         run(sys.executable, "-m", "venv", VENV)
@@ -48,7 +56,7 @@ def freeze():
     run(PY, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--name", "Delinquent", "--distpath", WORK / "dist", "--workpath", WORK / "work", "--specpath", WORK,
         "--paths", GAME, "--collect-all", "prism", "--add-binary", f"{speech};prism/_native", "--hidden-import", "_cffi_backend", "--add-data", f"{GAME / 'levels'};levels", "--add-data", f"{GAME / 'text'};text",
         "--add-data", f"{GAME / 'sounds/menu'};sounds/menu", "--add-data", f"{GAME / 'sounds/dat'};sounds/dat", "--add-data", f"{GAME / 'sounds/dreams'};sounds/dreams",
-        "--add-data", f"{GAME / 'vendor'};vendor", GAME / "main.py")
+        "--add-data", f"{vendor()};vendor", GAME / "main.py")
 
 
 def reloq_commit():
