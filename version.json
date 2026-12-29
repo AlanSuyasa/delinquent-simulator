@@ -1,5 +1,5 @@
 {
-  "version": "0.8",
-  "download": "https://github.com/AlanSuyasa/delinquent-simulator/releases/download/v0.8/Delinquent-Simulator.zip",
-  "notes": "Version 0.8. Points are the money now: everything costs points, and M anywhere says how many you have on you and saved at home. The De Facto, Big Mark's club on the strip where nobody's 21: the bouncer, the vape bar, dancing on the beat, gigs on the stage, and VIP with bottle service, shout outs and Trent. A music career: buy gear at Guitar Center, practice at home, take lessons, busk on the strip and play gigs. The arcade is full of kids, and your classmates are there on weekends. Out the bathroom window you can take the bus home. Your mom is home all day now: ask what's up, break out the bong, or ask for money. Also since 0.7.1: the principal's office and the PA, the smoke shop, the parking lot, the car wash, real vapes and juice, rep and its perks, giving vapes away, fight club in the locker room, harder fights, and a Cerence voice downloader in Options."
+  "version": "0.8.1",
+  "download": "https://github.com/AlanSuyasa/delinquent-simulator/releases/download/v0.8.1/Delinquent-Simulator.zip",
+  "notes": "Version 0.8.1. Download Cerence voices in Options no longer crashes the game."
 }
