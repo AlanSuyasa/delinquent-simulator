@@ -76,6 +76,9 @@ def main():
                 classmates.STRANGER_BOYS[:] = app.classmate.boys  # and the ones who can be in the boys' bathroom
         app.babble = delinquent_engine.crowd
         app.start_babble()
+    for arg in sys.argv[1:]:  # an add-on file opened with the game, or dropped on Delinquent.exe
+        if arg.lower().endswith(".nvda-addon"):
+            app.after(1.5, lambda arg=arg: app.dropped(arg))
     try:
         app.run(welcome(app) if app.first_run else main_menu(app))
     finally:  # don't sit there finishing the hallway's chatter

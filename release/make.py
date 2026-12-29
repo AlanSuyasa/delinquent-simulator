@@ -47,7 +47,8 @@ def freeze():
     speech = VENV / "Lib/site-packages/prism/_native/_prism_cffi.pyd"
     run(PY, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--name", "Delinquent", "--distpath", WORK / "dist", "--workpath", WORK / "work", "--specpath", WORK,
         "--paths", GAME, "--collect-all", "prism", "--add-binary", f"{speech};prism/_native", "--hidden-import", "_cffi_backend", "--add-data", f"{GAME / 'levels'};levels", "--add-data", f"{GAME / 'text'};text",
-        "--add-data", f"{GAME / 'sounds/menu'};sounds/menu", "--add-data", f"{GAME / 'sounds/dat'};sounds/dat", "--add-data", f"{GAME / 'sounds/dreams'};sounds/dreams", GAME / "main.py")
+        "--add-data", f"{GAME / 'sounds/menu'};sounds/menu", "--add-data", f"{GAME / 'sounds/dat'};sounds/dat", "--add-data", f"{GAME / 'sounds/dreams'};sounds/dreams",
+        "--add-data", f"{GAME / 'vendor'};vendor", GAME / "main.py")
 
 
 def reloq_commit():
@@ -67,6 +68,7 @@ def licenses(to):
     shutil.copy(next(site.glob("cffi-*.dist-info/licenses/LICENSE")), to / "cffi.txt")
     shutil.copy(next(to.glob("Prism/LICENSES/nvdaController/lgpl-2.1.txt")), to / "pygame-ce and SDL, LGPL 2.1.txt")
     shutil.copy(RELOQ / "NOTICE", to / "ReLoq C.txt")
+    shutil.copytree(GAME / "vendor/ssi263_blazie/licenses", to / "SSI 263")
     shutil.copy(RELOQ / "vendor/openevv61/NOTICE", to / "OpenEVV notice.txt")
     shutil.copy(RELOQ / "vendor/openevv61/LICENSE", to / "OpenEVV.txt")
     klattara = next((Path.home() / ".cargo/git/checkouts").glob("klattara-*/*/LICENSE"))
@@ -78,6 +80,7 @@ def licenses(to):
         "The parts by other people:\n"
         f"ReLoq C, the kids' voices: https://github.com/hozosch/Reloq-C, commit {commit}. It's in the source zip too.\n"
         "Klattara, the adults' voices: https://github.com/RetroBunn/Klattara\n"
+        "The SSI 263, the Braille Lite 2000 in the TVI's closet: https://github.com/tgeczy/ssi263-speech, its add-on's version 0.9.6, shipped with permission. Its code is MIT; its notices are in licenses/SSI 263.\n"
         "Prism, which talks to screen readers: https://github.com/ethindp/prism\n"
         "pygame-ce, the window: https://github.com/pygame-community/pygame-ce\n", encoding="utf-8")
 
@@ -96,7 +99,7 @@ def source(path):
 def check(folder, source_zip):
     """Refuse to hand it over if it can't talk, or has your save or your name in it."""
     inside = {f.name for f in folder.rglob("*")}
-    for part in ("_prism_cffi.pyd", "prism.dll", "_cffi_backend.cp313-win_amd64.pyd", "delinquent_engine.pyd", "bible.txt", "move.wav", "house.txt"):
+    for part in ("ssi263speech.dll", "BL2ENG.BNS", "_prism_cffi.pyd", "prism.dll", "_cffi_backend.cp313-win_amd64.pyd", "delinquent_engine.pyd", "bible.txt", "move.wav", "house.txt"):
         if part not in inside:
             sys.exit(f"{part} is missing")  # without the first three it runs, and says nothing
     for f in folder.rglob("*"):

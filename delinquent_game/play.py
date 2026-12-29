@@ -270,6 +270,10 @@ class Play:
             self.engine.swish(**where)
         elif t.kind == "hook":
             self.engine.hook(t.material, **where)
+        elif t.kind == "ladder":
+            # The cane on any ladder rings the metal one, the old ding (the user, 2026-12-29),
+            # stairs too: climbing them still sounds like stairs.
+            self.engine.tap("ladder", strength, **where)
         else:
             self.engine.tap(t.material, strength, **where)
 

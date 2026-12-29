@@ -7,6 +7,9 @@ of NVDA faked, and the driver from the user's add-ons (%APPDATA%/nvda/addons). N
 is in the game. Without NVDA, or in the frozen release, it's all just not there, and everybody
 keeps their own voice.
 
+The SSI 263 is the exception: the game has it itself (ssi263.py, the user got permission to ship it),
+so "ssi263" talks everywhere, the release too, with no NVDA.
+
 A voice is a name in VOICES, or "<add-on>/<driver>" for any driver at all, with its settings.
 CAST says which of the game's grown-up voices use which. The host refuses the user's forbidden
 ones: Mac voices, PC Talker, Eloquence and OpenEVV.
@@ -23,6 +26,8 @@ import threading
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from . import ssi263 as built_in
 
 GAME = Path(__file__).resolve().parent.parent
 HOST = GAME / "tools" / "nvda_host.py"
@@ -43,6 +48,8 @@ VOICES = {
     "amiga": ("amigaNarrator", "amiga", {}),
     "prose": ("prose2000", "prose2000", {}),
 }
+# Voices the game has itself, NVDA or not: name -> the unit.
+BUILT_IN = {"ssi263": built_in}
 # The game's grown-up voices (scene.talk with a name) that speak with an NVDA synth instead.
 CAST = {
     "machine": "ssi263",  # everything old that talks in the TVI's closet
@@ -181,6 +188,8 @@ class Synths:
 
     def say(self, voice, text, settings=None):
         """(16-bit mono samples, rate), or None."""
+        if voice in BUILT_IN and BUILT_IN[voice].here():
+            return BUILT_IN[voice].UNIT.say(text)
         addon, driver, base = resolve(voice)
         return self.host(addon, driver).say(text, {**base, **(settings or {})})
 
@@ -198,7 +207,9 @@ atexit.register(ENGINE.close)
 
 
 def available(voice):
-    """Whether that voice's driver is installed here, and NVDA with it."""
+    """Whether that voice's driver is installed here, and NVDA with it (or the game has it itself)."""
+    if voice in BUILT_IN and BUILT_IN[voice].here():
+        return True
     if python() is None or not NVDA.exists() or not HOST.exists():
         return False
     addon, driver, _ = resolve(voice)

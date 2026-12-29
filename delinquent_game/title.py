@@ -2,7 +2,7 @@
 
 from medbox_engine.menu import Action, Choice, Menu, Number, Submenu, Toggle
 
-from . import downloads, school, science
+from . import addons, downloads, school, science
 from .life import Life
 from .bench import bench_menu
 from .math_class import Math
@@ -83,6 +83,7 @@ def options(app):
             *([Toggle("NVDA synths for old technology, like the SSI 263 in the TVI's closet", lambda: app.setting("nvda_synths"), lambda on: app.set_setting("nvda_synths", int(on)))] if app.has_synths else []),
             *([Toggle("Cerence voices for Paige, Alena, the tuba and strangers", lambda: app.setting("cerence"), lambda on: app.set_setting("cerence", int(on)))] if app.has_cerence else []),
             Submenu("Download Cerence voices", lambda: downloads.menu(app)),
+            Submenu("Cerence from your add-on file", lambda: addons.menu(app)),
             Toggle("Stick figures on the screen", lambda: app.setting("graphics"), lambda on: app.set_setting("graphics", int(on))),
             Toggle("Text mode, what the screen reader says and what people say to you, as subtitles", lambda: app.setting("text_mode"), lambda on: app.set_setting("text_mode", int(on))),
             Toggle("Speech", lambda: app.setting("screen_reader"), app.set_speech),

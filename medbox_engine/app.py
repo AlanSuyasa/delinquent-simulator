@@ -185,6 +185,9 @@ class App:
         if self.stack:
             self.stack[-1].key_up(self, key)
 
+    def dropped(self, path):
+        """A file dropped on the window."""
+
     def run(self, first_scene):
         import pygame
 
@@ -224,6 +227,8 @@ class App:
                     name = pygame.key.name(ev.key)
                     self.held.discard(name)
                     self.key_up(Key(name=name))
+                elif ev.type == pygame.DROPFILE:
+                    self.dropped(ev.file)
                 elif ev.type == pygame.WINDOWFOCUSLOST:
                     # Keys released while the window is away never send KEYUP.
                     for name in list(self.held):

@@ -157,6 +157,15 @@ class DelinquentApp(App):
             return any(item.label.lower().startswith("y") for item in top.items) or "y" in (top.hotkeys or {})
         return isinstance(top, TextEntry) or getattr(top, "types", False)
 
+    def dropped(self, path):
+        """An add-on file dropped on the window: Cerence from your own copy (addons.py)."""
+        if path.lower().endswith(".nvda-addon"):
+            from . import addons
+
+            addons.given(self, path)
+        else:
+            self.say("The game only takes NVDA add-on files.")
+
     def key_down(self, key):
         if self.stopped is not None:
             if key.name in ("f3", "f5"):

@@ -144,6 +144,18 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(self.made[-1][:2], ("tap", "ladder"))
         self.assertIsNone(self.play.climbing)
 
+    def test_stairs_ding_like_a_ladder_but_climb_like_stairs(self):
+        stairs = self.play.level.ladder_at(22.0, self.play.height)
+        self.addCleanup(setattr, stairs, "material", stairs.material)
+        stairs.material = "stairs"
+        self.play.x = 22.0
+        press(self.app, "c")
+        press(self.app, "up")
+        self.assertEqual(self.made[-1][:2], ("tap", "ladder"))  # the old ding
+        release(self.app, "c")
+        self.hold("up", 3)
+        self.assertIn(("step", "stairs"), [m[:2] for m in self.made])
+
     def test_pausing_lets_go_of_everything(self):
         press(self.app, "right")
         press(self.app, "backspace")

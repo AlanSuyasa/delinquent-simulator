@@ -1,14 +1,15 @@
-Guys sorry about the readme Claude generated it with sighted high school kids in mind
-Ok so basically before we get into this here's some stuff if you just wanna start playing
-1. If there's an edge, go towards it. You won't fall. Hit c to bring your cane to the other side then hit space to grappling hook to it.
-2. Your friend pings in the hallway. Walk to him and press enter to find out what percent your geek bar is on because you're blind and you can't see it
-3. The cane isn't really needed but it is sorta useful sometimes because you can figure out where shit is.
-4. Ladders ding when you walk on them, go to their center to go up. Its three tials wide I think
-5. I still suggest you see who's who and or the meanings of the words if you don't know what something means. 
+Guys, sorry about the readme. Claude generated it with sighted high school kids in mind.
+Ok so basically, before we get into this, here's some stuff if you just wanna start playing:
+1. If there's an edge, go towards it. You won't fall. Hit C to bring your cane to the other side, then hit Space to grappling hook to it.
+2. Your friend pings in the hallway. Walk to him and press Enter to find out what percent your Geek Bar is on, because you're blind and you can't see it.
+3. The cane isn't really needed, but it is sorta useful sometimes, because you can figure out where shit is.
+4. Ladders ding when you walk on them. Go to their center and press Up to go up. They're three tiles wide, I think.
+5. I still suggest you see WHO'S WHO and WHAT THE SLANG MEANS near the end, if you don't know who someone is or what a word means.
+
 
 
 HIGH SCHOOL DELINQUENT SIMULATOR
-Version 0.7.1
+Version 0.9
 
 
 WHAT IS THIS
@@ -95,6 +96,18 @@ with Cerence voices instead, like Samantha. Cerence isn't part of the game:
 you need to download it. The link will be provided soon. Without it,
 everybody just talks with the game's own voices. When the game finds it, the
 main menu has a switch for it.
+
+If you have the CerenceTTS add-on file for NVDA (an .nvda-addon file), give
+it to the game: Options, Cerence from your add-on file. It finds the file in
+your Downloads, Desktop or Documents, or you can paste where it is, or drop
+the file on the game's window. The game takes only what it needs. Then
+Options, Download Cerence voices gets the voices, and they talk after you
+start the game again.
+
+THE SSI 263: the old talking machine in the TVI's closet is a Braille Lite
+2000, the real one's firmware on an emulated SSI 263 speech chip, from
+tgeczy's ssi263-speech (github.com/tgeczy/ssi263-speech). It's in the game,
+shipped with permission, so it talks without NVDA.
 
 
 KEYS
