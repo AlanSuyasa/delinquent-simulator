@@ -93,6 +93,9 @@ def licenses(to):
         "pygame-ce, the window: https://github.com/pygame-community/pygame-ce\n", encoding="utf-8")
 
 
+YOURS = re.compile(r"save\d*\.json|settings\.json")  # every save slot, and your settings
+
+
 def source(path):
     """Everything it takes to build this, and nothing of yours."""
     skip = {"cerence", "__pycache__", ".git", ".venv", "target", "dist", "save.json", "settings.json", "CLAUDE.local.md", "DESIGN.md"}
@@ -100,6 +103,8 @@ def source(path):
         for folder, inside, files in os.walk(GAME):
             inside[:] = sorted(set(inside) - skip)
             for name in sorted(set(files) - skip):
+                if YOURS.fullmatch(name):
+                    continue  # save2.json and the other save slots too
                 f = Path(folder) / name
                 z.write(f, f.relative_to(GAME))
 
@@ -111,13 +116,13 @@ def check(folder, source_zip):
         if part not in inside:
             sys.exit(f"{part} is missing")  # without the first three it runs, and says nothing
     for f in folder.rglob("*"):
-        if f.name in ("save.json", "settings.json") or f.is_file() and PRIVATE.search(f.read_bytes()):
+        if YOURS.fullmatch(f.name) or f.is_file() and PRIVATE.search(f.read_bytes()):
             sys.exit(f"{f} is private, or has your folders in it")
     with zipfile.ZipFile(source_zip) as z:
         for n in z.namelist():
             if "cerence/" in n.lower().replace("\\", "/") and not n.endswith("cerence.py") or "CerenceTTS" in n:
                 sys.exit(f"{n}: Cerence is the user's own, never in a zip")
-            if n.endswith(("/save.json", "/settings.json")) or PRIVATE.search(z.read(n)):
+            if YOURS.fullmatch(n.replace("\\", "/").rsplit("/", 1)[-1]) or PRIVATE.search(z.read(n)):
                 sys.exit(f"{n} in the source is private, or has your folders in it")
 
 
