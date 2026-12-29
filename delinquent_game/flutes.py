@@ -6,7 +6,7 @@ They're quicker than you walking and slower than you running, so you can outrun 
 they can't: over the hole in the floor, up a ladder, into the bathroom, or behind the bleachers.
 """
 
-from . import talk
+from . import story, talk
 from . import jayden, paige
 from .phone import ALENA
 from .play import snap
@@ -94,6 +94,9 @@ class Flutes:
     def walk_in(self):
         """The first of them, by the hallway door, so that you're between them and the back one."""
         s = self.school
+        from . import story
+
+        s.soon(2.0, lambda: story.event(s, "flutes"))
         self.x = 3.6
         self.today += 1
         self.count, self.notes = 1, 0
@@ -261,6 +264,7 @@ class Flutes:
         s.engine.vape_release()
         cost = 30 + 10 * (self.count - 1)
         self.got += 1
+        story.event(s, "flutes_caught")
         s.day.lose(cost)
         self.become("holding")
         s.engine.fx("serenade", **self.heard(0.45))
@@ -275,6 +279,7 @@ class Flutes:
     def escape(self, why, more=0, text=True):
         s = self.school
         prize = PRIZES[min(self.away, len(PRIZES) - 1)] + PER * (self.count - 1) + more
+        story.event(s, "flutes_escaped", n=self.count)
         self.away += 1
         self.over()
         self.rest = REST
@@ -363,11 +368,13 @@ class Flutes:
         self.told = True
         if not paige.dating(s.life):  # they can tell
             s.app.say("You tell them you have a girlfriend. You don't, and they can tell. They're faster now.")
+            story.event(s, "girlfriend", true=False)
             s.jay(s.fresh(jayden.SAYS["flutes_lie"]))
             self.say(talk.FLUTES_LIAR, 3, 0.55, 1.8)
             return True
         s.day.score += 25
         s.app.say("You tell them about Paige. 25 points for honesty.")
+        story.event(s, "girlfriend", true=True)
         s.jay(s.fresh(jayden.SAYS["flutes_true"]))
         self.say(talk.FLUTES_KNOW, 3, 0.55, 2.4)
         return True

@@ -6,7 +6,7 @@ the ladder only goes up, like rep. Nobody breaks it up: Coach is asleep in his o
 nothing but your pride and the tile's cold.
 """
 
-from . import rep
+from . import rep, story
 from .fight import Bully
 from .science import pick
 
@@ -30,22 +30,22 @@ LADDER = [
      ["I've been here since the building was new!", "You know how many fights I've seen in here?", "Ow! I'm too old for this!"],
      ["Okay. Okay. I'm gonna graduate. I'm gonna graduate right now."]),
     ("Logan", "the varsity linebacker", 17,
-     ["I hit people for a living!", "Coach says I hit like a truck!", "Bro you hit like a cane!"],
-     ["Bro I'm gonna tell Coach I fell. Down some stairs. Several stairs."]),
+     ["I hit people for a living!", "Coach says I hit like a truck!", "Bruh you hit like a cane!"],
+     ["Bruh I'ma tell Coach I fell. Down some stairs. Several stairs."]),
     ("Rico", "who fights barefoot", 20,
      ["Feel that? That's the tile. I'm one with the tile.", "No shoes. No mercy.", "Ow! My toe! You stepped on my toe!"],
      ["I need shoes. I need shoes right now."]),
     ("Big Marcus's cousin", "who isn't even a student here", 24,
-     ["I don't go here! I just come for this!", "My cousin said you were tough! My cousin lies!", "Bro how are you so accurate!"],
-     ["I'm going back to my school. I don't even go to a school."]),
+     ["I don't go here! I just come for this!", "My cousin said you was tough! My cousin lie!", "Bruh how you so accurate!"],
+     ["I'm going back to my school. I don't even go to no school."]),
 ]
-CROWD = ["Hit him with the stick!", "Get him!", "Somebody record this!", "Oh! Oh!", "That's the blind kid! Let's go!", "He can't even see you bro!", "Bet bet bet!"]
+CROWD = ["Hit him with the stick!", "Get him!", "Somebody record this!", "Oh! Oh!", "That's the blind kid! Let's go!", "He can't even see you bruh!", "Bet bet bet!"]
 WAITING = [
-    "Who's next? Who's next?",
+    "Who next? Who next?",
     "First rule of the locker room. No canes to the face. Second rule. Okay canes to the face.",
-    "Somebody mop the tile. It's slippery from the last one.",
+    "Somebody mop the tile. It's slippery from the last one bruh.",
     "I got five on the blind kid.",
-    "Coach is asleep in his office. We got all period.",
+    "Coach asleep in his office. We got all period.",
 ]
 REF = 6  # the kid with the clipboard
 FANS = (4, 7)  # who's watching
@@ -85,6 +85,7 @@ class Fighter(Bully):
         day.score += points + cash
         day.fights += 1
         rep.gain(s, REP + REP_RUNG * self.rung)
+        story.event(s, "rung", rung=self.rung + 1)
         if life.fight_club <= self.rung:
             life.fight_club = self.rung + 1
             if life.fight_club == len(LADDER):

@@ -11,7 +11,7 @@ import re
 
 from medbox_engine.menu import Action, TextEntry
 
-from . import crowd, dectalk, rep
+from . import crowd, dectalk, rep, story
 from .scene import TALKING, Live
 from .subtitles import said_by
 
@@ -241,6 +241,7 @@ class Office:
             s.app.say("You rock it back, foot by foot, to where it was.")
             return
         self.barricade = True
+        story.event(s, "barricade")
         s.soon(3.6, lambda: s.engine.fx("barricade", **s.heard(DOOR, 0.0, 0.9)))
         first = ""
         if not self.rolled:
@@ -275,6 +276,7 @@ class Office:
             singer = self.dectalk()
             if sung.errors:
                 kind = "error"
+                story.event(s, "pa_error")
                 s.app.say(f"Command error: {sung.errors[0]}.", interrupt=False)
                 text = "Command error."  # DECtalk's own words when it can't read it
                 make, name = singer or make, "DECtalk"
@@ -287,6 +289,7 @@ class Office:
             s.app.say(f"Over the PA: {text}")
             self.went_out(name)
             self.sang(sung, text)
+            story.event(s, "pa", text=text)
             self.react(text, kind, 0.5)
             return
         self.lines.append((s.reader.slow(render, s.app, make, text, s.rng.randrange(1 << 32), *self.sound_room()), text, name, kind, sung))
@@ -303,6 +306,7 @@ class Office:
         points = sung.points()
         self.school.day.score += points
         self.school.app.say(f"A clean DECtalk song, {sung.notes} notes. {points} points.", interrupt=False)
+        story.event(self.school, "pa_song", song=text)
 
     def react(self, text, kind, after):
         """The hallway, through his door: a kid or two for each thing they heard, one after another, each at their own speed."""
@@ -337,6 +341,7 @@ class Office:
         """A line has just gone out over the whole school."""
         s = self.school
         self.said += 1
+        story.event(s, "pa_voice", voice=name)
         self.as_him = self.as_him or name == "Doing the principal"
         if self.said == 1:
             s.day.score += FIRST
@@ -379,6 +384,7 @@ class Office:
                 self.react(text, kind, seconds + 0.4)
             self.went_out(name)
             self.sang(sung, text)
+            story.event(s, "pa", text=text)
 
     def him(self, dt):
         if self.coming is not None:
@@ -419,6 +425,7 @@ class Office:
         s = self.school
         s.engine.fx("vending", **s.heard(DOOR, 0.0, 1.0))
         self.barricade = False
+        story.event(s, "pa_forced")
         self.caught(BROKE_IN, "Keys, a lot of them. The janitor and the principal put their shoulders into it, and the vending machine goes over.")
 
     def caught(self, points, how):
@@ -427,6 +434,7 @@ class Office:
         s.close_menus()
         s.held.clear()
         s.day.lose(points)
+        story.event(s, "pa_caught")
         s.talk("principal", s.fresh(TAKES_IT), DOOR + 1.0, 0.0, 0.8)
         s.app.say(f"{how} He takes the microphone. You lose {points} points.", interrupt=False)
         s.quip("caught", 0.7, later=2.0)
@@ -462,6 +470,7 @@ class Office:
         self.lines = []
         if self.pounding is not None:
             self.held_off = True
+            story.event(s, "pa_window")
             s.day.score += HELD_OFF
             s.app.say(f"Behind you the door gives, and the vending machine goes over. He's got his office back, and nobody in it. {HELD_OFF} points.", interrupt=False)
             self.barricade = False

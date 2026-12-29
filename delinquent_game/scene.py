@@ -11,6 +11,8 @@ from .play import BACK, SPREAD, metres
 from .science import Reader, pick
 from .subtitles import said_by
 
+ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth"]
+
 CHOIR = (1, 2, 3, 5, 7)  # the kids who say things together
 TALKING = 78  # how fast a kid talks
 STALE = 4.0  # seconds a line waits for its speaker before it isn't worth saying
@@ -19,9 +21,9 @@ REPEAT = 3.0  # seconds after saying something before somebody will say the very
 
 # What the captions call people. Anybody else is just a kid.
 NAMES = {
-    "principal": "The principal", "tvi": "Your TVI", "math": "The teacher", "lunch": "The lunch lady", "mom": "Your mom", "cart": "The crackhead", "seller": "The cane salesman",
+    "principal": "The principal", "tvi": "Mama Johnson", "math": "The teacher", "lunch": "The lunch lady", "mom": "Your mom", "cart": "The crackhead", "seller": "The cane salesman",
     "wise": "The wise man", "robber": "The robber", "cop": "The police", "mcmillan": "Dr. McMillan", "coach": "Coach", "state": "The state guy", "dealer": "The guy in the back", "machine": "The machine", "clerk": "The clerk", "owner": "The arcade guy", "manager": "The car wash manager",
-    "bigmark": "Big Mark", "bouncer": "The bouncer", "salesman": "The salesman",
+    "bigmark": "Big Mark", "bouncer": "The bouncer", "salesman": "The salesman", "colton": "Colton",
 }
 
 
@@ -53,9 +55,12 @@ class Scene(play.Play):
         self.make_reader = reader
         self.room = ""
         self.coming = []  # [(seconds from now, fn)], dropped when you change rooms
+        self.kept = []  # the same, kept when you change rooms: the story's (Scene.keep)
         self.voices = []  # [(sound to come, room, x, height, loud, and maybe who and when it was said)]
         self.speaking = {}  # who -> when the line they're saying is over: one line at a time each
         self.saying = {}  # who -> the words of it
+        self.jay_voice = None  # (sound id, over at, loud): Jayden's line that's playing, which walks with him
+        self.voices_playing = []  # [(sound id, over at, who)]: lines being said in this room right now
         self.qso = []  # the same, but a QSO, two people talking: each line waits till the one before is over
         self.now = 0.0  # seconds this scene has run
         self.over_at = 0.0  # when the QSO's last line is over, and the other side can talk
@@ -116,10 +121,19 @@ class Scene(play.Play):
 
     def key(self, app, key):
         n = key.name
-        if n not in ("backspace", "v", "o", "r", "p", "m"):
+        if n not in ("backspace", "v", "o", "r", "p", "m", "t", "j", "w"):
             super().key(app, key)
             return
         if key.repeat or self.done:
+            return
+        if n in ("t", "j", "w"):  # tracking, as the car wash simulator's (tracking.py)
+            from . import tracking
+
+            if n == "w":
+                tracking.where(self)
+            else:
+                self.let_go_of_keys()
+                app.push(tracking.menu(self, "thing" if n == "t" else "person"))
             return
         if n == "m":  # how many points you have: they're the money (the user, 2026-12-28)
             app.say(self.day.wallet() if getattr(self, "day", None) else "No points here.")
@@ -222,11 +236,20 @@ class Scene(play.Play):
         self.coming = [(s - dt, fn) for s, fn in self.coming if s > dt]
         for _, fn in due:
             fn()
+        due = [c for c in self.kept if c[0] <= dt]
+        self.kept = [(s - dt, fn) for s, fn in self.kept if s > dt]
+        for _, fn in due:
+            fn()
         self.watch_vape(dt)
         self.hear_voices()
+        self.follow_jayden()
 
     def soon(self, seconds, fn):
         self.coming.append((seconds, fn))
+
+    def keep(self, seconds, fn):
+        """Like soon, but going through a door doesn't drop it."""
+        self.kept.append((seconds, fn))
 
     # ----------------------------------------------------------------- people talking
 
@@ -243,7 +266,7 @@ class Scene(play.Play):
         grown = isinstance(who, str)
         make = self.app.grownup if grown else self.app.classmate
         if not make:
-            self.app.say(text, interrupt=False)
+            self.app.say(text, interrupt=False, buffer="Dialog")
             return
         seed = self.rng.randrange(1 << 32)
         sound = self.reader.ahead(make, text, who, seed) if grown else self.reader.kid(make, text, who, 0, TALKING, seed)
@@ -263,7 +286,7 @@ class Scene(play.Play):
         self.app.spoke(text)
         if not self.app.classmate:
             if not qso:  # in a conversation the menu has said it already
-                self.app.say(f"You: {text}", interrupt=False)
+                self.app.say(f"You: {text}", interrupt=False, buffer="Dialog")
             return True
         sound = said_by(self.voice(text, jayden.VOICE, breath=jayden.BREATH), "Jayden", text)
         self.add_voice((sound, self.room, self.x, self.height, loud * self.app.setting("kids"), "jayden", float("inf") if qso else self.now), qso)
@@ -295,7 +318,7 @@ class Scene(play.Play):
         self.cq_in = self.rng.uniform(*jayden.MUTTER)
         if self.now < self.quiet_till:
             return
-        pool = list(jayden.MUTTERING)
+        pool = list(jayden.MUTTERING) + jayden.MUTTERING_AT.get(self.cq_where(), [])
         if getattr(self.app, "high", 0) > 0.6:
             pool += jayden.MUTTERING_HIGH * 2
         life = getattr(self, "life", None)
@@ -305,6 +328,10 @@ class Scene(play.Play):
         elif paige and paige.get("talks"):
             pool += jayden.MUTTERING_PAIGE
         self.jay(self.fresh(pool))
+
+    def cq_where(self):
+        """Which of jayden.MUTTERING_AT fits here."""
+        return {"house": "home", "street": "out"}.get(self.room, "")  # indoors on the strip: only what fits anywhere
 
     def blocked(self, why, way):
         super().blocked(why, way)
@@ -393,7 +420,12 @@ class Scene(play.Play):
             self.over_at = self.now + seconds + 0.15
 
     def say_line(self, v):
+        if len(v) > 5 and v[5] == "jayden":  # from where he is now, not where he was when he thought of it
+            v = (v[0], self.room, self.x, self.height, *v[4:])
+        self.voice_id = None
         seconds = self.play_voice(*v[:5])
+        if len(v) > 5 and v[5] == "jayden" and self.voice_id is not None:
+            self.jay_voice = (self.voice_id, self.now + seconds, v[4])
         if len(v) > 5 and v[5] is not None:
             self.speaking[v[5]] = self.now + seconds + 0.1
             self.saying[v[5]] = words(v[0])
@@ -420,6 +452,29 @@ class Scene(play.Play):
                     self.voices.remove(w)  # the newer one takes its place
         queue.append(v)
 
+    def left_the_room(self):
+        """Through a door, what they were saying in there stays in there (the user, 2026-12-29: the
+        hallway's talk followed you into the TVI's office). Jayden's own line comes with him."""
+        for sound, over, who in self.voices_playing:
+            if over > self.now and who != "you" and (not self.jay_voice or sound != self.jay_voice[0]):
+                self.engine.stop(sound)
+        self.voices_playing = []
+        self.voices = [v for v in self.voices if len(v) > 5 and v[5] == "jayden"]
+
+    def follow_jayden(self):
+        """His voice goes where he goes (the user, 2026-12-29: walking, it was left behind on the left
+        of the office)."""
+        if not self.jay_voice:
+            return
+        sound, over, loud = self.jay_voice
+        if self.now > over:
+            self.jay_voice = None
+            return
+        place = self.heard(self.x, self.height, loud)
+        move = getattr(self.engine, "move_sound", None)
+        if move:
+            move(sound, place["gain"], place["pos"])
+
     def busy(self, *who):
         """Whether any of them is still saying something, or has something to say."""
         if any(self.speaking.get(w, 0.0) > self.now for w in who):
@@ -431,7 +486,9 @@ class Scene(play.Play):
         if room != self.room:
             return 0.0
         line, sound = getattr(sound, "line", None), sound.result()
-        self.engine.play_made(sound, **self.heard(x, height, loud))
+        self.voice_id = self.engine.play_made(sound, **self.heard(x, height, loud))
+        self.voices_playing = [v for v in self.voices_playing if v[1] > self.now]
+        self.voices_playing.append((self.voice_id, self.now + getattr(sound, "seconds", 0.0), "you" if line and line[0] == "Jayden" else None))
         if line:
             name, text, aimed = line
             self.app.heard(name, text, sound.seconds, aimed)
@@ -462,7 +519,7 @@ class Scene(play.Play):
         kinds = self.engine.vapes()
         mine = self.papers() + vapes.owned(self.engine, self.day)
         if len(mine) < 2:
-            self.app.say(f"You only have {'' if self.papers() else 'the '}{mine[0][1]}." if mine else "They took them all. Your TVI has more.")
+            self.app.say(f"You only have {'' if self.papers() else 'the '}{mine[0][1]}." if mine else self.nothing_to_hit())
             return
         ids = [i for i, _ in mine]
         before = self.current()
@@ -473,12 +530,18 @@ class Scene(play.Play):
             self.app.set_setting("vape", [i for i, _ in kinds].index(now))
         self.app.say(f"{first}{name[0].upper()}{name[1:]}")
 
+    def nothing_to_hit(self):
+        """No vape on you: taken, or never had one in the first place (story_lines.empty)."""
+        from . import story_lines
+
+        return story_lines.empty(getattr(self, "life", None), self.rng)
+
     def your_vapes(self):
         """Control V: every vape you have, what's in it, filling the refillables and the Boutiq's dial."""
         day, names = self.day, dict(self.engine.vapes())
         mine = vapes.owned(self.engine, day)
         if not mine:
-            self.app.say("They took them all. Your TVI has more.")
+            self.app.say(self.nothing_to_hit())
             return
 
         def one(vape):
@@ -491,7 +554,7 @@ class Scene(play.Play):
                     for bottle, ml in day.juice.items():
                         if ml > 0:
                             label = vapes.JUICE[bottle]["about"].split(".")[0]
-                            choices.append((f"Fill it with {label}, {round(ml, 1)} milliliters left", lambda b=bottle: vapes.refill(day, vape, b)))
+                            choices.append((f"Fill it with {label}, {round(ml, 1)} milliliters left", lambda b=bottle: self.refilled(vapes.refill(day, vape, b))))
                     if not any(ml > 0 for ml in day.juice.values()):
                         choices.append(("Fill it", lambda: "You don't have any juice. The smoke shop sells it."))
                 if vape == "boutiq":
@@ -512,6 +575,13 @@ class Scene(play.Play):
         bottles = [(f"{vapes.JUICE[b]['about']} {round(ml, 1)} milliliters left.", lambda b=b, ml=ml: f"{round(ml, 1)} milliliters of {vapes.JUICE[b]['about'].split('.')[0]}.") for b, ml in day.juice.items() if ml > 0]
         self.choose("Your vapes", *[(f"{name}, {left(i)}", one(i)) for i, name in mine], *bottles, ("Done", lambda: ""))
 
+    def refilled(self, said):
+        if "file a complaint" in said or "breathing near a candle" in said:
+            from . import story
+
+            story.event(self, "wrong_juice")
+        return said
+
     def hold_vape(self, vape):
         first = self.put_down() if self.current() == "blunt" else ""
         self.day.holding = ""
@@ -529,7 +599,7 @@ class Scene(play.Play):
     def pull(self):
         vape = self.current()
         if vape is None:
-            self.app.say("They took them all. Your TVI has more.")
+            self.app.say(self.nothing_to_hit())
         elif self.phase or self.coughing > 0:
             return
         elif vape == "kretek" and self.day.left.get("kretek", 0) <= 0:
@@ -584,11 +654,74 @@ class Scene(play.Play):
             self.coughing = self.engine.cough(strength, self.held_in, gain=bench.COUGH)
         if blinker:  # once he can breathe again
             self.quip("big_hit", 0.6, later=float(self.coughing or 0.0) + 0.8)
+        from . import story
+
+        story.event(self, "hit", room=getattr(self, "room", ""), seconds=self.pulled)
 
     # ----------------------------------------------------------------- words
 
     def status(self):
         return self.day.status()
+
+    # ----------------------------------------------------------------- tracking (tracking.py)
+
+    def track_levels(self):
+        return getattr(self, "levels", None) or {self.room: self.level}
+
+    def room_name(self, room):
+        level = self.track_levels().get(room)
+        name = level.name if level else room
+        return name[0].lower() + name[1:] if name.split(" ")[0] in ("The", "Your") else name
+
+    def door_to(self, room):
+        """The door in this room that gets you towards that one: straight there, or out."""
+        doors = [p for p in self.level.places if p.kind == "door"]
+        return next((p for p in doors if p.to == room), None) or next((p for p in doors if p.to in self.track_levels()), None)
+
+    def place_name(self, p):
+        """What you hear when you step on it."""
+        return p.name
+
+    def landmarks(self):
+        """[(name, x)] of things in others() that aren't people: T tracks them, J doesn't."""
+        return []
+
+    def track_things(self):
+        """Only what's in this room, named as you hear it when you step on it, like a teleport menu
+        that doesn't teleport (the user, 2026-12-29: no locker room from the hallway), and the
+        stairwells and ladders, first and second from the left."""
+        found = [(p.x, (self.room, i), self.place_name(p)) for i, p in enumerate(self.level.places)]
+        for stairs, word in ((True, "stairwell"), (False, "ladder")):
+            ds = sorted((d.x, j) for j, d in enumerate(self.level.ladders) if (d.material == "stairs") == stairs)
+            for n, (x, j) in enumerate(ds):
+                found.append((x, (self.room, "ladder", j), word if len(ds) == 1 else f"{ORDINALS[min(n, len(ORDINALS) - 1)]} {word}"))
+        found += [(x, ("landmark", name), name) for name, x in self.landmarks()]
+        return [(key, name) for _, key, name in sorted(found, key=lambda t: t[0])]
+
+    def track_people(self):
+        things = {name for name, _ in self.landmarks()}
+        return [(name, name[0].upper() + name[1:]) for name, _ in self.others() if name not in things]
+
+    def track_where(self, kind, key):
+        if kind == "thing":
+            if key[0] == "landmark":
+                return next(((self.room, x, self.height) for name, x in self.landmarks() if name == key[1]), None)
+            level = self.track_levels().get(key[0])
+            if not level:
+                return None
+            if len(key) == 3:  # a stairwell or a ladder: on your floor if it goes there
+                if key[2] >= len(level.ladders):
+                    return None
+                d = level.ladders[key[2]]
+                return key[0], d.x, min(max(self.height, d.bottom), d.top) if key[0] == self.room else d.bottom
+            if key[1] >= len(level.places):
+                return None
+            p = level.places[key[1]]
+            return key[0], p.x, p.height
+        for name, x in self.others():
+            if name == key:
+                return self.room, x, self.height
+        return None
 
     def others(self):
         """[(name, x)] of people worth mentioning when you look around."""

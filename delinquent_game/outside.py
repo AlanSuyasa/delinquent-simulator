@@ -5,7 +5,7 @@ Do something stupid and the police come. Lose them, hide, or get home. What you'
 only yours once you're through your own front door.
 """
 
-from . import talk
+from . import buffers, story, talk, tracking
 from .drive import Drive
 from .play import snap
 from .science import pick
@@ -34,6 +34,8 @@ KEYS = [
     "P is your phone",
     "L says what's around you. O says what you're carrying. R repeats what was last said to you",
     "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    buffers.HELP,
+    tracking.HELP,
     "Escape pauses",
 ]
 
@@ -63,6 +65,7 @@ class Chased:
         self.lost = 0.0
         if self.cop is None and self.called is None:
             self.called = seconds
+            story.event(self, "police")
 
     def forget(self):
         """The police aren't after you on foot any more."""
@@ -136,6 +139,7 @@ class Outside(Chased, Street):
         self.settle()
         gun = " The gun's in your jacket. G fires it." if self.life.gun else ""
         app.say(f"Outside, {f'on a {self.life.weekday}' if self.life.weekend else 'at night'}. {self.day.score} points on you. M says what you have in all.{gun} Your door is on the left. F1 for the keys.")
+        story.begin_day(self)
 
     def status(self):
         parts = [super().status()]
@@ -179,6 +183,7 @@ class Outside(Chased, Street):
         self.dinner_time(dt)
         if not self.fighting and not self.done:
             self.police(dt)
+            story.update(self, dt)
 
     def arrested(self):
         life, day = self.life, self.day

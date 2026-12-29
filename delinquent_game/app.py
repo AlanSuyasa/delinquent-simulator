@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from medbox_engine.app import App
 from medbox_engine.menu import Menu, TextEntry
 
-from . import vapes
+from . import buffers, vapes
 from .places import yours
 from .subtitles import KEPT, Captions, Log, Subtitles
 
@@ -37,6 +37,13 @@ DEFAULT_SETTINGS = {
     "cerence": 1,  # Paige and Alena with Cerence's Samantha, from the user's NVDA add-on, if it's there
     "nvda_synths": 1,  # old technology with the SSI 263 and the like, from the user's NVDA add-ons (synths.py)
     "jayden": 2,  # how much you say out loud, as Jayden: 0 nothing, 1 only in conversations, 2 a lot
+    "slot": 1,  # the save slot you're playing (life.SLOTS)
+    "crawls": 1,  # the story's scrolling text between acts (crawl.py)
+    "story_done": 0,  # whether you've finished the story, in any save: that opens the debug menu (the user)
+    "asked_story": 0,  # whether the main menu has asked if you want to try mission mode
+    "achievements": [],  # the ones you have, across every save (achievements.py)
+    "tallies": {},  # how far along you are with the ones that count up
+    "achievements_on": 1,
 }
 
 TOKE = 0.13  # how high a second of the yart gets you
@@ -82,6 +89,9 @@ class DelinquentApp(App):
         self.subtitles = Subtitles()
         self.captions = Captions(self.subtitles)
         self.said_lately = deque(maxlen=KEPT)  # what everybody said, the newest last
+        from .buffers import Buffers
+
+        self.buffers = Buffers()  # everything said, to read back (buffers.py, as the car wash simulator's)
         self.stopped = None  # when you stopped the world to read those, if you have
         self.let_go = []  # the keys you've let go of since
         self.picture = None  # once there's a window
@@ -101,19 +111,35 @@ class DelinquentApp(App):
         self.clock = 0.0
         self.spoken = {}  # what the kids have said -> when, by that clock
         self.background += [DelinquentApp.feel_it, DelinquentApp.air]
+        from . import life
+
+        life.slot[0] = max(1, min(life.SLOTS, int(self.settings.get("slot", 1))))
         self.global_keys = {**self.global_keys, "delete": DelinquentApp.debug, "f3": DelinquentApp.flip_text_mode, "f5": DelinquentApp.flip_speech, "ctrl+y": DelinquentApp.stop_the_world}
 
-    def say(self, text, interrupt=True):
+    def say(self, text, interrupt=True, buffer="Game"):
+        """buffer: which message buffer it's kept in, when it's news (not interrupt): Game, Phone or Dialog."""
+        if not interrupt:  # news, and not something you were looking through
+            if text and self.stopped is None and not text.isdigit() and not self.buffers.add(buffer, text):
+                self.subtitles.say(text, interrupt)
+                self.remember(text)
+                return  # that buffer's muted: kept, not spoken
+            self.remember(text)
         if self.setting("screen_reader"):
             super().say(text, interrupt)
         self.subtitles.say(text, interrupt)
-        if not interrupt:  # news, and not something you were looking through
-            self.remember(text)
+
+    def read_back(self, text):
+        """Reading back a buffer: said, but not kept again."""
+        if self.setting("screen_reader"):
+            super().say(text, True)
+        self.subtitles.say(text, True)
 
     def tell(self, text):
         """Say something that happened to you, and keep it to read again."""
         self.say(text)
         self.remember(text)
+        if text and self.stopped is None:
+            self.buffers.add("Game", text, speak=False)
 
     # ----------------------------------------------------------------- what everybody said
 
@@ -124,6 +150,7 @@ class DelinquentApp(App):
     def heard(self, name, words, seconds=0.0, aimed=True):
         """Somebody just said this out loud. If it's `aimed` at you, it goes on the screen too."""
         self.remember(f"{name}: {words}")
+        self.buffers.add("Dialog", f"{name}: {words}", speak=False)
         if aimed:
             self.captions.add(name, words, seconds)
 
@@ -174,6 +201,8 @@ class DelinquentApp(App):
                 self.stack[-1].key(self, key)
         elif key.name == "y" and not (key.ctrl or key.alt or key.repeat or self.typing()):
             self.stop_the_world()
+        elif not (key.ctrl or key.alt or self.typing()) and buffers.key(self, key):
+            pass
         else:
             super().key_down(key)
 

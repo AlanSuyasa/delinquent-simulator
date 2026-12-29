@@ -31,7 +31,10 @@ class Engine(FakeEngine):
         pass
 
     def move_sound(self, i, gain, pos):
-        self.looping[i] = (self.looping[i][0], gain, pos)
+        self.moved = getattr(self, "moved", {})
+        self.moved[i] = (gain, pos)
+        if i in self.looping:
+            self.looping[i] = (self.looping[i][0], gain, pos)
 
     def stop(self, i):
         self.looping.pop(i, None)
@@ -122,61 +125,93 @@ class LevelsTest(unittest.TestCase):
 
 
 class FriendTest(SchoolCase):
-    def test_he_pings_until_you_press_enter_on_him_and_says_the_percent(self):
+    """Devin doesn't ping any more: you track him (the user, 2026-12-29)."""
+
+    def track(self, key, label_start):
+        press(self.app, key)
+        menu = self.app.stack[-1]
+        self.assertEqual(menu.items[-1].label, "Stop tracking")
+        menu.pos = next(i for i, it in enumerate(menu.items) if it.label.lower().startswith(label_start.lower()))
+        press(self.app, "return")
+        self.assertIs(self.app.stack[-1], self.s)
+
+    def test_no_ping_and_enter_says_the_percent(self):
         self.no_principal()
         self.s.friend = ("school", 14.0, 0.0)
         self.tick()
-        self.assertEqual(len(self.engine.looping), 1)
-        (_, far, pos), = self.engine.looping.values()
-        self.assertAlmostEqual(pos[0], 14.0 * SPREAD)  # the level is heard stretched
+        self.assertEqual(self.engine.looping, {})
         press(self.app, "right")
-        self.assertTrue(self.run_for(20, lambda: self.app.speech.last == "Your friend."))
+        self.assertTrue(self.run_for(20, lambda: self.app.speech.last == "Devin."))
         release(self.app, "right")
-        self.tick()
-        self.assertEqual(len(self.engine.looping), 1, "still pinging")
         self.day.left["geekbar"] = 43.2
         press(self.app, "return")
         self.tick()
-        self.assertEqual(self.engine.looping, {})
         self.assertIn("43 percent", self.heard()[-1])
         press(self.app, "r")
         self.assertIn("43 percent", self.app.speech.last)
-        self.run_for(1)
-        self.assertEqual(self.engine.looping, {}, "he stays quiet")
 
-    def test_the_ping_is_higher_when_he_is_upstairs_and_carries(self):
-        for (x, height), pitch in {(14.0, 0.0): 1.0, (49.0, 3.5): 1.5}.items():
-            self.s.friend = ("school", x, height)
-            self.tick()
-            (sound, _, pos), = self.engine.looping.values()
-            self.assertEqual(sound.pitch, pitch)
-            self.assertAlmostEqual(pos[0], x * SPREAD)
-        near, far = self.s.heard(3.0, 0.0, 0.35), self.s.heard(70.0, 0.0, 0.35)
-        self.assertGreater(far["gain"], near["gain"], "makes up for some of the distance")
+    def test_j_tracks_him_and_w_says_where(self):
+        self.no_principal()
+        self.s.friend = ("school", 14.0, 0.0)
+        self.put(4.0)
+        self.track("j", "Devin")
+        self.assertIn("Tracking Devin.", self.app.speech.said[-1] if "Tracking" in self.app.speech.said[-1] else " ".join(self.app.speech.said[-2:]))
+        press(self.app, "w")
+        self.assertEqual(self.app.speech.last, "Devin. 20 metres right.")
+        self.s.friend = ("school", 49.0, 3.5)
+        press(self.app, "w")
+        self.assertIn("upstairs", self.app.speech.last)
 
-    def test_in_the_bathroom_he_is_heard_through_the_door(self):
+    def test_through_a_door(self):
+        self.no_principal()
         self.s.friend = ("bathroom", 6.0, 0.0)
-        self.tick()
-        (_, _, pos), = self.engine.looping.values()
-        self.assertAlmostEqual(pos[0], 64.0 * SPREAD)
-        self.put(64.0)
-        press(self.app, "return")
-        self.assertEqual(self.s.room, "bathroom")
-        self.tick()
-        (_, _, pos), = self.engine.looping.values()
-        self.assertAlmostEqual(pos[0], 6.0 * SPREAD)
+        self.put(54.0)
+        self.track("j", "Devin")
+        press(self.app, "w")
+        self.assertIn("In the bathroom. The way there is", self.app.speech.last)
 
-    def test_pausing_stops_the_ping_and_the_clock(self):
+    def test_t_tracks_a_door_and_stop_tracking(self):
+        self.no_principal()
+        self.put(4.0)
+        self.track("t", "bathroom")
+        press(self.app, "w")
+        self.assertTrue(self.app.speech.last.startswith("Bathroom."), self.app.speech.last)
+        press(self.app, "t")
+        self.app.stack[-1].pos = len(self.app.stack[-1].items) - 1
+        press(self.app, "return")
+        self.assertEqual(self.app.speech.last, "Stopped tracking.")
+        press(self.app, "w")
+        self.assertIn("not tracking anything", self.app.speech.last)
+
+    def test_t_is_only_this_room_named_as_you_step_on_it(self):
+        """The user, 2026-12-29: like a teleport menu, no locker room from the hallway, S for science."""
+        self.no_principal()
+        self.put(4.0)
+        press(self.app, "t")
+        labels = [it.label for it in self.app.stack[-1].items]
+        self.assertFalse([x for x in labels if "locker room" in x.lower() or ", in " in x], labels)
+        self.assertTrue(any(x.startswith("Science room.") for x in labels), labels)
+        self.assertTrue(any(x.startswith("First stairwell.") for x in labels), labels)
+        self.assertTrue(any(x.startswith("Second stairwell.") for x in labels), labels)
+        press(self.app, "s", char="s")
+        self.assertTrue(self.app.stack[-1].items[self.app.stack[-1].pos].label.startswith("S"))
+        press(self.app, "escape")
+
+    def test_a_stairwell(self):
+        self.no_principal()
+        self.put(4.0)
+        self.track("t", "first stairwell")
+        press(self.app, "w")
+        self.assertEqual(self.app.speech.last, "First stairwell. 52 metres right.")
+
+    def test_pausing_stops_the_clock(self):
         self.s.friend = ("school", 14.0, 0.0)
         self.tick()
         press(self.app, "escape")
-        self.assertEqual(self.engine.looping, {})
         t = self.day.t
         self.run_for(5)
         self.assertEqual(self.day.t, t)
         press(self.app, "escape")
-        self.tick()
-        self.assertEqual(len(self.engine.looping), 1)
 
 
 class ScheduleTest(SchoolCase):
@@ -460,12 +495,12 @@ class OfficeTest(SchoolCase):
     def test_sixty_presses_on_her_computer_are_one_line(self):
         self.s.tickets = []
         self.run_for(4)
-        before = self.heard().count("It's working. Don't breathe on it.")
+        before = self.heard().count("It's working. Don't breathe on it baby.")
         for _ in range(60):
             self.s.use_computer()
             self.tick()
         self.run_for(6)
-        self.assertEqual(self.heard().count("It's working. Don't breathe on it.") - before, 1)
+        self.assertEqual(self.heard().count("It's working. Don't breathe on it baby.") - before, 1)
 
     def test_no_deal_without_the_embosser(self):
         self.use(5.4)
@@ -569,7 +604,14 @@ class EmptyHandedTest(SchoolCase):
             self.put(x, 3.5)
             press(self.app, "return")
             lesson = self.app.stack[-1]
-            self.assertIn("nothing on you", self.app.speech.last)
+            self.assertIn("You don't have any vapes.", self.app.speech.last)
+            press(self.app, "v")
+            self.assertEqual(self.app.speech.last, "They took them all.")
+            saved = dict(self.day.left)
+            self.day.left.clear()
+            press(self.app, "v")
+            self.assertEqual(self.app.speech.last, "You don't have any vapes.", "not that he took them (the user, 2026-12-29)")
+            self.day.left.update(saved)
             press(self.app, "backspace")
             release(self.app, "backspace")
             self.run_for(100)
@@ -752,18 +794,22 @@ class FiendTest(SchoolCase):
         self.assertEqual((self.day.left["yart"], self.day.score, self.s.fiend), (32.0, self.day.score, None))
         self.assertTrue(40 + 80 <= self.day.score <= 40 + 160)
 
-    def test_x_only_starts_one_in_the_locker_room(self):
-        """The user, 2026-12-28: fight club is the only place X starts a fight."""
+    def test_x_fights_the_fiend_again(self):
+        """The user, 2026-12-29: X stopped fighting anybody but fight club."""
         press(self.app, "return")
         press(self.app, "down")
         press(self.app, "return")
         self.assertIsNotNone(self.s.fiend)
         press(self.app, "x")
-        self.assertIs(self.app.stack[-1], self.s)
-        self.assertIn("locker room", self.app.speech.last)
-        self.s.crowd.helper = [4, 10.0, 5.0]
+        self.assertIsInstance(self.app.stack[-1], fight.Fight)
+        self.assertIsNone(self.s.fiend)
+
+    def test_x_with_nobody_says_where_fight_club_is(self):
+        self.s.fiend = None
+        self.s.x = 9.0
         press(self.app, "x")
         self.assertIs(self.app.stack[-1], self.s)
+        self.assertIn("locker room", self.app.speech.last)
 
 
 class CrowdTest(SchoolCase):
@@ -860,6 +906,50 @@ class CrowdTest(SchoolCase):
         self.run_for(12)
         self.assertIsNone(self.s.crowd.helper)
         self.assertTrue(any(x in talk.BYE for x in self.heard()))
+
+    def test_x_fights_whoever_is_helping(self):
+        self.bump()
+        self.tick()
+        press(self.app, "x")
+        self.assertIsInstance(self.app.stack[-1], fight.Fight)
+        self.assertIsNone(self.s.crowd.helper)
+
+    def test_helping_cuts_off_their_chat(self):
+        """The user, 2026-12-29: the kids talking in the hallway stop when they start helping."""
+        self.no_principal()
+        c = self.s.crowd
+        c.walkers = []
+        c.groups = [("school", 5.0, 0.0, 2, 3)]
+        self.put(4.0)
+        self.assertTrue(self.run_for(20, lambda: c.chat_playing is not None))
+        playing, over = c.chat_playing[:2]
+        stopped = []
+        self.engine.stop = lambda i: stopped.append(i)
+        c.clumsy = 0.0
+        c.rng = random.Random(1)
+        c.rng.random = lambda: 0.0
+        c.stepped(1)
+        self.assertEqual((c.chat, c.chat_playing), ([], None))
+        if c.chat_clock < over:
+            self.assertIn(playing, stopped)
+        before = len(self.heard())
+        self.run_for(5)
+        self.assertFalse([x for x in self.heard()[before:] if x in talk.EVERYTHING], "no chat while they help")
+
+    def test_their_talk_stays_in_the_hallway(self):
+        """The user, 2026-12-29: going into the TVI's office the hallway's talk came in with you."""
+        self.no_principal()
+        self.put(4.0)
+        self.app.set_setting("jayden", 2)
+        self.s.say_kid("This is a long thing I'm saying in the hallway to nobody.", 3, 6.0)
+        self.s.jay("And this is me saying something on my way in.")
+        self.assertTrue(self.run_for(2, lambda: len(self.s.voices_playing) == 2))
+        kid = next(v[0] for v in self.s.voices_playing if v[2] is None)
+        stopped = []
+        self.engine.stop = lambda i: stopped.append(i)
+        self.s.go_through("office")
+        self.assertIn(kid, stopped)
+        self.assertNotIn(self.s.jay_voice[0], stopped)
 
     def test_a_folded_cane_hits_nobody(self):
         self.s.folded = True
@@ -1449,7 +1539,7 @@ class WholeDayTest(SchoolCase):
                 self.tick(1 / 10)
                 self.assertGreaterEqual(self.day.cash, 0)
                 self.assertGreaterEqual(self.day.score, 0)
-                self.assertLessEqual(len(self.engine.looping), 1)  # no babble here, so only the ping
+                self.assertLessEqual(len(self.engine.looping), 1)  # no babble here
             self.assertTrue(self.s.done or self.day.now > 0)
 
 
@@ -1584,7 +1674,7 @@ class ClassmatesTest(SchoolCase):
         chat = self.walk_up()
         self.assertIsInstance(chat, school.Chat)
         self.assertIn("Nate", self.say(chat, "What's your name?"))
-        self.say(chat, "Are you a snitch?")
+        self.say(chat, "You a snitch?")
         self.assertTrue(friends.known(self.s.life, "nate"))
 
     def test_the_number_after_a_few_days_and_a_favor_after_more(self):
@@ -1788,17 +1878,50 @@ class JaydenTest(SchoolCase):
 
     def test_he_says_it_and_they_answer_after(self):
         self.app.set_setting("jayden", 1)
+        friends.meet(self.s.life, "nate")  # his own things only once you know him
         self.put(5.0)
         press(self.app, "return")
         chat = self.app.stack[-1]
-        chat.pos = next(i for i, it in enumerate(chat.items) if it.text().startswith("Are you a snitch?"))
+        chat.pos = next(i for i, it in enumerate(chat.items) if it.text().startswith("You a snitch?"))
         press(self.app, "return")
         self.run_for(0.05)
         self.assertTrue(self.s.qso, "Nate waits for Jayden's over")
         self.run_for(8)
         heard = self.heard()
-        self.assertIn("Are you a snitch?", heard)
-        self.assertLess(heard.index("Are you a snitch?"), max(i for i, h in enumerate(heard) if "monitor" in h or "Snitching" in h))
+        self.assertIn("You a snitch?", heard)
+        self.assertLess(heard.index("You a snitch?"), max(i for i, h in enumerate(heard) if "monitor" in h or "Snitching" in h))
+
+    def test_his_voice_walks_with_him(self):
+        """The user, 2026-12-29: walking, his voice was left behind on the left of the office."""
+        from delinquent_game.play import SPREAD
+
+        self.app.set_setting("jayden", 2)
+        self.put(5.0)
+        self.assertTrue(self.s.jay("I'm just walking here and talking to myself the whole way."))
+        self.assertTrue(self.run_for(2, lambda: self.s.jay_voice is not None))
+        sound = self.s.jay_voice[0]
+        self.s.x = 12.0
+        self.run_for(0.05)
+        self.assertEqual(self.engine.moved[sound][1][0], 12.0 * SPREAD)
+
+    def cq_pool(self):
+        from delinquent_game import jayden as j
+
+        return set(j.MUTTERING_AT.get(self.s.cq_where(), []))
+
+    def test_he_only_says_he_should_be_in_class_when_he_should(self):
+        """The user, 2026-12-29: at lunch and at home he said he should be in class."""
+        from delinquent_game import jayden as j
+
+        skipping = set(j.MUTTERING_AT["skipping"])
+        self.assertEqual(self.s.cq_where(), "school")  # before school
+        self.period(1)
+        self.s.room = "school"
+        self.assertEqual(self.s.cq_where(), "skipping")
+        self.period(4)
+        self.assertEqual(self.s.cq_where(), "lunch")
+        self.assertFalse(self.cq_pool() & skipping)
+        self.assertFalse(set(j.MUTTERING) & skipping)
 
     def test_never_means_never(self):
         self.app.set_setting("jayden", 0)

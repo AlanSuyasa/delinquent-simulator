@@ -7,7 +7,7 @@ out. On the first day your TVI is waiting by her car with a jar of paprika.
 
 import random
 
-from . import rep, talk, world
+from . import buffers, rep, talk, tracking, world
 from .fight import Fight, Foe
 from .life import JAR
 from .play import metres
@@ -38,6 +38,8 @@ KEYS = [
     "P is your phone",
     "L says what's around you. O says what you're carrying. R repeats what was last said to you",
     "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    buffers.HELP,
+    tracking.HELP,
     "Escape pauses",
 ]
 
@@ -224,11 +226,16 @@ class Street(Scene):
         return next((p for p in self.people if not p.met and abs(p.x - self.x) <= 1.5), None)
 
     def others(self):
-        found = [(NAMES[p.kind], p.x) for p in self.people if not p.met and abs(p.x - self.x) < 15]
-        if self.her is not None:
-            found.append(("your TVI's car", HER_CAR))
-        for r in self.roads:
-            found.append(("a road", r.right if self.x >= r.right else r.left))
+        return [(NAMES[p.kind], p.x) for p in self.people if not p.met and abs(p.x - self.x) < 15] + self.landmarks()
+
+    def landmarks(self):
+        """Not people: T tracks them, J doesn't (the user, 2026-12-29: J tracked the road). The roads
+        count from school, the way you walk home."""
+        found = [("your TVI's car", HER_CAR)] if self.her is not None else []
+        roads = sorted(self.roads, key=lambda r: -r.right)
+        for n, r in enumerate(roads):
+            name = "the road" if len(roads) == 1 else f"the {('first', 'second', 'third')[min(n, 2)]} road"
+            found.append((name, r.right if self.x >= r.right else r.left))
         return found
 
     def meet(self, p):
@@ -266,6 +273,9 @@ class Street(Scene):
             share /= 2
         lost = round(self.day.score * share)
         self.day.score -= lost
+        from . import story
+
+        story.event(self, "robbed")
         return f"They get {lost} points, and they're gone." if lost else "They look in your pockets and find nothing. They look a little sad for you."
 
     def meet_seller(self, p):
@@ -274,6 +284,9 @@ class Street(Scene):
                 return "You don't have 50 points. They let you keep it, as a favor."
             self.day.cash -= 50
             self.day.score += 60
+            from . import story
+
+            story.event(self, "cane")
             self.talk("seller", "Pleasure doing business. No refunds.", p.x, 0.0)
             return "You buy your own cane, for 50 points. 60 points back, for the story."
 
@@ -349,7 +362,7 @@ class Street(Scene):
         self.day.jar = JAR
         self.life.met_jar = True
         self.engine.tap("glass", 0.5, **self.heard(HER_CAR, 0.0, 0.8))
-        self.talk("tvi", "This is paprika. It says so in braille, so it's paprika. Tactile learning materials. Get it home in one piece.", HER_CAR, 0.0, 0.8)
+        self.talk("tvi", "This paprika. It say so in braille so it's paprika. Tactile learning materials. Get it home in one piece baby.", HER_CAR, 0.0, 0.8)
         self.app.say(f"She passes you a glass jar labeled paprika. It isn't paprika. It's enough for {JAR} at home.")
 
     def break_jar(self):

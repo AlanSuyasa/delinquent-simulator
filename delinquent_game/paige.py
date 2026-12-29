@@ -10,7 +10,7 @@ true, and if they chase you past her she tells her own section off.
 
 import random
 
-from . import friends
+from . import friends, story
 from . import paige_lines as lines
 from .phone import Contact, Group, prune
 
@@ -154,6 +154,7 @@ def _contact(life, phone=False, scene=None):
             return ["Ask me again when you know my middle name." if not g.get("middle") else "You know my middle name. That's not enough. Talk to me more.", "Maybe. Not yet. Talk to me more first. On different days. That's how it works."]
         g["number"] = True
         scene.app.phone.meet(scene.life)
+        story.event(scene, "paige", stage="number")
         if hasattr(scene, "quip"):
             scene.quip("number", later=2.5)
         return ["Fine. Give me your phone. ... There. Don't text me during sectionals. Text me after sectionals."]
@@ -166,6 +167,7 @@ def _contact(life, phone=False, scene=None):
             like(scene.life, -1, "lunch")
             return ["I'm sitting with the section. Sorry. Maybe another day."]
         like(scene.life, 1, "lunch")
+        story.event(scene, "paige", stage="lunch")
         return ["Okay. But I'm eating your fries.", "Sure. Brianna's gonna stare. Let her stare."]
 
     def ask_out(scene):
@@ -177,11 +179,13 @@ def _contact(life, phone=False, scene=None):
         g["asked"] = scene.life.day
         if g["love"] < YES_AT:
             like(scene.life, -1)
+            story.event(scene, "paige", stage="no")
             if hasattr(scene, "quip"):
                 scene.quip("turned_down", later=2.5)
             return ["Jayden. I like you. I just. Not yet. Ask me again some time.", "No. Not no no. Not yet no."]
         g["dating"] = True
         scene.app.phone.meet(scene.life)
+        story.event(scene, "paige", stage="yes")
         if hasattr(scene, "quip"):
             scene.quip("dating", later=3.0)
         return ["Yes. Obviously yes. Took you long enough. Don't tell the section. I'm telling the section."]

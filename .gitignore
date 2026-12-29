@@ -13,6 +13,7 @@ __pycache__/
 # Your settings and your save
 /settings.json
 /save.json
+/save[0-9]*.json
 
 # Notes kept on this computer only: the design notes, and Claude Code's
 /DESIGN.md

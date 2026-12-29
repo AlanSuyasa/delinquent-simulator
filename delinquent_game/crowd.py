@@ -52,6 +52,8 @@ class Crowd:
         self.slam = 2.0
         self.until_chat = 1.0
         self.chat = []  # [(sound to come, words, room, x, height)], one after another
+        self.chat_playing = None  # (sound id, over at, x): the line of the chat that's being said
+        self.chat_clock = 0.0
         self.babble_id = None
         self.level = 0.0
         self.told = False  # whether you know that you can fight them
@@ -144,9 +146,12 @@ class Crowd:
         s = self.school
         if not s.app.classmate:
             return
+        self.chat_clock += dt
         self.until_chat -= dt
         if self.until_chat > 0:
             return
+        if self.helper:
+            return  # they're busy helping
         if self.chat:
             sound, text, room, x, height = self.chat[0]
             if sound.done():
@@ -154,7 +159,8 @@ class Crowd:
                 sound = sound.result()
                 if room == s.room:
                     s.app.spoke(text)
-                    s.engine.play_made(sound, **s.heard(x, height, 0.45 * s.app.setting("kids")))
+                    played = s.engine.play_made(sound, **s.heard(x, height, 0.45 * s.app.setting("kids")))
+                    self.chat_playing = (played, self.chat_clock + sound.seconds, x)
                     s.app.heard("A kid", text, aimed=False)
                 self.until_chat = sound.seconds + (0.12 if self.chat else self.rng.uniform(*((0.5, 1.6) if s.room == "bathroom" else (0.6, 2.2))))
             return
@@ -163,6 +169,11 @@ class Crowd:
             return
         room, x, height, a, b = min(near, key=lambda g: abs(g[1] - s.x) + self.rng.uniform(0, 6))
         about = talk.LUNCH if room == "cafeteria" and self.rng.random() < 0.6 else ABOUT.get(room, talk.CHATS)
+        from . import story
+
+        rumors = story.gossip(s)
+        if rumors and self.rng.random() < 0.55:
+            about = rumors  # what's going round
         chats = s.app.fresh(about)
         if not chats:
             self.until_chat = 2.0  # they've run out of things to say
@@ -192,6 +203,7 @@ class Crowd:
                 s.say_kid(self.rng.choice(lines), who, x)
             return
         self.clumsy = 35.0
+        self.cut_off()
         s.engine.tap("carpet", 0.8, **s.heard(x, height, 0.9))
         s.engine.thud(0.15, **s.heard(x, height, 0.7))
         s.say_kid(s.fresh(talk.OH_MY_GOD), who, x, 1.0, excited=1)
@@ -200,6 +212,14 @@ class Crowd:
         if not self.told:
             self.told = True
             s.app.say("X fights them, if you've had enough.", interrupt=False)
+
+    def cut_off(self):
+        """Whatever the kids were chatting about stops, mid word: they've got somebody to help now
+        (the user, 2026-12-29)."""
+        if self.chat_playing and self.chat_clock < self.chat_playing[1]:
+            self.school.engine.stop(self.chat_playing[0])
+        self.chat_playing, self.chat = None, []
+        self.until_chat = 1.0
 
     def help(self, dt):
         """They're walking with you now. Nobody asks where you're going, though."""

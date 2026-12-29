@@ -98,6 +98,21 @@ fn chip_notes(name: &str) -> Option<Vec<Note>> {
             (0.15, 0.12, 0.0, 0.0, 0.25, Noise, true),
             (0.2, 0.1, 230.0, 180.0, 0.4, Sine, true),
         ],
+        // An achievement (the game's, not the arcade's): a rising bell arpeggio, G C E G, and a
+        // shimmer of two high partials on top. Sines that ring down, so it's a chime, not a beep.
+        "achievement" => {
+            let mut v: Vec<Note> = [784.0f32, 1046.5, 1318.5, 1568.0]
+                .iter()
+                .enumerate()
+                .flat_map(|(k, &f)| {
+                    let t = k as f32 * 0.09;
+                    [(t, 0.9, f, f, 0.42, Sine, true), (t, 0.5, f * 2.76, f * 2.76, 0.08, Sine, true)]
+                })
+                .collect();
+            v.push((0.27, 1.2, 3136.0, 3136.0, 0.07, Sine, true));
+            v.push((0.31, 1.1, 2349.3, 2349.3, 0.08, Sine, true));
+            v
+        }
         "arc_attract" => tune(
             &[(659.3, 1.0), (784.0, 1.0), (880.0, 1.0), (784.0, 1.0), (659.3, 1.0), (523.3, 1.0), (587.3, 2.0), (0.0, 1.0), (659.3, 1.0), (523.3, 3.0)],
             0.13,

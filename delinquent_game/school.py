@@ -1,7 +1,7 @@
 """The school, on a bell schedule. You walk to everything: class, the bathroom, your friend,
 and the TVI's office.
 
-You can't see the number on your own Geek Bar, so you find your friend, who pings until you
+You can't see the number on your own Geek Bar, so you find your friend Devin (J tracks him) and
 press Enter on him, and he reads it to you. The TVI's office is where everything comes from.
 """
 
@@ -9,7 +9,7 @@ import random
 
 from medbox_engine.menu import Action, Menu
 
-from . import band, closet, fightclub, events, friends, gym, music_room, pa, paige, play, rep, sounder, talk, world
+from . import band, buffers, closet, fightclub, events, friends, gym, music_room, pa, paige, play, rep, sounder, story, talk, world
 from .club import Club
 from .crowd import Crowd
 from .day import STRIKES, Day, clock
@@ -61,8 +61,8 @@ KEYS = [
     "You're on a bell schedule. O says the time left and where to be",
     "M says your points: what's on you and what's saved at home. Points are the money, and you spend them",
     "Left and Right walk. Hold Shift to run, or Control to sneak",
-    "Your friend pings until you press Enter on him. He tells you what percent your Geek Bar is on",
-    "A high ping means he's upstairs from you, a low one that he's downstairs",
+    "Your friend Devin is somewhere about. J tracks a person and W says where they are. Press Enter on him and he tells you what percent your Geek Bar is on",
+    "T tracks something, a door or a spot, in any room. W says where it is from you, and it pings once if it's in the room. Both menus end with Stop tracking",
     "Enter opens a door, talks to someone, or uses what you're at",
     "The office at the far right end is your TVI's. Start the embosser, deal at her desk, then look in volume 23",
     "Someone knocking on a locker is waiting for the package you're carrying",
@@ -80,7 +80,7 @@ KEYS = [
     "The Geek Bar makes you faster. Too much of it makes you sick, and your mouth waters first",
     "In the bathroom, hard shoes outside mean you have about two seconds",
     "Your cane finds people's ankles sometimes. They'll want to help. You can outrun them",
-    "Fight club is in the gym locker room, at the far end of the gym. X steps in the circle, and that's the only place X starts a fight. Walk up to the kid who wants to fight you and press Enter",
+    "X fights whoever has it coming: a kid who won't stop helping you, the fiend, the kid who wants to fight you. Fight club is in the gym locker room, at the far end of the gym: X steps in the circle",
     "There might be a fiend in the bathroom. Enter talks to them",
     "Past the sinks are three stalls. Enter locks you in an empty one, where the principal can't see you. You can hear who's vaping in the others",
     "At lunch, somebody in the stalls wants to go lung for lung. Enter at their door, and bet something",
@@ -99,6 +99,7 @@ KEYS = [
     "Tyler, in your phone, is the principal. Tell him where the vapes are, and he runs off to look. He only falls for each place once a day",
     "L says what's around you. R repeats what was last said to you. F folds the cane",
     "Y stops everything, halfway through a word if it has to, and lets you read the last 50 things anybody said. Y again carries on. At the piano, or anywhere you type, it's Control Y",
+    buffers.HELP,
     "F3 turns text mode on or off: what your screen reader says, and what people say to you, as subtitles. F5 turns speech on or off",
     "Escape pauses, and stops the clock",
 ]
@@ -150,9 +151,15 @@ class Principal:
 class Chat(FaceToFace):
     """Talking to a classmate where they stand, upstairs or down."""
 
-    def __init__(self, scene, x, height, met, contact):
+    def __init__(self, scene, x, height, met, contact, again=None):
         super().__init__(scene, x, met, contact)
         self.height = height
+        self.again = again  # who they are to you after you've asked their name
+
+    def ask(self, topic):
+        super().ask(topic)
+        if self.again and topic[0] == "What's your name?":
+            self.retopic(self.again())
 
     def place(self):
         return self.x, self.height
@@ -251,8 +258,9 @@ class School(Scene):
         app.start_babble()
         self.settle()
         self.new_period()
-        empty = "" if self.current() else "You've got nothing to hit. Your TVI's office is open before school. "
+        empty = "" if self.current() or not story.ring_yet(self.life) else "You don't have any vapes. Your TVI's office is open before school. "
         app.say(f"{self.first}You're at school, by the front doors. {empty}{self.day.status()} F1 for the keys.")
+        story.begin_day(self)
 
     def resume(self, app):
         self.held.clear()
@@ -342,6 +350,7 @@ class School(Scene):
             if not self.fighting:
                 getattr(self, "in_" + self.room)(dt)
             self.flutes.update(dt)
+            story.update(self, dt)
         if self.day.why_over:
             self.end()
         elif not self.lesson:
@@ -356,6 +365,7 @@ class School(Scene):
         self.friend = self.bully = None
         self.crowd.scatter()
         self.stalls.fill()
+        story.bell(self)
         self.alena = None
         self.heard_shoes = self.saw_paige = False
         if day.period.room == "office" or day.period.lunch:
@@ -477,12 +487,14 @@ class School(Scene):
 
         if mate is paige.PAIGE:
             self.app.push(Chat(self, m[2], m[3], lambda: paige.talked(self.life), paige.talking(self)), sound=False)
+            story.event(self, "talk", who="paige")
             return
+        story.event(self, "talk", who=mate.cid)
 
         def met():
             friends.talked(self.life, mate.cid)
 
-        self.app.push(Chat(self, m[2], m[3], met, friends.talking(self, mate)), sound=False)
+        self.app.push(Chat(self, m[2], m[3], met, friends.talking(self, mate), lambda: friends.talking(self, mate)), sound=False)
 
     def shoes_coming(self):
         """Jayden hears the principal close, once a period."""
@@ -543,6 +555,7 @@ class School(Scene):
         self.elsewhere = 60.0
         self.quip("fire_alarm", 0.8, later=2.2)
         self.app.say("The fire alarm. It's the drill. Everybody's filing out the front doors, and the principal is out there counting heads for a minute.", interrupt=False)
+        story.event(self, "fire_alarm")
 
     def reviews(self):
         """Everybody has heard it."""
@@ -569,6 +582,7 @@ class School(Scene):
         self.let_go_of_keys()
         day = self.day
         text = f"{day.why_over} You made it to day {self.life.day}, with {self.life.points} points at home. {day.summary()} None of it counts now."
+        story.event(self, "expelled")
         self.life.expelled()
         self.app.push(
             Menu(
@@ -597,20 +611,31 @@ class School(Scene):
             super().key(app, key)
 
     def start_something(self):
-        """X: fight club, in the gym's locker room. Anywhere else it doesn't start one (the user,
-        2026-12-28); the bully still fights you if you walk up to him."""
+        """X: fight club in the gym's locker room (the user, 2026-12-28), and anywhere else whoever has
+        it coming: a kid helping you, the bully, the fiend (the user, 2026-12-29: X stopped fighting)."""
+        c = self.crowd
         if self.flutes.girlfriend():
             return
-        if self.room == "locker":
+        if self.climbing or self.flight:
+            self.app.say("Not up here.")
+        elif self.room == "locker":
             fightclub.start(self)
+        elif c.helper:
+            who, c.helper = c.helper[0], None
+            self.fight(Bully(self, who, talk.HELPER_FIGHT, talk.HELPER_LOST))
+        elif self.person() == "bully":
+            self.fight()
+        elif self.person() == "fiend":
+            self.fiend = None
+            self.fight(Bully(self, talk.FIEND, talk.FIEND_FIGHT, talk.FIEND_LOST))
         else:
-            self.app.say("Not here. Fight club's in the gym locker room.")
+            self.app.say("Nobody here to fight. Fight club's in the gym locker room.")
 
     # ----------------------------------------------------------------- your friend
 
     def friend_at(self):
         """Where his ping comes from and how loud, or None if you can't hear him."""
-        if not self.friend or self.asked or self.fighting:
+        if not self.friend or self.asked or self.fighting or not self.friend_needed():
             return None
         room, x, height = self.friend
         if room == self.room:
@@ -620,7 +645,15 @@ class School(Scene):
             return door.x, door.height, 0.18
         return None
 
+    def friend_needed(self):
+        """Devin pings so you can find out what your Geek Bar's on. In the story you start with nothing,
+        and don't know him: he's only about once you have one (the user, 2026-12-29)."""
+        return not story.on(self.life) or self.day.owns("geekbar")
+
     def ping(self):
+        """Devin doesn't ping any more (the user, 2026-12-29): J tracks him, W says where he is."""
+        self.stop_ping()
+        return
         where = self.friend_at()
         if not where or not self.app.ping:
             self.stop_ping()
@@ -651,9 +684,13 @@ class School(Scene):
         self.asked = True
         self.stop_ping()
         _, x, height = self.friend
-        n = round(self.day.left["geekbar"])
+        hello = ""
+        if not friends.knows_devin(self.life):  # in the story you meet him here
+            friends.meet_devin(self)
+            hello = "Yo. You're the new kid with the cane, right? I'm Devin. I'll be your eyes on that thing. "
+        n = round(self.day.left.get("geekbar", 0))
         if "geekbar" in self.day.gone:
-            text = "Bro, what Geek Bar? They took it. Go see your TVI."
+            text = "Bro, what Geek Bar? They took it." + (" Go see your TVI." if story.ring_yet(self.life) else "")
         elif n <= 0:
             text = "Bro, it's at zero. It's dead. Go see your TVI."
         elif n <= 12:
@@ -662,7 +699,9 @@ class School(Scene):
             text = f"Hold it up. {n} percent. Go easy, bro."
         else:
             text = f"Let me see it. {n} percent. You're good, bro."
-        self.talk(FRIEND, text, x, height, name="Your friend")
+        if not self.day.owns("geekbar") and "geekbar" not in self.day.gone:
+            text = "Bro, you don't even have a Geek Bar."
+        self.talk(FRIEND, hello + text, x, height, name="Devin" if hello else "Your friend")
 
     # ----------------------------------------------------------------- Tyler
 
@@ -695,6 +734,7 @@ class School(Scene):
             x = start + 1.4 * k * way
             scene.soon(0.8 + 0.24 * k, lambda x=x: self.engine.step("tile", "dress", 1.0, **scene.heard(x, scene.height if scene is self else 0.0, loud)))
         scene.soon(0.8, lambda: self.app.say(where, interrupt=False))
+        story.event(self, "goose")
         return [going]
 
     def come_back(self):
@@ -727,6 +767,7 @@ class School(Scene):
         return self.coughing > 0 and not self.held_in and self.iep != "cough"
 
     def threw_up(self):
+        story.event(self, "threw_up")
         p = self.principal
         self.puked = self.puked or bool(p and p.room == self.room and p.near(self.x, self.height, 3.0))
         if p and p.room == self.room and p.near(self.x, self.height, 3.0):
@@ -763,7 +804,7 @@ class School(Scene):
                 self.ham(x)
             else:
                 self.busted(x)
-        elif self.day.should_be_in_class() and not self.crowd.helper:  # nobody stops a good deed
+        elif self.day.should_be_in_class() and not self.crowd.helper and not story.talking(self):  # nobody stops a good deed, or a conversation
             self.escort()
 
     def ham(self, x):
@@ -822,6 +863,7 @@ class School(Scene):
             self.come_running()
         if n:
             self.crowd.until_chat = max(self.crowd.until_chat, 3.0)
+            story.event(self, "seen", n=n, room=self.room)
         self.seen_by += n
         return n
 
@@ -895,6 +937,7 @@ class School(Scene):
             self.app.tell("He looks the other way. That's your rep.")
             return
         self.day.caught(vape)
+        story.event(self, "busted")
         if kid:  # it was theirs, so you've still got yours
             self.stalls.gone(kid)
             if not already:
@@ -945,8 +988,10 @@ class School(Scene):
         """Say what you've just come to, once."""
         who = self.person()
         at = who or self.level.place_at(self.x, self.height)
-        if at and at != self.near:
-            name = {"bully": "somebody who wants to fight", "fiend": "a fiend", "alena": "Alena", "classmate": self.mate_name()}.get(who) or f"your {who}" if who else self.stalls.describe(at) if at.to == "stall" else at.name
+        if at and at != self.near and isinstance(who, dict):
+            self.app.say(f"{who['name']}.")
+        elif at and at != self.near:
+            name = {"bully": "somebody who wants to fight", "fiend": "a fiend", "alena": "Alena", "classmate": self.mate_name(), "friend": "Devin" if friends.knows_devin(self.life) else "a kid"}.get(who) or f"your {who}" if who else self.stalls.describe(at) if at.to == "stall" else at.name
             self.app.say(f"{name[0].upper()}{name[1:]}.")
         self.near = at
 
@@ -954,7 +999,10 @@ class School(Scene):
         def close(x, height):
             return height == self.height and abs(x - self.x) <= REACH
 
-        if self.friend and not self.asked and self.friend[0] == self.room and close(*self.friend[1:]):
+        someone = story.person_at(self, self.x, self.height, REACH)
+        if someone:
+            return someone
+        if self.friend and not self.asked and self.friend_needed() and self.friend[0] == self.room and close(*self.friend[1:]):
             return "friend"
         if self.day.package and self.customer and self.room == "school" and close(*self.customer):
             return "customer"
@@ -977,7 +1025,10 @@ class School(Scene):
         who = self.person()
         thing = self.level.thing_at(self.x, self.height)
         place = self.level.place_at(self.x, self.height)
-        if who == "friend":
+        if isinstance(who, dict):
+            self.busy_hands()
+            story.meet(self, who["id"])
+        elif who == "friend":
             self.ask()
         elif who == "bully":
             self.fight()
@@ -987,8 +1038,9 @@ class School(Scene):
             self.talk_to(self.mate_near())
         elif who == "alena":
             self.busy_hands()
-            her = Contact(ALENA.cid, ALENA.name, ALENA.voice, ALENA.hello, ALENA.first, [*ALENA.topics, ("Give her the vape in your hand", lambda scene: rep.give(scene, "alena"))])
+            her = Contact(ALENA.cid, ALENA.name, ALENA.voice, ALENA.hello, ALENA.first, [*ALENA.topics, ("Give her the vape in your hand", lambda scene: rep.give(scene, "alena")), *story.topics(self, "alena")])
             self.app.push(FaceToFace(self, self.alena[1], lambda: None, her), sound=False)
+            story.event(self, "talk", who="alena")
         elif who:
             self.deliver()
         elif thing and thing.kind == "exit":
@@ -1030,6 +1082,13 @@ class School(Scene):
 
     def go_through(self, room):
         """Into another room, by the door that leads back here. Returns any news."""
+        news = self.through(room)
+        if room == "bathroom" and story.current(self.life) is story.FIRST_HIT:
+            self.fiend = None  # he's only there to piss
+        story.event(self, "room", room=room)
+        return news
+
+    def through(self, room):
         if "bleachers" in (room, self.room):
             self.engine.fx("plank", **self.heard(self.x, self.height, 0.8))
         else:
@@ -1038,6 +1097,8 @@ class School(Scene):
         self.hush()
         self.let_go()
         self.coming = []
+        self.left_the_room()
+        self.crowd.cut_off()
         old, self.room = self.room, room
         if old == pa.OFFICE:
             self.pa.walked_off()
@@ -1070,7 +1131,7 @@ class School(Scene):
             self.paper = self.reader.slow(self.app.embosser, PAPER, self.rng.randrange(1 << 32))
         if self.day.period.room == "office" and not self.day.here:
             return self.sign_in()
-        self.talk(TVI, pick(self.rng, ["Hey honorable shut the door.", "There you are. Did anybody follow you?"]), 5.4, 0.0)
+        self.talk(TVI, pick(self.rng, ["Hey honorable shut the door.", "There you go. Anybody follow you?"]), 5.4, 0.0)
         return ""
 
     def stand_at(self, to):
@@ -1085,7 +1146,7 @@ class School(Scene):
         late = self.day.arrive()
         self.day.hall_pass = True
         rep.gain(self, rep.SIGN_IN)
-        self.talk(TVI, "Your I E P says braille instruction. So this is braille instruction.", 5.4, 0.0)
+        self.talk(TVI, "Your I E P say braille instruction. So this braille instruction.", 5.4, 0.0)
         return ("You're late. " if late else "") + "She marks you present and writes you a hall pass."
 
     def class_door(self, room):
@@ -1108,6 +1169,8 @@ class School(Scene):
         self.let_go_of_keys()
         self.flutes.over()
         self.flight = self.climbing = None
+        self.left_the_room()
+        self.crowd.cut_off()
         room = self.day.period.room
         if self.room != "school":
             self.go_through("school")
@@ -1116,6 +1179,7 @@ class School(Scene):
             news = self.go_through(room)
             self.app.say(f"{first}{self.level.name}. {news}")
             return
+        story.say_waiting(self)  # before its soon goes with the rest
         self.coming = []
         self.settle()
         self.engine.door(**self.at(self.x, self.height))
@@ -1126,6 +1190,7 @@ class School(Scene):
         self.lesson = LESSONS[room](self.app.preach, self.app.classmate, self.rng, self.make_reader, self.day, first, late)
         self.lesson.life = self.life
         self.app.push(self.lesson, sound=False)
+        story.event(self, "class", room=room)
 
     # ----------------------------------------------------------------- the bathroom
 
@@ -1262,6 +1327,7 @@ class School(Scene):
         self.life.news = events.deeds(self, self.gone_before)
         self.close_menus()
         self.let_go_of_keys()
+        story.event(self, "bus_home")
         first = self.life.bring_home(day)
         home = House(self.life, day, f"{day.why_over} {first}".strip(), self.rng, self.make_reader)
         home.early = True
@@ -1287,9 +1353,24 @@ class School(Scene):
         self.pa.update(dt)
 
     def use_vending(self):
+        step = story.step_of(self.life)
+        if step and step.event == "vending":
+            def fill():
+                vape = self.current()
+                if not vape:
+                    return "You need a vape on you to put in it."
+                self.engine.fx("vending", **self.heard(self.x, 0.0, 0.7))
+                self.day.left[vape] = max(0.0, self.day.left.get(vape, 0.0) - 30.0)
+                self.soon(1.0, lambda: story.event(self, "vending"))
+                return "You open the back with his own key off the hook, and swap row B for vapes. B1 is a Geek Bar now."
+
+            self.choose("His vending machine", ("Fill it with vapes", fill), ("Roll it", lambda: self.pa.roll() or ""), ("Leave it", lambda: "You leave it."))
+            return
         self.pa.roll()
 
     def use_pa(self):
+        if story.use_pa(self, self.pa):
+            return
         self.pa.microphone()
 
     # ----------------------------------------------------------------- braille club
@@ -1328,7 +1409,7 @@ class School(Scene):
             self.stalls.give_back(self.pulled)
         if hit and self.room == "club":
             self.club.hit(self.pulled >= self.engine.blinker_seconds())
-        if hit and self.room == "office":  # your TVI sees everything she can't see
+        if hit and self.room == "office" and story.ring_yet(self.life):  # your TVI sees everything she can't see
             self.talk(TVI, rep.tvi_saw(self, self.vape, self.pulled >= self.engine.blinker_seconds()), 5.4, 0.0)
 
     # ----------------------------------------------------------------- lunch
@@ -1365,6 +1446,7 @@ class School(Scene):
                     self.tray, self.eating, self.strides, self.served = food, EATING, 0, True
                     self.news = "You have a tray. Find a table, and don't run."
                     app.pop()
+                    story.event(self, "tray")
 
                 return fn
 
@@ -1381,7 +1463,17 @@ class School(Scene):
             )
 
     def use_table(self):
+        step = story.step_of(self.life)
+        if self.tray and step and step.event == "throw":
+            self.tray, self.sitting = None, False
+            self.engine.crash(**self.at(self.x + 3.0, self.height))
+            self.chorus("Ohhh!")
+            self.app.say("You throw your tray. It lands on somebody. Everybody throws theirs.")
+            story.event(self, "throw")
+            return
         self.sitting = not self.sitting
+        if self.sitting:
+            story.event(self, "sit")
         if not self.sitting:
             self.app.say("You get up.")
         else:
@@ -1448,14 +1540,27 @@ class School(Scene):
             self.app.say("It's warming up. Try again.")
         else:
             self.embossing = PAPER
+            story.event(self, "embosser")
             if self.paper:
                 sound = self.paper.result()
                 self.embossing = sound.seconds
                 self.emboss_id = self.engine.play_made(sound, 0.5 * play.LEVEL, self.at(3.2, 0.0)["pos"])
 
     def use_desk(self):
+        if not story.ring_yet(self.life):
+            self.held.clear()
+            self.engine.vape_release()
+            step = story.step_of(self.life)
+            asking = step and step.event == ("asked",)
+            self.choose(
+                "Mama Johnson's desk",
+                *([("Can I vape in here?", lambda: story.event(self, "asked") or "")] if asking else []),
+                ("How am I doing?", lambda: f"She says you're a natural. At what, she doesn't say. {rep.standing(self.life, self.day)}"),
+                ("Never mind", lambda: "She goes back to her I E P paperwork."),
+            )
+            return
         if self.embossing <= 0:
-            self.talk(TVI, "Not so loud. Start the embosser first, honorable", 5.4, 0.0)
+            self.talk(TVI, "Not so damn loud. Start the embosser first honorable.", 5.4, 0.0)
             return
         self.held.clear()
         self.engine.vape_release()
@@ -1478,6 +1583,7 @@ class School(Scene):
                     day.cash -= price[vape]
                     day.volume_23.append(vape)
                     app.say(f"It's in volume 23. {day.cash} points left.")
+                    story.event(self, "bought")
 
             return fn
 
@@ -1490,6 +1596,7 @@ class School(Scene):
                 day.cash -= PAPRIKA
                 day.volume_23.append("paprika")
                 app.say(f"One jar of paprika, in volume 23. {day.cash} points left.")
+                story.event(self, "bought")
 
         more = [Action(f"Another jar of paprika, {PAPRIKA} points", paprika, sound=None)] if self.life.met_jar else []
 
@@ -1499,6 +1606,7 @@ class School(Scene):
             else:
                 day.volume_23.append("package")
                 app.say("Tactile learning materials. It's in volume 23. Somebody in the hallway is knocking on a locker for it.")
+                story.event(self, "package")
 
         return Live(
             self,
@@ -1508,6 +1616,8 @@ class School(Scene):
                 Action(f"A full {names['geekbar']}, {price['geekbar']} points", buy("geekbar"), sound=None),
                 Action(f"A full {names['yart']}, {price['yart']} points", buy("yart"), sound=None),
                 *more,
+                *([Action("What's braille club?", lambda app: (app.pop(), story.event(self, "asked_club")), sound=None)]
+                  if story.step_of(self.life) and story.step_of(self.life).event == "asked_club" else []),
                 Action("How am I doing?", lambda app: app.say(f"For your IEP: {day.summary()} {self.life.standing()} {rep.standing(self.life, day)}"), sound=None),
                 Action("That's all", lambda app: app.pop(), sound=None),
             ],
@@ -1517,14 +1627,16 @@ class School(Scene):
         if self.tickets is None:
             self.tickets = self.rng.sample(closet.TICKETS, 3)
         if not self.tickets:
-            self.talk(TVI, "It's working. Don't breathe on it.", 5.4, 0.0)
+            self.talk(TVI, "It's working. Don't breathe on it baby.", 5.4, 0.0)
             return
         self.busy_hands()
+        story.event(self, "computer")
         self.app.push(closet.ticket(self))
 
     def use_closet(self):
         self.busy_hands()
         self.engine.door(**self.heard(self.x, 0.0, 0.5))
+        story.event(self, "closet")
         self.app.push(closet.closet(self))
 
     def use_phone(self):
@@ -1534,12 +1646,14 @@ class School(Scene):
             return
         self.called = True
         closet.answer(self)
+        story.event(self, "office_phone")
 
     def use_iep(self):
         self.busy_hands()
         if self.iep:
             self.app.say(f"Your IEP, 61 pages. Today's addition: {closet.IEP[self.iep][0]}")
             return
+        story.event(self, "iep")
         self.app.push(closet.iep(self))
 
     def use_typewriter(self):
@@ -1599,6 +1713,7 @@ class School(Scene):
                 self.day.score += 50
                 self.talk("coach", self.fresh(talk.INHALER), gym.COACH, 0.0, 0.9)
                 self.app.say("Coach thinks it's an inhaler. 50 points. That works once.", interrupt=False)
+                story.event(self, "inhaler")
         walking = self.effort() > 0.15 and bool(self.held & {"left", "right"}) and self.app.stack[-1] is self
         if walking and near < gym.HEARS and self.day.should_be_in_class() and not self.app.ghost and not self.flutes.after_you:
             self.engine.fx("whistle", **self.heard(gym.COACH, 0.0, 0.7))
@@ -1672,6 +1787,7 @@ class School(Scene):
 
     def use_piano(self):
         self.busy_hands()
+        story.event(self, "piano")
         self.app.push(music_room.piano_menu(self))
 
     def use_teacher(self):
@@ -1689,6 +1805,11 @@ class School(Scene):
     def use_shelf(self):
         day = self.day
         self.engine.page(**self.at(7.8, 0.0))
+        step = story.step_of(self.life)
+        if step and step.event == "swap":
+            self.app.say("You slide volume 23 behind the radiator and put the real one on the shelf. The real one is fractions.")
+            story.event(self, "swap")
+            return
         if not day.volume_23:
             self.app.say("Volume 23 of 40. Nothing in it but fractions.")
             return
@@ -1707,6 +1828,9 @@ class School(Scene):
                 got.append(f"a full {names[thing]}")
         day.volume_23 = []
         self.app.say(f"Volume 23. You take {' and '.join(got)}.")
+        if day.package:
+            story.event(self, "got_package")
+        story.event(self, "volume_23")
 
     def deliver(self):
         day = self.day
@@ -1721,6 +1845,44 @@ class School(Scene):
         words = ["Good looking out, bro.", "Tactile learning materials. Nice.", "Bro, you're a legend."]
         self.talk(CUSTOMER, pick(self.rng, words), x, height, name="The customer")
         self.app.say(f"100 points, and {pay} for the trip.")
+        story.event(self, "delivered")
+
+    def everybody(self):
+        """{key: (name, room, x, height)}: who's about, anywhere in the building, to track."""
+        out = {}
+        if self.friend and self.friend_needed() and friends.knows_devin(self.life):
+            out["devin"] = ("Devin", *self.friend)
+        for mate, room, x, height, *_ in self.mates:
+            if friends.known(self.life, mate.cid):
+                out[mate.cid] = (mate.name, room, x, height)
+            elif mate is paige.PAIGE:
+                out[mate.cid] = ("A girl with a flute", room, x, height)
+        if self.alena:
+            out["alena"] = ("Alena", *self.alena)
+        p = self.principal
+        if p and p.room in self.levels:
+            out["principal"] = ("The principal", p.room, p.x, p.height)
+        return out
+
+    def cq_where(self):
+        day = self.day
+        if day.should_be_in_class() and self.room != day.period.room:
+            return "skipping"
+        return "lunch" if day.period.lunch else "school"
+
+    def place_name(self, p):
+        return self.stalls.describe(p) if p.to == "stall" else p.name
+
+    def track_people(self):
+        people = [(k, v[0]) for k, v in self.everybody().items()]
+        names = {n.lower() for _, n in people}
+        return people + [(k, n) for k, n in super().track_people() if n.lower() not in names and k.lower() not in names]
+
+    def track_where(self, kind, key):
+        if kind == "person" and key in ("devin", "alena", "principal", *[m[0].cid for m in self.mates]):
+            got = self.everybody().get(key)
+            return got[1:] if got else None
+        return super().track_where(kind, key)
 
     def others(self):
         found = [("Alena", self.alena[1])] if self.alena and self.alena[0] == self.room else []
@@ -1733,7 +1895,7 @@ class School(Scene):
             return found
         _, x, height = self.friend
         floors = ", upstairs" if height > self.height else ", downstairs" if height < self.height else ""
-        return [*found, (f"your friend{floors}", x)]
+        return [*found, (f"{'Devin' if friends.knows_devin(self.life) else 'a kid'}{floors}", x)]
 
 
 def start(app):

@@ -72,13 +72,13 @@ def steaks(house):
     late = day.out >= TOO_LATE
     if late:
         steps = [
-            say(2.5, "mom", "You were late, so I started it. I'm boiling it.", TABLE, 0.8), fx(5.0, "boil"),
-            say(8.0, SISTER.voice, "She's boiling it. I told you. I texted you.", 8.5), fx(11.0, "lid"), fx(13.0, "cutlery", 0.6, TABLE),
+            say(2.5, "mom", "You was late so I started it. I'm boiling it.", TABLE, 0.8), fx(5.0, "boil"),
+            say(8.0, SISTER.voice, "She boiling it. I told you. I texted you.", 8.5), fx(11.0, "lid"), fx(13.0, "cutlery", 0.6, TABLE),
             say(15.5, her, "It's... warm.", TABLE + 1), (18.0, lambda: None),
         ]
     else:
         steps = [
-            fx(3.0, "butter"), fx(6.5, "sear", 1.0), say(10.0, SISTER.voice, "Oh my god, that sound.", 9.0), fx(11.0, "sear", 0.9),
+            fx(3.0, "butter"), fx(6.5, "sear", 1.0), say(10.0, SISTER.voice, "Oh my god that sound.", 9.0), fx(11.0, "sear", 0.9),
             fx(13.5, "detector", 0.5, 9.0), say(16.2, "mom", "It's ready.", TABLE),
             say(18.0, "mom", "The good one is for her.", TABLE), say(20.0, her, "It's always for me.", TABLE + 1),
             fx(21.5, "cutlery", 0.6, TABLE),
@@ -213,9 +213,12 @@ class BongPass(Gadget):
     def finish(self, first):
         s, life = self.scene, self.scene.life
         life.passed = life.day
+        from . import story
+
+        story.event(s, "steaks" if self.sunday else "bong")
         if self.sunday:
             s.news = f"{first} {awards(life)}"
-            s.soon(0.5, lambda: s.talk("mom", "And now, the weekly awards.", s.x - 3.0, s.height, 0.7))
+            s.soon(0.5, lambda: s.talk("mom", "And now the weekly awards baby.", s.x - 3.0, s.height, 0.7))
             life.week_longest = 0.0
         else:
             s.news = first

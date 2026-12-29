@@ -5,7 +5,7 @@ ringing without you, and Devin texts you what you're missing. The police notice 
 in class. They won't follow you into Chick-fil-A if you've got enough of a lead.
 """
 
-from . import bench, talk, world
+from . import bench, buffers, story, talk, tracking, world
 from .day import clock
 from .outside import GIVE_UP, Chased
 from .phone import CONTACTS
@@ -38,6 +38,8 @@ KEYS = [
     "P is your phone",
     "L says what's around you. O says how you're doing. R repeats what was last said to you",
     "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    buffers.HELP,
+    tracking.HELP,
     "Escape pauses",
 ]
 
@@ -81,6 +83,8 @@ class Strip(Chased, Street, Places, DeFacto):
         self.settle()
         how = "You're out. Nobody saw." if self.school else "The bus lets you off."
         app.say(f"{how} The strip. {self.level.goal} F1 for the keys.")
+        story.event(self, "strip", bus=not self.school)
+        story.begin_day(self)
 
     @property
     def risk_here(self):
@@ -119,6 +123,7 @@ class Strip(Chased, Street, Places, DeFacto):
                 self.crime(1, 3.0)
         if not self.fighting and not self.done:
             self.police(dt)
+            story.update(self, dt)
 
     def rang(self, event):
         day = self.day
@@ -165,6 +170,7 @@ class Strip(Chased, Street, Places, DeFacto):
         self.parent.news = news or ("" if self.school else "The bus lets you off.")
         self.app.pop(sound=False)
         if self.school:
+            story.event(self.school, "back")
             self.school.climb_in(news, walked)
 
     def arrested(self):
@@ -219,6 +225,10 @@ class Strip(Chased, Street, Places, DeFacto):
             self.until_chat = sound.seconds + (0.15 if self.chat else self.rng.uniform(4.0, 8.0))
 
     def use_bench(self):
+        story.event(self, "bench")
+        self.sit_on_bench()
+
+    def sit_on_bench(self):
         self.held.clear()
         self.engine.vape_release()
         day = self.day
@@ -303,6 +313,10 @@ class Strip(Chased, Street, Places, DeFacto):
         return crowd.near(self.x) if crowd else None
 
     def use(self):
+        who = story.person_at(self, self.x, self.height, 1.3)
+        if who:
+            story.meet(self, who["id"])
+            return
         m = self.mate_here()
         if m:
             self.crowd_here().talk_to(m)
@@ -321,6 +335,14 @@ class Strip(Chased, Street, Places, DeFacto):
             self.club_hit(blinker)
 
     def notice(self):
+        who = story.person_at(self, self.x, self.height, 1.3)
+        if who:
+            if who != self.near:
+                self.app.say(f"{who['name']}.")
+            self.near = who
+            return
+        if isinstance(self.near, dict):
+            self.near = None
         m = self.mate_here()
         if m:
             if m is not self.near:
@@ -350,6 +372,7 @@ class Strip(Chased, Street, Places, DeFacto):
         self.engine.door(**self.at(self.x, self.height))
         self.let_go()
         self.coming, self.chat = [], []
+        self.left_the_room()
         self.sitting = False
         if room != "street":
             if self.room == "street":
@@ -364,6 +387,7 @@ class Strip(Chased, Street, Places, DeFacto):
         self.near = self.level.place_at(x, 0.0)
         self.warned = self.stopped_by = None
         self.settle()
+        story.event(self, "room", room=room)
 
     def vaping_inside(self):
         """They're very nice about it."""
@@ -393,12 +417,14 @@ class Strip(Chased, Street, Places, DeFacto):
                     day.cash -= price
                     self.bag.append(food)
                     self.app.say(f"{food}. {day.cash} points left.")
+                    story.event(self, "food")
 
             return fn
 
         def thank():
             """How long can they keep it up?"""
             k, self.thanks = self.thanks, self.thanks + 1
+            story.event(self, "thanks")
             kid(talk.PLEASURE[min(k, len(talk.PLEASURE) - 1)], excited=int(k == len(talk.PLEASURE) - 2))
             if k < len(talk.PLEASURE) - 2:
                 day.score += THANKED

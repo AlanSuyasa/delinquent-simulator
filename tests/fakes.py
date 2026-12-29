@@ -179,6 +179,10 @@ def release(app, name):
 from delinquent_game import app as _game  # noqa: E402
 
 _game.DEFAULT_SETTINGS["jayden"] = 0
+_game.DEFAULT_SETTINGS["story_done"] = 1  # the debug menu is open, as if you'd finished the story; a test of the lock asks
+_game.DEFAULT_SETTINGS["asked_story"] = 1
+_game.DEFAULT_SETTINGS["crawls"] = 0  # a test of them turns them on
+_game.DEFAULT_SETTINGS["achievements_on"] = 0  # their points would throw off every score; a test of them turns them on
 
 
 def brawl(test, f, good=True, seconds=150):

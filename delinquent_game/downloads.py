@@ -27,7 +27,7 @@ HOST = "https://files.accessmind.io/"  # nothing is downloaded from anywhere els
 AGENT = "Delinquent-Simulator-voices"
 KINDS = {"embedded-compact": "compact", "embedded-pro": "pro"}  # never embedded-high
 # What the game casts (cerence.CAST) beyond the compact voices, which all play strangers.
-CAST = {("Samantha", "embedded-pro"), ("Tom", "embedded-pro")}
+CAST = {("Samantha", "embedded-pro"), ("Tom", "embedded-pro"), ("Daniel", "embedded-pro")}
 TIMEOUT = 30
 
 

@@ -247,7 +247,7 @@ class Calculator(Gadget):
             elif new == 0:
                 self.total, self.sign, self.typed = None, None, ""
                 self.voice.say("Error. Error. Error. Error.")
-                self.scene.talk("tvi", "What did you ask it? That's from 1975. It can't do that.", HER, 0.0)
+                self.scene.talk("tvi", "What the hell you ask it? That's from nineteen seventy five baby. It can't do all that.", HER, 0.0)
                 return False
             else:
                 self.total /= new
@@ -333,7 +333,12 @@ def reading_machine(school):
 
         return fn
 
-    return Live(school, "The reading machine. It's the size of a washing machine, and it cost as much as a house. Put something on the glass.", [Action(label, feed(text), sound=None) for label, text in PAGES])
+    from . import story
+
+    day = getattr(school, "day", None)
+    box = story.flag(school.life, "vapes") or bool(day and day.owns("geekbar"))  # you've had one, so you've got its box
+    pages = [(label, text) for label, text in PAGES if box or "Geek Bar" not in label]
+    return Live(school, "The reading machine. It's the size of a washing machine, and it cost as much as a house. Put something on the glass.", [Action(label, feed(text), sound=None) for label, text in pages])
 
 
 def talking_box(school):

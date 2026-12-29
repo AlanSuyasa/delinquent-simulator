@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from medbox_engine.menu import Action, Info, Menu, Submenu
 
-from . import bench, bible, vapes
+from . import bench, bible, buffers, vapes
 from . import classmates
 from .classmates import SEATS, Classmates
 from .day import STRIKES, WORTH
@@ -53,6 +53,7 @@ KEYS = [
     "S says your score, the time left and how suspicious he is",
     "R says what he last said. W says what was last whispered to you",
     "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    buffers.HELP,
     "Escape pauses",
 ]
 
@@ -123,7 +124,7 @@ def looking(lesson):
 
 
 def percent(lesson):
-    if "geekbar" in lesson.gone or not lesson.day:
+    if "geekbar" in lesson.gone or not lesson.day or "geekbar" not in lesson.day.left:
         return ["Percent of what? You don't have shit, bro."]
     return [f"Let me see. {round(lesson.day.left['geekbar'])} percent."]
 
@@ -153,6 +154,7 @@ class ClassMenu(Menu):
 
 class Science:
     tone = "classroom"
+    in_class = True  # what kids you don't know can be asked (whispers.py)
     height = 0.0
     TOLD_OFF = ["The book of Proverbs has a word for you, and the word is sluggard.", "Eyes up here. The Lord isn't in your lap.", "Would you like to share that with the congregation?"]
     TITLE = "Science class"
@@ -239,8 +241,13 @@ class Science:
         self.kids.enter(app, self.soon)
         if self.day:
             self.left = self.day.remaining
-        empty = "" if self.had else " You've got nothing on you today, so just sit there. Your TVI has more."
+        empty = "" if self.had else f" {self.nothing_on_you()}"
         app.say(f"{self.first}{self.TITLE}. You're in the back row.{empty} F1 for the keys.")
+
+    def nothing_on_you(self):
+        from . import story_lines
+
+        return story_lines.NO_VAPES
 
     def prepare(self):
         """Whatever the first lesson needs, made ahead."""
@@ -317,7 +324,9 @@ class Science:
         """What to call whoever sits there: by name, if you know them."""
         voice = self.kids.voices[seat]
         if voice == classmates.DEVIN:
-            return "Devin"
+            from . import friends
+
+            return "Devin" if friends.knows_devin(self.life) else "A kid"
         cid = CIDS.get(voice)
         if cid and self.life:
             from . import friends
@@ -436,10 +445,17 @@ class Science:
 
     def desk_topics(self, seat):
         """What you can whisper to them: a classmate you can get to know has their own things."""
-        cid = CIDS.get(self.kids.voices[seat])
-        if not cid or not self.life:
-            return IN_CLASS
-        from . import friends, paige
+        from . import friends, paige, whispers
+
+        voice = self.kids.voices[seat]
+        cid = CIDS.get(voice)
+        day = self.life.day if self.life else 0
+        if voice == classmates.DEVIN:
+            if friends.knows_devin(self.life):
+                return IN_CLASS
+            return IN_CLASS[:2] + whispers.topics(whispers.kind_of("devin", day), friends.meet_devin)
+        if not cid or not self.life:  # somebody you don't know, their own way today
+            return IN_CLASS[:2] + whispers.topics(whispers.kind_of(f"{voice}:{seat}", day))
         from .phone import prune
 
         contact = paige.talking(self) if cid == "paige" else friends.talking(self, friends.BY_ID[cid])
@@ -645,13 +661,18 @@ class Science:
             self.engine.tap("wood", 1.0, **self.from_him(1.0))
             self.go("staring", self.rng.uniform(2.5, 5.0))
 
+    def up_to_something(self):
+        """Whether there's anything to put away (the user, 2026-12-29: they said put it away when you
+        weren't even hitting it): a vape at your mouth, smoke coming out, a cough, the phone out."""
+        return self.phase in ("pulling", "exhaling") or self.coughing > 0 or self.desk == "phone"
+
     def watch_out(self):
         """He is on his last line. The kid beside you sees it coming, and always says so if
         you're in the middle of a pull."""
         _, _, _, seconds, so_far = self.speaking
         if self.lines or not 1.0 < seconds - so_far < 2.8 or self.lookout is None:
             return
-        if (self.lookout or self.phase == "pulling") and self.kids.whisper("lookout", 0.5):
+        if (self.phase == "pulling" or self.lookout and self.up_to_something()) and self.kids.whisper("lookout", 0.5):
             self.lookout = None
 
     def do_staring(self):
@@ -678,7 +699,7 @@ class Science:
         if self.t >= self.shuffle:
             self.shuffle = self.t + self.rng.uniform(1.2, 3.0)
             self.engine.page(**self.from_him(0.8))
-        if self.lookout is not None and self.long - self.t < 1.8 and (self.lookout or self.phase == "pulling" or self.desk == "phone"):
+        if self.lookout is not None and self.long - self.t < 1.8 and (self.phase == "pulling" or self.lookout and self.up_to_something()):
             if self.kids.whisper(self.LOOKING, 0.6):
                 self.lookout = None
         if self.t >= self.long:
@@ -762,8 +783,13 @@ class Science:
 
     def change_vape(self, way=1):
         have = self.vapes()
+        owned = self.day.left if self.day else vapes.START
+        taken = any(i in owned for i in self.gone)  # not if you never had any (the user, 2026-12-29)
         if len(have) < 2:
-            self.app.say(f"You only have the {have[0][1]} left." if have else "He has them all.")
+            if not have:
+                self.app.say("They took them all." if taken else self.nothing_on_you())
+            else:
+                self.app.say(f"You only have the {have[0][1]} left." if taken else f"You only have the {have[0][1]}.")
             return
         mine = [i for i, _ in have]
         now = mine[(mine.index(self.current()) + way) % len(mine)]
@@ -773,7 +799,7 @@ class Science:
     def pull(self):
         vape = self.current()
         if vape is None:
-            self.app.say("You've got nothing on you.")
+            self.app.say(self.nothing_on_you())
             return
         if self.phase or self.state == "caught" or self.coughing > 0:
             return
@@ -905,6 +931,9 @@ class Science:
         self.stop_for_menu()
         self.asides = []
         self.asleep, self.snore, self.noticed = True, 1.0, 1.0
+        from . import story
+
+        story.event(self, "asleep")
         self.app.say("You put your head down. Any key wakes you up.")
 
     def doze(self, dt):

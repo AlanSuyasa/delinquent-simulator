@@ -20,13 +20,17 @@ from ctypes import POINTER, c_byte, c_size_t, c_void_p, cast, sizeof, string_at
 PITCH = 34  # the user's
 RATE = 18  # NVDA percent: Cerence goes 50 to 400, so 18 is about 113, a little quicker than normal
 VARIANTS = ("embedded-compact", "embedded-pro")
-# Kid voices (classmates' KIDS) that speak with Cerence when it's here: (voice, variant).
+# Kid voices (classmates' KIDS) that speak with Cerence when it's here: (voice, variant), or
+# (voice, variant, pitch, rate) for somebody who isn't at the game's own.
 CAST = {
     16: ("Samantha", "embedded-compact"),  # Paige
-    17: ("Samantha", "embedded-pro"),  # Alena, who's older
-    18: ("Tom", "embedded-pro"),  # the tuba in braille club (the user, 2026-12-28: "you can download Tom embedded pro")
+    17: ("Tessa", "embedded-compact"),  # Alena (the user, 2026-12-28: so Kiara can have Samantha pro)
+    19: ("Daniel", "embedded-pro"),  # Henley, the snitch (the user, 2026-12-28: "you can download Daniel Pro")
+    20: ("Samantha", "embedded-pro", 37, 38),  # Kiara, as in the anime
+    30: ("Tom", "embedded-pro"),  # the tuba in braille club (the user, 2026-12-28: "you can download Tom embedded pro")
 }
-TUBA, TUBA_WITHOUT = 18, 2  # his kid number, and the ReLoq C voice he had before, without Cerence
+TUBA, TUBA_WITHOUT = 30, 2  # his kid number, and the ReLoq C voice he had before, without Cerence
+CAST_ONLY = {"Tessa", "Daniel"}  # voices a part has: no stranger sounds like Alena or Henley
 STRANGER = 100  # kid numbers from here on are strangers: kids you don't know, each with an English compact voice
 WHISPER = 60  # a breath this much or more is a whisper: quieter, since Cerence can't whisper
 UNKNOWN = (3, 4, 5, 6, 7)  # classmates.ANYBODY: the ReLoq C kids a stranger turns back into
@@ -168,7 +172,7 @@ MEN = {"Daniel", "Evan", "Lee", "Malcolm", "Nathan", "Oliver", "Rishi", "Tom"}
 def strangers():
     """{kid number: (voice, "embedded-compact")}: every English compact voice here but Samantha
     (she's Paige), each one a kid you don't know (the user, 2026-12-26: "for random characters")."""
-    names = sorted(n for n, variants in ENGINE.voices.items() if "embedded-compact" in variants and n != "Samantha")
+    names = sorted(n for n, variants in ENGINE.voices.items() if "embedded-compact" in variants and n != "Samantha" and n not in CAST_ONLY)
     return {STRANGER + k: (n, "embedded-compact") for k, n in enumerate(names)}
 
 
@@ -180,7 +184,7 @@ def tuba(app):
 
 
 def available():
-    return any(v in ENGINE.voices for v, _ in CAST.values()) and os.path.isdir(DRIVER)
+    return any(v[0] in ENGINE.voices for v in CAST.values()) and os.path.isdir(DRIVER)
 
 
 def classmate(fallback, from_pcm, app):
@@ -190,10 +194,11 @@ def classmate(fallback, from_pcm, app):
 
     def make(text, who, breath, speed, seed, excited=0):
         cast_as = CAST.get(who) or others.get(who)
-        if cast_as and app.setting("cerence"):
-            rate = max(5, min(60, RATE + (speed - TALKING) * 0.15 + 5 * min(1, excited)))
+        if cast_as and app.setting("cerence") and cast_as[0] in ENGINE.voices and cast_as[1] in ENGINE.voices[cast_as[0]]:
+            voice, variant, pitch, normal = (*cast_as, PITCH, RATE)[:4]
+            rate = max(5, min(60, normal + (speed - TALKING) * 0.15 + 5 * min(1, excited)))
             try:
-                pcm = ENGINE.say(text, *cast_as, PITCH, rate)
+                pcm = ENGINE.say(text, voice, variant, pitch, rate)
             except Exception:
                 pcm = None
             if pcm:

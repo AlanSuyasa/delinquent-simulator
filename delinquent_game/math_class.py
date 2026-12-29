@@ -5,6 +5,7 @@ She writes with her back to you, and the chalk covers a quick hit. Then she read
 round, and looks at the one person who can answer.
 """
 
+from . import buffers
 from .science import FREE, FREE_COVER, FRONT, GRACE, Science, pick
 
 LETTERS = dict(zip("abcdefghijklmnopqrstuvwxyz", "ay bee see dee ee eff gee aitch eye jay kay ell em en oh pea cue are ess tee you vee double-you ex why zee".split()))
@@ -43,6 +44,7 @@ KEYS = [
     "S says your score, the time left and how suspicious she is",
     "R repeats what's on the board. W says what was last whispered to you",
     "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    buffers.HELP,
     "Escape pauses",
 ]
 
@@ -171,7 +173,7 @@ class Math(Science):
         if self.t >= self.shuffle:
             self.shuffle = self.t + self.rng.uniform(1.2, 3.0)
             self.engine.page(**self.from_him(0.8))
-        if self.lookout is not None and self.long - self.t < 1.8 and (self.lookout or self.phase == "pulling" or self.desk == "phone"):
+        if self.lookout is not None and self.long - self.t < 1.8 and (self.phase == "pulling" or self.lookout and self.up_to_something()):
             if self.kids.whisper("looking", 0.6):
                 self.lookout = None
         if self.t >= self.long:
@@ -197,7 +199,7 @@ class Math(Science):
             self.kids.whisper("ask", 0.5)
             return
         _, _, _, seconds, so_far = self.speaking
-        if self.lookout is not None and 0.8 < seconds - so_far < 2.2 and (self.lookout or self.phase == "pulling"):
+        if self.lookout is not None and 0.8 < seconds - so_far < 2.2 and (self.phase == "pulling" or self.lookout and self.up_to_something()):
             if self.kids.whisper("turning", 0.5):
                 self.lookout = None
 

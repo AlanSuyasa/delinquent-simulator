@@ -15,7 +15,7 @@ The hits and swings are recordings from sounds.dat: a fist swing is fists.ogg wi
 playerswings (the user liked both). The gun is the engine's made pistol.
 """
 
-from . import rep, talk
+from . import rep, story, talk
 from .play import UNIT
 
 THEIR_HITS = 12  # it takes this much of yours to win (a Foe can be tougher)
@@ -302,6 +302,7 @@ class Fight:
         if self.given >= self.needed:
             self.foe.say(talk.FIGHT_LOST, self.x)
             self.finish(self.foe.won())
+            story.event(self.school, "fight_won", weapon=self.weapon, club=hasattr(self.foe, "rung"))
             self.jayden("fight_won")
             return
         if combo:
@@ -310,6 +311,7 @@ class Fight:
             self.shove(1.5)
             self.state, self.wait = "resting", 1.2
             self.app.say(f"Combo. {COMBO_POINTS} points.", interrupt=False)
+            story.event(self.school, "combo")
         self.foe.say(talk.FIGHT_TALK, self.x)
 
     def shove(self, far):
@@ -431,6 +433,7 @@ class Fight:
         self.foe.struck()
         if self.taken >= YOUR_HITS:
             self.finish(self.foe.lost())
+            story.event(self.school, "fight_lost")
             self.jayden("fight_lost")
             return
         if YOUR_HITS - self.taken <= 2 and not getattr(self, "warned", False):

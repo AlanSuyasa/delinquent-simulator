@@ -63,6 +63,9 @@ class Dream:
     def enter(self, app):
         app.engine.swim = SWIM
         app.say("You fall asleep, and you dream. Right skips ahead. Enter wakes you up.")
+        from . import story
+
+        story.event(type("Dreamer", (), {"app": app, "life": None})(), "dream")
 
     def resume(self, app):
         pass

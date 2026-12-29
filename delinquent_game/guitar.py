@@ -4,7 +4,7 @@ Nine people are playing nine things. Somebody has been playing half of a riff si
 And if you ask for something that doesn't exist, they check in the back.
 """
 
-from . import career, talk
+from . import career, story, talk
 from .music_room import Piano
 from .science import pick
 from .street import Street
@@ -209,6 +209,7 @@ class GuitarCenter(Street):
         def lesson(i):
             self.day.cash -= career.LESSON
             career.play(self, i, "lesson", LESSONS)
+            story.event(self, "lesson")
 
         self.app.push(career.pick_instrument(self, f"A lesson, {career.LESSON} points. On what?", career.INSTRUMENTS, lesson, LESSONS), sound=False)
 

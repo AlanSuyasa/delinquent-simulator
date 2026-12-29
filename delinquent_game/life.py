@@ -8,7 +8,18 @@ from pathlib import Path
 
 from .places import yours
 
-SAVE_FILE = yours() / "save.json"
+SAVE_FILE = yours() / "save.json"  # slot 1: the one save there was before slots
+SLOTS = 5  # lives you can keep (the user, 2026-12-28: a save slot system, for the story)
+slot = [1]  # the one you're playing: the app sets it from settings["slot"]
+
+
+def slot_path(n):
+    """Where slot n is kept. Slot 1 is the old save.json, so nobody's life moves."""
+    return SAVE_FILE if n == 1 else yours() / f"save{n}.json"
+
+
+def current_path():
+    return slot_path(slot[0])
 LUNCH_MONEY = 200  # points your mom gives you for a school day: she's rich
 DOLLAR = 10  # points to a dollar, for saves from before points were the money (2026-12-28)
 JAR = 6  # blunts in a full jar
@@ -73,14 +84,24 @@ class Life:
     home: bool = False  # whether you've got in from school today
     friends: dict = field(default_factory=dict)  # classmate id: {"talks", "last" (day), "number", "favor" (day)}
     news: list = field(default_factory=list)  # what you did at school last time, for the morning news (events.DEEDS)
+    story: dict = field(default_factory=dict)  # the story (story.py): {} is a sandbox life, from before there was one
+    met: dict = field(default_factory=dict)  # the story's people you know: Dre, Lil Mike, Quan, Kiara (story.FRIENDS): the day you met
     path: Path = None  # where it's kept, or None not to
 
     @classmethod
-    def load(cls, path=SAVE_FILE):
+    def load(cls, path=None):
+        """The life in that file (the slot you're playing, by default). A slot nobody has lived in
+        yet is a new life with the story in it."""
+        path = path or current_path()
         known = {f.name for f in fields(cls)} - {"path"}
         life = cls(path=path, began=MONDAY)
         try:
-            saved = json.loads(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            life.story = new_story()
+            return life
+        try:
+            saved = json.loads(text)
             life.began = 0  # unless it says
             for k, v in saved.items():
                 default = getattr(life, k, None)
@@ -101,6 +122,11 @@ class Life:
                 print(f"could not save your life: {e}")
 
     # ----------------------------------------------------------------- where you stand
+
+    @property
+    def in_story(self):
+        """Whether this life has the story in it (story.py), finished or not."""
+        return bool(self.story)
 
     @property
     def weekday(self):
@@ -176,12 +202,28 @@ class Life:
         day.score = 0
         self.save()
 
-    def expelled(self):
-        """All of it, gone. Only the record stays."""
-        fresh = Life(began=MONDAY, best_points=max(self.best_points, self.points), rep=self.rep, path=self.path)  # your rep follows you
+    def expelled(self, story=None):
+        """All of it, gone. Only the record stays, and how far you've got in the story: your rep
+        follows you. story: start that over too, with this (new_story(), or {} for a sandbox)."""
+        fresh = Life(began=MONDAY, best_points=max(self.best_points, self.points), rep=self.rep, path=self.path,
+                     story=self.story if story is None else story, met=dict(self.met) if story is None else {})
+        if story is not None:
+            fresh.rep = 0
         for f in fields(self):
             setattr(self, f.name, getattr(fresh, f.name))
         self.save()
+
+    def describe(self):
+        """What the save slots menu says about it."""
+        if not self.story:
+            what = "your old life, no story"
+        elif self.story.get("finished"):
+            what = "the story's done"
+        else:
+            from . import story
+
+            what = story.progress(self)
+        return f"day {self.day}, {self.weekday}, {self.points} points, {what}"
 
     def pocket(self):
         """What you leave the house with on a school day: your mom's lunch money, in points.
@@ -196,3 +238,8 @@ class Life:
     @money.setter
     def money(self, value):
         self.points = value
+
+
+def new_story():
+    """The story from the start: nothing done, no vapes, and she's just your TVI."""
+    return {"on": True, "now": "", "step": 0, "done": [], "flags": [], "finished": False}

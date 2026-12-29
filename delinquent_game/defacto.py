@@ -8,7 +8,7 @@ stage, for a gig once a night once you've got something to play; Big Mark himsel
 rope for the VIP couch, which is a rep perk.
 """
 
-from . import arcade_crowd, career, paige, rep, vapes
+from . import arcade_crowd, career, paige, rep, story, vapes
 from .closet import Gadget
 from .science import pick
 
@@ -38,69 +38,69 @@ TRENT_GIVES = (200, 500)  # points, once a day: his dad owns three car washes
 VIP_HITS = 2  # a hit in VIP is worth this many of one on the floor
 VIP_HEADLINER = 1.5  # a VIP's gig pays this much more: Big Mark books you as the headliner
 
-CARDS = ["Let me see some ID. Seventeen? Good. In you go.",
-         "ID. Sixteen. Perfect. You're the target audience.",
-         "How old are you? Don't lie to me. Fifteen? Great. Go on."]
-FAKE = ["This says you're twenty two. Get out of here grandpa. I'm kidding. Put that away before Big Mark sees it.",
-        "Twenty two? This is a club for kids. Who made this? Ricky made this. Put it away."]
-ON_THE_LIST = ["You're on the list. Big Mark put you on the list himself.", "Oh you're good. Go ahead. People talk about you."]
-NO_CASH = ["Hundred point cover little man. No cover no dance.", "It's a hundred. I don't take IOUs. I'm old."]
+CARDS = ["Lemme see some ID. Seventeen? Good. Go head.",
+         "ID. Sixteen. Perfect. You the target audience.",
+         "How old you is? Don't lie to me. Fifteen? Great. Go on in."]
+FAKE = ["This say you twenty two. Get outta here grandpa. I'm playing. Put that away before Big Mark see it.",
+        "Twenty two? This a club for kids. Who made this? Ricky made this. Put it away."]
+ON_THE_LIST = ["You on the list. Big Mark put you on the list himself.", "Oh you good. Go head. People talk about you."]
+NO_CASH = ["Hundred point cover little man. No cover no dance.", "It's a hundred. I don't take no IOUs. I'm old."]
 GARY = ["Oh. It's you. Yes I work here too. Rent's high.",
         "Here I don't card anybody. Here not being twenty one is the point. I'm still getting used to it."]
 MARK = {
     "Why'd you open this place?": [
-        "When I was your age there was nowhere to go. You stood in a parking lot. So I made somewhere that isn't a parking lot.",
-        "Because every club in this town wants you to be twenty one. You know what twenty one year olds do? Nothing. You guys dance.",
+        "When I was your age it wasn't nowhere to go. You stood in a parking lot. So I made somewhere that ain't a parking lot.",
+        "Cause every club in this town want you to be twenty one. You know what twenty one year olds do? Nothing. Y'all dance.",
     ],
     "What are the rules?": [
-        "No alcohol. Vapes are fine. Fights are not fine. Unless it's a dance battle. Dance battles are encouraged.",
-        "Be nice to Gary. He's had a long day. He's had a long life.",
-        "If somebody's bothering you, you tell me. I'm the biggest thing in here. That's on purpose.",
+        "No alcohol. Vapes fine. Fights not fine. Unless it's a dance battle. Dance battles encouraged.",
+        "Be nice to Gary. He had a long day. He had a long life.",
+        "If somebody bothering you you tell me. I'm the biggest thing in here. That's on purpose.",
     ],
     "Can I play here?": [
-        "If you've got something to play, the stage is yours. Once a night. If they like you I'll pay you.",
-        "Bring a guitar. Bring a keyboard. Bring anything but a recorder. I've had a bad experience.",
+        "If you got something to play the stage yours. Once a night. If they like you I'ma pay you.",
+        "Bring a guitar. Bring a keyboard. Bring anything but a recorder. I had a bad experience.",
     ],
     "Who's on the decks?": [
-        "That's me. It's a laptop. I press space. Don't tell anybody.",
-        "The beat? I made it. In my kitchen. Took me a week. My wife hates it.",
+        "That's me. It's a laptop. I press space. Don't tell nobody.",
+        "The beat? I made it. In my kitchen. Took me a week. My wife hate it.",
     ],
     "How's business?": [
         "We sell more water than anything. Water and mocktails. I'm basically a juice bar with a subwoofer.",
-        "It's good. The cops come by every Friday to check it's not a real club. Then they stay for the wings.",
+        "It's good. The cops come by every Friday to check it ain't a real club. Then they stay for the wings.",
     ],
 }
 KIDS = [
-    "This song goes so hard. It's the same song. It's been the same song all night. It goes so hard.",
-    "Big Mark said I can't dance on the speaker. I'm gonna dance near the speaker.",
-    "Who's got a Geek Bar? Somebody's got a Geek Bar. I can smell blue razz.",
-    "My mom thinks I'm at a study group. This is a study group. We're studying the dance floor.",
-    "Bro the bass is so loud my phone keeps vibrating. Nobody's calling me. It's the bass.",
-    "Gary made me a mocktail with a little umbrella. I'm gonna keep the umbrella forever.",
-    "I'm not dancing. I'm moving in a way that suggests dancing.",
-    "There's a kid from the arcade in the VIP. How. He's twelve. He's twelve and he's in VIP.",
-    "Is that the cane kid? Bro he's got more rhythm than me. He can't even see the floor.",
+    "This song go so hard. It's the same song. It been the same song all night. It go so hard.",
+    "Big Mark said I can't dance on the speaker. I'ma dance near the speaker.",
+    "Who got a Geek Bar? Somebody got a Geek Bar. I can smell blue razz.",
+    "My mama think I'm at a study group. This a study group. We studying the dance floor.",
+    "Bruh the bass so loud my phone keep vibrating. Ain't nobody calling me. It's the bass.",
+    "Gary made me a mocktail with a lil umbrella. I'ma keep the umbrella forever.",
+    "I ain't dancing. I'm moving in a way that suggest dancing.",
+    "It's a kid from the arcade in the VIP. How. He twelve. He twelve and he in VIP.",
+    "That's the cane kid? Bruh he got more rhythm than me. He can't even see the floor.",
     "Everybody make a circle! Somebody get in the circle! Not me!",
-    "Who told the DJ it's my birthday? It's not my birthday. Okay it's my birthday now.",
+    "Who told the DJ it's my birthday? It ain't my birthday. Okay it's my birthday now.",
     "Big Mark just picked a kid up and moved him like a lamp.",
-    "This is the best night of my life and it's four in the afternoon.",
-    "I lost my shoe. I'm not looking for it. That's the club's shoe now.",
-    "The water's free here. I've had eleven. I'm the most hydrated person in the state.",
-    "Bro the drop! Wait for the drop! That wasn't the drop. That was a sneeze.",
+    "This the best night of my life and it's four in the afternoon.",
+    "I lost my shoe. I ain't looking for it. That's the club shoe now.",
+    "The water free here. I had eleven. I'm the most hydrated person in the state.",
+    "Bruh the drop! Wait for the drop! That wasn't the drop. That was a sneeze.",
 ]
 MATES = {
-    "marcus": ["Everybody's here bro. Everybody. I've seen three teachers' kids. I'm writing it down.",
-               "Big Mark let me hold the door for a minute. I've never felt power like that."],
-    "aaliyah": ["Somebody bet me I wouldn't dance on the stage. Somebody's about to lose five dollars.",
-                "This is my song. I don't know what it's called. It's mine now."],
-    "ethan": ["I can tell you exactly which speaker is blown. The left one. Nobody believes me.",
-              "Big Mark's laptop is from 2014. I offered to fix it. He said it's not broken it's vintage."],
-    "brianna": ["The kick drum is on every beat. Every beat. It's like marching band but nobody yells at you.",
-                "Don't tell the section I'm here. They think I'm at home doing long tones."],
-    "jordan": ["Coach said dancing is cardio. So this counts. This is practice.",
-               "I've been dancing for an hour. I'm not tired. I'm lying. I'm so tired."],
-    "nate": ["There's no hall monitoring in a club. I've checked. I'm just standing here like a regular person.",
-             "Somebody's going to fall off that stage. I'm going to be so right."],
+    "marcus": ["Everybody here bruh. Everybody. I seen three teachers kids. I'm writing it down.",
+               "Big Mark let me hold the door for a minute. I ain't never felt power like that."],
+    "aaliyah": ["Somebody bet me I wouldn't dance on the stage. Somebody finna lose five dollars.",
+                "This my song. I don't know what it's called. It's mine now."],
+    "ethan": ["I can tell you exactly which speaker blown. The left one. Don't nobody believe me.",
+              "Big Mark laptop from 2014. I offered to fix it. He said it ain't broke it's vintage."],
+    "brianna": ["The kick drum on every beat. Every beat. It's like marching band but don't nobody yell at you.",
+                "Don't tell the section I'm here. They think I'm home doing long tones."],
+    "jordan": ["Coach said dancing is cardio. So this count. This practice.",
+               "I been dancing for a hour. I ain't tired. I'm lying. I'm so tired."],
+    "nate": ["It ain't no hall monitoring in a club. I checked. I'm just standing here like a regular person.",
+             "Somebody finna fall off that stage. I'ma be so right."],
 }
 PAIGE = ["I've never been to a club. It's so loud. I love it. Don't tell my mom.",
          "Gary made me a mango mocktail. I didn't even ask. How did he know.",
@@ -108,23 +108,23 @@ PAIGE = ["I've never been to a club. It's so loud. I love it. Don't tell my mom.
 PAIGE_MINE = ["Dance with me. Badly. We'll be bad together.",
               "Everybody's looking at us. I don't even care.",
               "This is the best date. Even the part where I stepped on your foot."]
-DANCED = ["Ayo the cane kid can dance!", "Circle! Circle! Get around him!", "Okay okay okay he's on beat!", "Big Mark's nodding! Big Mark never nods!"]
-OFF_BEAT = ["He's dancing to a different song.", "Bro is that the worm? Is he okay?", "It's okay! Feel it!"]
-HIT_LINES = ["Ayo! Look at that cloud!", "He's fogging up the dance floor!", "That's a lot of vape for a little guy!",
-             "Big Mark's gonna have to open a window!"]
+DANCED = ["Ayo the cane kid can dance!", "Circle! Circle! Get around him!", "Okay okay okay he's on beat!", "Big Mark nodding! Big Mark don't never nod!"]
+OFF_BEAT = ["He dancing to a different song.", "Bruh is that the worm? He okay?", "It's okay! Feel it!"]
+HIT_LINES = ["Ayo! Look at that cloud!", "He fogging up the dance floor!", "That's a lot of vape for a lil dude!",
+             "Big Mark gon have to open a window!"]
 SHOUT_OUTS = ["Shout out to my VIP over there! The cane kid! Everybody say what's up!",
               "Hold on hold on. VIP in the building. My man right there. Make some noise!",
-              "This one's for my VIP. He knows who he is. You all know who he is now."]
-BOTTLE_CROWD = ["Ayo who got bottle service?", "Sparklers! He got sparklers!", "Those are mocktails. That's still so hard.", "I want to be him so bad."]
-TRENT = ["My dad owns three car washes. Here. Don't tell him. He won't notice.",
-         "Money's boring. You're not boring. Take this.",
+              "This one for my VIP. He know who he is. Y'all know who he is now."]
+BOTTLE_CROWD = ["Ayo who got bottle service?", "Sparklers! He got sparklers!", "Them mocktails. That's still so hard.", "I wanna be him so bad."]
+TRENT = ["My dad own three car washes. Here. Don't tell him. He won't notice.",
+         "Money boring. You ain't boring. Take this.",
          "I'm Trent. I'm in VIP every night. My parents think I'm at tennis."]
-VIP_HIT_LINES = ["VIP's fogging up the whole back!", "That cloud came out of VIP like a dragon!", "Ayo the VIP is smoking out the VIP!"]
+VIP_HIT_LINES = ["VIP fogging up the whole back!", "That cloud came out of VIP like a dragon!", "Ayo the VIP is smoking out the VIP!"]
 GIG_LINES = {
-    0: "Big Mark takes the mic. Okay. That happened. Let's hear it for trying.",
-    1: "Big Mark takes the mic. Hey. They didn't boo. That's something. Give it up.",
+    0: "Big Mark takes the mic. Okay. That happened. Let's hear it for trying y'all.",
+    1: "Big Mark takes the mic. Aye. They ain't boo. That's something. Give it up.",
     2: "Big Mark takes the mic. Make some noise for my man right there.",
-    3: "Big Mark takes the mic. De Facto! Did you hear that? That's what I opened this place for.",
+    3: "Big Mark takes the mic. De Facto! Y'all heard that? That's what I opened this place for.",
 }
 
 
@@ -335,6 +335,7 @@ class DeFacto:
         elif good < out_of * 0.4:
             self.talk(self.rng.choice(arcade_crowd.stranger_voices()), pick(self.rng, OFF_BEAT), x, 0.0, 0.7, name="Somebody")
         points = max(0, good - self.best_dance) * DANCE_POINTS
+        story.event(self, "dance", good=good, out_of=out_of)
         self.best_dance = max(self.best_dance, good)
         self.day.score += points
         words = f"You hit {good} of {out_of} kicks."
@@ -353,7 +354,7 @@ class DeFacto:
             return
         mine = career.owned(life)
         if not mine:
-            self.talk("bigmark", "You need something to play little man. Guitar Center's a bus ride.", MARK_AT, 0.0, 0.8)
+            self.talk("bigmark", "You need something to play little man. Guitar Center a bus ride.", MARK_AT, 0.0, 0.8)
             return
         self.app.push(career.pick_instrument(self, "The stage. What do you play?", mine, self.gig, STAGE_AT), sound=False)
 
@@ -364,7 +365,7 @@ class DeFacto:
         if headliner:
             self.talk("bigmark", "Ladies and gentlemen. Straight out of VIP. Your headliner. Make some noise.", STAGE_AT, 0.0, 0.8)
         elif n < career.OPEN_MIC:
-            self.talk("bigmark", "Ladies and gentlemen it's open mic. Be nice. I'm watching you.", STAGE_AT, 0.0, 0.8)
+            self.talk("bigmark", "Ladies and gentlemen it's open mic. Be nice. I'm watching y'all.", STAGE_AT, 0.0, 0.8)
         else:
             self.talk("bigmark", "Ladies and gentlemen. One of my favorites. Make some noise.", STAGE_AT, 0.0, 0.8)
 
@@ -382,11 +383,16 @@ class DeFacto:
             extra = " You sing the hook into the mic. Badly. They sing it back." if "mic" in life.gear and got else ""
             loop = " The looper keeps your riff going under the beat." if "looper" in life.gear and got else ""
             self.app.say(f"{got} of {out_of}.{extra}{loop} Big Mark hands you {pay} points. {points} points.", interrupt=False)
+            story.event(self, "gig", got=got, out_of=out_of)
 
         career.play(self, instrument, "gig", STAGE_AT, done)
 
     def use_bigmark(self):
         self.held.clear()
+        step = story.step_of(self.life)
+        if step and step.event == "bigmark":
+            story.event(self, "bigmark")
+            return
         self.choose(
             "Big Mark. He's the size of a vending machine and he's wearing sunglasses indoors.",
             *[(q, (lambda q=q: self.talk("bigmark", pick(self.rng, MARK[q]), MARK_AT, 0.0, 0.8, keep=True) and None)) for q in MARK],
@@ -399,7 +405,7 @@ class DeFacto:
         if not self.vip:
             if rep.has(self, VIP_LEVEL):
                 self.vip = True
-                self.talk("bigmark", "You? You're always VIP. Go on.", VIP_AT, 0.0, 0.8)
+                self.talk("bigmark", "You? You always VIP. Go on.", VIP_AT, 0.0, 0.8)
             elif wristband(life):
                 self.vip = True
                 self.talk("bigmark", "The wristband. Still good. Go on in.", VIP_AT, 0.0, 0.8)
@@ -409,6 +415,7 @@ class DeFacto:
                         return f"It's {VIP} points, and you have {day.cash}."
                     day.cash -= VIP
                     self.vip = True
+                    story.event(self, "vip")
                     life.vip["until"] = life.day + WRISTBAND
                     life.save()
                     self.close_menus()
@@ -431,7 +438,10 @@ class DeFacto:
                 if vip_done(life, thing):
                     return again
                 vip_did(life, thing)
-                return fn()
+                said = fn()
+                if thing != "bottles" or day.cash >= 0 and "points, and you have" not in said:
+                    story.event(self, "vip_thing", thing=thing)
+                return said
 
             return go
 
@@ -513,3 +523,4 @@ class DeFacto:
             self.club_hits += CLUB_HIT_REP
             rep.gain(self, CLUB_HIT_REP)
         self.app.say(f"And {prize} for {'VIP' if in_vip else 'the dance floor'}.", interrupt=False)
+        story.event(self, "seen", n=3, room=DEFACTO)

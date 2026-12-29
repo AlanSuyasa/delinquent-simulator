@@ -61,6 +61,8 @@ class Day:
         self.here = False  # whether you've been counted in this class
         self.hall_pass = False
         self.left = {"geekbar": rng.uniform(28.0, 65.0), "yart": rng.uniform(40.0, 90.0)}  # percent
+        if life and getattr(life, "story", None):
+            self.left = {}  # in the story you start with nothing (the user): what you've got is in your life
         if life:
             self.left.update({k: float(v) for k, v in life.left.items() if k in DRAIN and k not in ("blunt", "kretek")})
         self.gone = set(life.gone) if life else set()  # vapes that were taken

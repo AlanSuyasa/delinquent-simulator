@@ -159,6 +159,23 @@ class WalkTest(StreetCase):
         self.assertEqual(self.day.jar, 0)
 
 
+class TrackingTest(StreetCase):
+    """The user, 2026-12-29: J tracked the road on the way home."""
+
+    def test_j_is_people_and_t_has_the_roads(self):
+        self.begin(met=False, people=[("wise", 98.0)])
+        self.no_cars()
+        self.s.x = 100.0
+        people = [name for _, name in self.s.track_people()]
+        self.assertFalse([n for n in people if "road" in n or "car" in n], people)
+        things = [name for _, name in self.s.track_things()]
+        self.assertIn("the first road", things)
+        self.assertIn("the second road", things)
+        self.assertIn("your TVI's car", things)
+        key = next(k for k, name in self.s.track_things() if name == "the first road")
+        self.assertIsNotNone(self.s.track_where("thing", key))
+
+
 class PeopleTest(StreetCase):
     def meet(self, kind):
         self.begin(people=[(kind, 98.0)])
@@ -249,6 +266,10 @@ class HouseCase(HomeCase):
     def use(self, x):
         self.h.x = x
         press(self.app, "return")
+
+    def test_at_home_he_talks_about_home(self):
+        """The user, 2026-12-29: at home he said he should be in class."""
+        self.assertEqual(self.h.cq_where(), "home")
 
     def roll(self):
         self.use(17.0)
@@ -467,7 +488,7 @@ class PhoneTest(HouseCase):
 
     def test_facetime_talks_in_their_voice(self):
         press(self.app, "p")
-        self.choose("Your TVI")
+        self.choose("Mama Johnson")
         self.choose("FaceTime")
         press(self.app, "return")
         self.assertEqual(self.app.phone.logs["tvi"], [], "still ringing")

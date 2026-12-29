@@ -6,7 +6,7 @@ import random
 
 from medbox_engine.menu import Action, Info
 
-from . import career, dreams, family, sounder, talk, world
+from . import buffers, career, dreams, family, sounder, story, talk, tracking, world
 from .day import Day
 from .life import SHOP
 from .phone import SISTER, FaceToFace
@@ -41,6 +41,8 @@ KEYS = [
     "Your bed ends the day",
     "L says what's around you. O says how you're doing",
     "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    buffers.HELP,
+    tracking.HELP,
     "Escape pauses",
 ]
 
@@ -195,6 +197,9 @@ class House(Scene):
         self.begin(app)
         self.settle()
         app.say(f"{self.first} {self.to_do()} F1 for the keys.".strip())
+        from . import story
+
+        story.begin_day(self)
         if not self.alone and self.mom is None:  # she's home. She's always home
             lines = talk.MOM_EARLY if self.early else talk.MOM_HOME
             self.soon(2.5, lambda: self.talk("mom", pick(self.rng, lines), KITCHEN, 0.0))
@@ -488,6 +493,7 @@ class House(Scene):
         cash = self.rng.choice(MOM_GIVES)
         life.points += cash
         life.save()
+        story.event(self, "mom_money")
         self.talk("mom", pick(self.rng, talk.MOM_MONEY), KITCHEN, 0.0)
         return f"She puts {cash} points in your shoebox without looking. {life.points} saved now."
 
@@ -497,6 +503,10 @@ class House(Scene):
             return
         if self.alone:
             self.app.say("She's at Mass. There's a note on her door. It's in print, so you'll never know.")
+            return
+        step = story.step_of(self.life)
+        if step and step.event == "talk" and step.match.get("who") == "sister":
+            story.event(self, "talk", who="sister")
             return
         self.app.push(FaceToFace(self, self.x, lambda: None, SISTER), sound=False)
 

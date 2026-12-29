@@ -9,7 +9,7 @@ Facto, once a night, for Big Mark's crowd.
 
 from medbox_engine.menu import Action
 
-from . import rep
+from . import rep, story
 from .closet import Gadget
 from .scene import Live
 from .science import pick
@@ -224,6 +224,7 @@ class Jam(Gadget):
         s.day.score += 10
         life.save()
         self.app.say(words)
+        story.event(s, "jam", mode=self.mode)
         self.new_phrase(2.0)
 
     def busked(self):
@@ -237,6 +238,7 @@ class Jam(Gadget):
         cash = min(BUSK_MOST - got, 10 * s.rng.randint(1, 1 + skill(life, self.instrument) // 20))
         life.busked = [life.day, got + cash]
         s.day.score += cash
+        story.event(s, "busk")
         s.talk("seller", pick(s.rng, BUSKERS), self.x + 1.5, 0.0, 0.7, name="Somebody walking by")
         return f"{cash} points in the case."
 
@@ -307,6 +309,7 @@ def counter_items(scene):
             day.cash -= price
             life.gear.append(thing)
             life.save()
+            story.event(scene, "gear", thing=thing)
             scene.talk("salesman", GEAR[thing][2], scene.x + 1.5, 0.0, 0.8)
             return f"{name}. It's yours. {day.cash} points left."
 

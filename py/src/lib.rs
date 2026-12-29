@@ -292,7 +292,7 @@ fn crowd(py: Python<'_>, lines: Vec<String>, seconds: f32, seed: u32) -> Sound {
             if CLOSING.load(Ordering::Relaxed) {
                 break;
             }
-            let who = r.range(0.0, classmates::KIDS.len() as f32) as usize;
+            let who = r.range(0.0, classmates::CROWD as f32) as usize;
             let manner = classmates::Manner { breath: r.range(0.0, 25.0) as i32, speed: r.range(64.0, 86.0) as i32, pitch: r.range(-5.0, 6.0) as i32, lift: 0 };
             let mut x = classmates::say(line, who, manner);
             // The further off, the fainter and duller.

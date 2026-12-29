@@ -1,7 +1,7 @@
 Guys, sorry about the readme. Claude generated it with sighted high school kids in mind.
 Ok so basically, before we get into this, here's some stuff if you just wanna start playing:
 1. If there's an edge, go towards it. You won't fall. Hit C to bring your cane to the other side, then hit Space to grappling hook to it.
-2. Your friend pings in the hallway. Walk to him and press Enter to find out what percent your Geek Bar is on, because you're blind and you can't see it.
+2. Press J and pick Devin to track him, then W tells you where he is. Walk to him and press Enter to find out what percent your Geek Bar is on, because you're blind and you can't see it.
 3. The cane isn't really needed, but it is sorta useful sometimes, because you can figure out where shit is.
 4. Ladders ding when you walk on them. Go to their center and press Up to go up. They're three tiles wide, I think.
 5. I still suggest you see WHO'S WHO and WHAT THE SLANG MEANS near the end, if you don't know who someone is or what a word means.
@@ -143,6 +143,14 @@ If you're lost:
   R: what did they just say?
   Y: freeze everything and read back the last 50 things people said. Up and
      Down move through them. Y again to carry on.
+  Left and Right brackets: change the message buffer. All, Dialog (who said
+     what out loud), Phone (texts) and Game (everything else).
+  Comma and Period: read back through that buffer. With Shift, the first
+     and the last.
+  Backslash: mute that buffer. It's still kept, just not read out.
+  T: track something, like a door or a spot, in any room.
+  J: track a person, like Devin, Alena, Paige or the principal.
+  W: where's the thing you're tracking? Both menus end with Stop tracking.
   Escape: pause.
 
 
@@ -189,8 +197,8 @@ Vapes run down. Your TVI sells full ones. See WHO'S WHO.
 STUFF TO LISTEN FOR
 
 Hard, slow shoes: the principal. Stop what you're doing.
-A ping, over and over: your friend, who knows how much is left in your vape.
-  A higher ping means he's upstairs from you, lower means downstairs.
+One ping, when you press W: whatever you're tracking, if it's in the room
+  with you. Higher means upstairs, lower downstairs.
 A knock on a locker: somebody's waiting for the package you're carrying.
 A marker squeaking on the board: the teacher's facing away. When it stops
   and their voice gets clearer, they've turned round to face the class.
@@ -258,8 +266,9 @@ time. Yours is 60 pages. It says you use weed to help you focus, and your TVI
 keeps track of how that's going. She signs whatever you add to it without
 reading it.
 
-Your friend: the one who tells you how much is left in your vape, because you
-can't read the number on it. He pings so you can find him.
+Devin, your friend: the one who tells you how much is left in your vape,
+because you can't read the number on it. Press J to track him, then W to
+hear where he is.
 
 The principal: walks the halls in hard shoes, and takes any vape he catches
 you with. He also texts you as Tyler, pretending to be a student, and he

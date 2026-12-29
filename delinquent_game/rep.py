@@ -92,12 +92,15 @@ def give(scene, cid):
         return ["Not now. Later."]
     vape = scene.current()
     if vape is None:
-        return ["You've got nothing. They took it all, huh."]
+        return ["You don't have any vapes."]
     if vape not in vapes.VAPES:
         return [pick(rng, NOT_THAT)]
     if cid in day.given:
         return [pick(rng, AGAIN)]
     day.given.add(cid)
+    from . import story
+
+    story.event(scene, "gave", to=cid, vape=vape)
     dead = not day.works(vape)
     day.left.pop(vape, None)
     day.tanks.pop(vape, None)
@@ -132,9 +135,9 @@ def looks_away(scene):
 
 # ----------------------------------------------------------------- your TVI, when you hit it in her office
 
-TVI_SEES = ["Honorable. Out the window. We've talked about this.", "Was that mango? Don't answer. Mango.", "That's going in your I E P. Under strengths.", "Not on the braille. It gets sticky."]
-TVI_BLINKER = ["Oh my god. Breathe. Breathe out. Okay. That was a blinker. I'm documenting it.", "Honorable! That's a blinker! In my office! I'm so proud and so fired."]
-TVI_THC = ["That's not mango. That is not mango. Shut the blinds.", "Is that from the hustler at the arcade? It is. I can tell. Give him my number.", "Okay. Okay. We're doing tactile graphics today. Very slowly."]
+TVI_SEES = ["Honorable. Out the window. We done talked about this.", "Was that mango? Don't answer. That was mango.", "That's going in your I E P. Under strengths.", "Not on the braille baby. It get sticky."]
+TVI_BLINKER = ["Oh my god. Breathe. Breathe out. Okay. That was a blinker. I'm documenting that shit.", "Honorable! That's a blinker! In my office! I'm so proud and so fired."]
+TVI_THC = ["That ain't mango. That is NOT mango. Shut the blinds baby.", "Is that from the hustler at the arcade? It is. I can tell. Give that boy my number.", "Okay. Okay. We doing tactile graphics today. Real slow."]
 
 
 def tvi_saw(scene, vape, blinker):

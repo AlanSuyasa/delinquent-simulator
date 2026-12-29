@@ -2,7 +2,7 @@
 the same time, and the first to let go or cough loses. Your throat tickles, and you have to
 swallow in time. Everybody comes in to watch, which is loud, so somebody else may come too."""
 
-from . import talk
+from . import story, talk
 from .bench import COUGH
 
 TICKLES = 4.0  # seconds before your throat minds
@@ -31,7 +31,7 @@ LADDER = [
     Rung(4, "Kyle", 7.5, 0.25, 0.15, "I'm Kyle. I've never lost. I've never played.", "Oh my god, I can see my own blood.", "Wait, I won? I won! Mom!"),
     Rung(7, "the one from Chick-fil-A", 11.0, 0.5, 0.35, "It's my pleasure to destroy you.", "That was not my pleasure.", "My pleasure. Again."),
     Rung(6, "the tuba player", 15.0, 0.65, 0.4, "I can hold a low F for a minute, bro.", "I've got to go lie down in the tuba.", "It's all in the diaphragm."),
-    Rung("tvi", "your TVI", 19.0, 0.85, 0.6, "Oh, it's you, honorable I've been doing this since 1987.", "Well. I'm putting that in your I E P.", "That's called experience. Drink some water."),
+    Rung("tvi", "your TVI", 19.0, 0.85, 0.6, "Oh it's you honorable. I been doing this since nineteen eighty seven.", "Well. I'm putting that in your I E P.", "That's called experience baby. Drink some water."),
 ]
 
 
@@ -300,9 +300,11 @@ class Chicken:
             s.outcry(talk.CHICKEN_WIN, self.crowd(), 5, 0.32, 0.6)
         s.soon(3.0, lambda: s.speak(foe.who, foe.beaten, self.kid.x, name=foe.title))
         self.finish(f"{how} You win. {prize}.{up}")
+        story.event(s, "lung", won=True)
 
     def lose(self, how, cough=True, seen=False):
         s, day, foe = self.school, self.school.day, self.foe
+        story.event(s, "lung", won=False)
         caught = (seen or cough and self.state == "silent") and not self.app.ghost
         if self.state != "ready":
             if self.kind == "cash":

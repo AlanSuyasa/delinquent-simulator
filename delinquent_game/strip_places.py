@@ -6,7 +6,7 @@ user's own). The car wash is that simulator's, in miniature: get the manager's k
 equipment room, and run the place, its PA included.
 """
 
-from . import arcade_crowd, pa, rep, vapes
+from . import arcade_crowd, pa, rep, story, vapes
 from .science import pick
 
 SMOKE, LOT, ARCADE, CARWASH = "smoke", "lot", "arcade", "carwash"
@@ -59,9 +59,9 @@ SUBS_AT, SKATER_AT = 84.0, 95.0
 SKATER = 0  # the kid with the board
 PASSED_IN_CAR = 60
 ALARMED = 40
-CAR_OWNERS = ["Hey! Get away from my car!", "Yo! That's my car!", "Are you kicking my car? Are you blind? Oh. Oh shit, sorry."]
-SKATER_SAYS = ["Yeah go for it, just don't eat it.", "Bro you can skate? Go.", "Bring it back."]
-IN_THE_CAR = ["Yo hop in the back.", "This bass is gonna make you pee.", "You want a hit? Here."]
+CAR_OWNERS = ["Hey! Get away from my car!", "Yo! That's my car!", "You kicking my car? You blind? Oh. Oh shit. My bad."]
+SKATER_SAYS = ["Yeah go for it. Just don't eat it.", "Bruh you can skate? Go.", "Bring it back though."]
+IN_THE_CAR = ["Yo hop in the back.", "This bass gon make you pee.", "You want a hit? Here."]
 
 # ----------------------------------------------------------------- the arcade
 
@@ -73,8 +73,8 @@ JACKPOT = 8  # rounds of Simon
 FAKE_ID, BET = 300, 100  # points
 GAME = 10  # points a go on a machine: a dollar, once
 OWNER_YELLS = ["Hey! No shaking the claw!", "Do not kick my change machine.", "Out. Out of my arcade. Come back tomorrow."]
-CART_LINES = ["Don't hit that in here. The arcade guy has a nose like a beagle.", "That's the real one. Not the gas station kind.", "You didn't get it from me.", "Pleasure doing business. Tell your friends. Actually don't."]
-HUSTLES = ["You want something? I got everything.", "You're the blind kid that hits the bass drum. Respect.", "Ten bucks says you can't get eight on Simon."]
+CART_LINES = ["Don't hit that in here. The arcade dude got a nose like a beagle.", "That's the real one. Not the gas station kind.", "You ain't get it from me.", "Pleasure doing business. Tell your friends. Actually don't."]
+HUSTLES = ["You want something? I got everything.", "You the blind kid that hit the bass drum. Respect.", "Ten bucks says you can't get eight on Simon."]
 
 # ----------------------------------------------------------------- the car wash
 
@@ -335,6 +335,8 @@ class Places:
 
     def thrown_out(self, room, why):
         self.banned.add(room)
+        if room == SMOKE:
+            story.event(self, "banned")
         self.close_menus()
         self.held.clear()
         self.use_leave()
@@ -362,6 +364,7 @@ class Places:
     def use_carwash(self):
         if self.go_into(CARWASH, 1.0, "The car wash."):
             self.app.say("The car wash. The kiosk, the tunnel, and a door at the back that says employees only.")
+            story.event(self, "carwash")
 
     def places_world(self, dt):
         self.clerk(dt)
@@ -430,12 +433,14 @@ class Places:
                 first += f" {BOUGHT} points."
             self.engine.fx("arc_tick", **self.heard(CLERK_AT, 0.0, 0.3))
             self.talk("clerk", pick(self.rng, SOLD), CLERK_AT, 0.0, 0.7)
+            self.soon(2.0, lambda: story.event(self, "smoke_bought", vape=vape))
             return f"{name}. {self.day.cash} points left.{first}"
 
         def fake():
             if not self.fake_id:
                 return "You pat your pockets. You don't have one. The kid in the arcade might."
             if self.rng.random() < 0.8:
+                story.event(self, "carded", how="fake")
                 return sold()
             self.fake_id = False
             self.talk("clerk", pick(self.rng, FAKE_FAILS), CLERK_AT, 0.0, 0.8)
@@ -445,6 +450,7 @@ class Places:
         def bluff(chance):
             def fn():
                 if self.rng.random() < chance:
+                    story.event(self, "carded", how="bluff")
                     return sold()
                 self.talk("clerk", pick(self.rng, NO_SALE), CLERK_AT, 0.0, 0.7)
                 return None
@@ -473,6 +479,7 @@ class Places:
             self.soon(1.2, lambda: self.thrown_out(SMOKE, "He comes round the counter and walks you out by your hood. You lose 50 points."))
             return
         self.pocketed += 1
+        story.event(self, "pocketed")
         self.day.fresh("geekbar")
         self.day.score += POCKETED
         self.app.say(f"He's laughing at his show. A Geek Bar goes in your pocket. {POCKETED} points.")
@@ -497,6 +504,7 @@ class Places:
                 return "They're good. One of them is asleep with his eyes open."
             self.in_car = True
             day.score += PASSED_IN_CAR
+            self.soon(2.0, lambda: story.event(self, "subs"))
             self.say_kid(pick(self.rng, IN_THE_CAR), 4, SUBS_AT, 0.8, name="A kid in the car")
             if vape and day.works(vape):
                 day.left[vape] = max(0.0, day.left[vape] - 10.0)
@@ -504,6 +512,7 @@ class Places:
 
         def ride():
             day.score += 50
+            story.event(self, "ride")
             where = "back to school" if self.school else "home"
             self.soon(0.5, lambda: self.back(f"They drive you {where}, bass first. 50 points.", walked=True))
             return "You get in the back."
@@ -527,11 +536,12 @@ class Places:
         self.soon(3.0, lambda: self.talk("robber", pick(self.rng, CAR_OWNERS), self.x + 6.0, 0.0, 0.8, name="Somebody"))
         self.crime(1, 8.0)
         self.app.say(f"You kick the tire. The whole lot finds out. {ALARMED} points.")
+        story.event(self, "tire")
 
     def use_skater(self):
         self.held.clear()
         if self.skated >= 3:
-            self.say_kid("Nah bro, my board's gotta live.", SKATER, SKATER_AT, 0.8)
+            self.say_kid("Nah bruh. My board gotta live.", SKATER, SKATER_AT, 0.8)
             return
         self.say_kid(pick(self.rng, SKATER_SAYS), SKATER, SKATER_AT, 0.8)
 
@@ -543,10 +553,12 @@ class Places:
                 self.soon(3.0, lambda: self.engine.fx("ollie", **self.heard(SKATER_AT + 10.0, 0.0, 0.8)))
                 self.soon(3.7, lambda: self.app.say("You ollie the curb and land it. Nobody can believe it. 80 points.", interrupt=False))
                 self.day.score += 80
+                story.event(self, "skate", ok=True)
             else:
                 self.soon(3.0, lambda: self.engine.thud(0.9, **self.heard(SKATER_AT + 10.0, 0.0, 0.8)))
                 self.soon(3.4, lambda: self.app.say("You eat it. Hard. The board keeps going without you. 20 points for trying.", interrupt=False))
                 self.day.score += 20
+                story.event(self, "skate", ok=False)
             return "You push off down the lot."
 
         self.choose("His skateboard.", ("Ride it down the lot", ride), ("Give it back", lambda: "You give it back."))
@@ -570,13 +582,15 @@ class Places:
         points = 20 * rounds + (200 if rounds >= JACKPOT else 0)
         self.day.score += points
         self.best_simon = max(self.best_simon, rounds)
+        story.event(self, "simon", rounds=rounds)
         bet = ""
         if self.bet:
             self.bet = False
+            story.event(self, "hustle", won=rounds >= JACKPOT)
             if rounds >= JACKPOT:
                 self.day.cash += 2 * BET
                 bet = f" He pays up: {2 * BET} points."
-                self.soon(1.0, lambda: self.say_kid("Bro what. Okay. Okay here.", HUSTLER, HUSTLER_AT, 0.8))
+                self.soon(1.0, lambda: self.say_kid("Bruh what. Okay. Okay here.", HUSTLER, HUSTLER_AT, 0.8))
             else:
                 bet = f" He keeps your {BET} points."
                 self.soon(1.0, lambda: self.say_kid("Pay me.", HUSTLER, HUSTLER_AT, 0.8))
@@ -591,6 +605,7 @@ class Places:
     def moles_over(self, hits, misses):
         points = 10 * hits
         self.day.score += points
+        story.event(self, "moles", hits=hits)
         self.app.say(f"{hits} moles, {misses} misses. {points} points.", interrupt=False)
 
     def use_claw(self):
@@ -605,6 +620,7 @@ class Places:
             if self.rng.random() < 0.15:
                 self.soon(3.3, lambda: self.engine.fx("arc_prize", **self.heard(CLAW_AT, 0.0, 0.8)))
                 day.score += 100
+                story.event(self, "claw", won=True)
                 self.soon(3.8, lambda: self.app.say("It holds on. A stuffed mango drops down the chute. 100 points.", interrupt=False))
             else:
                 self.soon(3.6, lambda: self.app.say("It grabs it, lifts it, and lets go. Of course it lets go.", interrupt=False))
@@ -640,7 +656,8 @@ class Places:
                 return f"He wants {fake_id} points. You have {day.cash}."
             day.cash -= fake_id
             self.fake_id = True
-            self.soon(0.4, lambda: self.say_kid("It says you're twenty two. Don't let them see your face.", HUSTLER, HUSTLER_AT, 0.8))
+            story.event(self, "fake_id")
+            self.soon(0.4, lambda: self.say_kid("It say you twenty two. Don't let them see your face.", HUSTLER, HUSTLER_AT, 0.8))
             return f"A fake ID, still warm from the laminator. {day.cash} points left."
 
         def bet():
@@ -677,6 +694,7 @@ class Places:
                         return f"He wants {price} points. You have {day.cash}."
                     day.cash -= price
                     get(day, self.life, cart)
+                    self.soon(1.5, lambda: story.event(self, "cart_bought", vape=cart))
                     self.soon(0.4, lambda: self.say_kid(pick(self.rng, CART_LINES), HUSTLER, HUSTLER_AT, 0.7))
                     return f"{vapes.VAPES[cart]['about'].split('.')[0]}. It goes straight in your hoodie. {day.cash} points left."
 
@@ -759,12 +777,14 @@ class Places:
             first = f" {KEYS_POINTS} points."
         self.engine.fx("rattle", **self.heard(JACKET_AT, 0.0, 0.5))
         self.app.say(f"His keys. A whole ring of them, and one says equipment room.{first}")
+        story.event(self, "keys")
 
     def use_tunnel(self):
         self.held.clear()
         if self.running and not self.soaked:
             self.soaked = True
             self.day.score += SOAKED
+            story.event(self, "soaked")
             self.engine.fx("tunnel", **self.heard(self.x, 0.0, 1.0))
             self.soon(4.0, lambda: self.engine.fx("blower", **self.heard(self.x, 0.0, 0.9)))
             self.app.say(f"You walk into the wash while it's going. The brushes beat the shit out of you, the dryers blow you back out. {SOAKED} points.")
@@ -782,12 +802,14 @@ class Places:
             self.wash_noise()
             self.run("tunnel", 20.0, TUNNEL_AT)
             self.day.score += 60
+            self.soon(1.0, lambda: story.event(self, "tunnel"))
             return "The whole tunnel starts up with nothing in it. Brushes slapping air. 60 points."
 
         def dryers():
             self.wash_noise()
             self.run("blower", 15.0, TUNNEL_AT + 6.0)
             self.day.score += 40
+            story.event(self, "dryers")
             return "The dryers on full. Somebody's hat goes across the lot. 40 points."
 
         def doors():

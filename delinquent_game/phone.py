@@ -77,17 +77,19 @@ def items(topics, act, wrap):
 def percent(scene):
     day = scene.day
     if "geekbar" in day.gone:
-        return ["Bro, they took it. You don't have a percent."]
+        return ["Bruh they took it. You ain't got a percent."]
+    if "geekbar" not in day.left:
+        return ["Bruh you ain't got no Geek Bar. What percent of nothing?"]
     n = round(day.left["geekbar"])
     if n <= 0:
-        return ["Zero, bro. It's dead. Go see your TVI."]
-    return [f"Last I saw, {n} percent.", f"Like {n} percent, bro."]
+        return ["Zero bruh. It's dead. Go see your TVI."]
+    return [f"Last I seen it was {n} percent.", f"Like {n} percent bruh."]
 
 
 def volume_23(scene):
     if scene.day.volume_23:
-        return ["It's in volume 23, honorable go and read it."]
-    return ["Volume 23 is only fractions right now, honorable", "Nothing yet. Come by the office. Start the embosser first."]
+        return ["It's in volume 23 honorable. Go read it."]
+    return ["Volume 23 just fractions right now honorable.", "Nothing yet. Come by the office. Start the embosser first."]
 
 
 def standing(scene):
@@ -96,10 +98,10 @@ def standing(scene):
 
 def paprika(scene):
     if scene.life.jar:
-        return [f"You have {scene.life.jar} left at home, honorable finish your paprika."]
+        return [f"You have {scene.life.jar} left at home, honorable. Finish your paprika."]
     if scene.life.met_jar:
-        return ["Bring four hundred points to my desk, and we'll talk about seasoning."]
-    return ["Walk home today, honorable look for my car."]
+        return ["Bring four hundred points to my desk and we gon talk about seasoning."]
+    return ["Walk home today honorable. Look for my car."]
 
 
 def police(scene):
@@ -121,40 +123,40 @@ def tip(place):
 CONTACTS = [
     Contact(
         "devin", "Devin, your friend", 0,
-        ["Yo, bro, why are we FaceTiming, I'm right down the hall.", "Bro. I'm eating. Talk."],
-        ["bro there is a squirrel outside the gym and it knows my name", "did we have homework. be honest", "bro I just saw the principal practicing a kickflip"],
+        ["Yo bruh why we FaceTiming. I'm right down the hall.", "Bruh. I'm eating. Talk."],
+        ["bruh it's a squirrel outside the gym and it know my name", "we had homework? be honest", "bruh I just seen the principal practicing a kickflip"],
         [
             ("What percent am I on?", percent),
-            ("Where are you?", ["Bro, listen for me. I'm the one going ping.", "Behind you. No. I don't know, bro. A hallway."]),
-            ("Did we have homework?", ["I was gonna ask you that.", "There was a sheet. I ate lunch on it."]),
-            ("How's the squirrel?", ["He brought a friend, bro.", "We made eye contact. I lost.", "He's got my locker combination. I can tell."]),
-            ("Is the principal around?", ["I heard those shoes a minute ago. Be careful.", "Bro, he's always around. That's his whole job."]),
-            ("You good?", ["I'm so good. I had nachos.", "I'm tired, bro. I woke up at like, today."]),
+            ("Where are you?", ["Bro just track me. J. Then W.", "Behind you. Nah. I don't know bruh. A hallway."]),
+            ("Did we have homework?", ["I was finna ask you that.", "It was a sheet. I ate lunch on it."]),
+            ("How's the squirrel?", ["He brought a friend bruh.", "We made eye contact. I lost.", "He got my locker combination. I can tell."]),
+            ("Is the principal around?", ["I heard them shoes a minute ago. Be careful.", "Bruh he always around. That's his whole job."]),
+            ("You good?", ["I'm so good. I had nachos.", "I'm tired bruh. I woke up at like. Today."]),
         ],
     ),
     Contact(
-        "tvi", "Your TVI", "tvi",
-        ["Hi honorable this is a braille call. We're only talking about braille.", "Make it quick, honorable I'm in an I E P meeting."],
-        ["Reminder, honorable bring your tactile learning materials.", "Somebody told the principal braille club is very quiet. Good."],
+        "tvi", "Mama Johnson", "tvi",
+        ["Hey honorable this a braille call. We only talking about braille.", "Make it quick honorable I'm in a I E P meeting."],
+        ["Reminder honorable. Bring your tactile learning materials.", "Somebody told the principal braille club real quiet. Good."],
         [
             ("Is there anything in volume 23?", volume_23),
             ("How am I doing in braille club?", standing),
             ("I need more paprika", paprika),
-            ("The principal's asking questions", ["Then you tell the principal about the letter A, honorable", "Let me handle that. I'll invite the principal to an I E P meeting. Nobody survives those."]),
-            ("Can you write me a pass?", ["Second period, honorable come to the office, and you were with me the whole time.", "I've got a whole pad of them. Come and get one."]),
-            ("I got caught", ["With what, honorable? With literacy?", "Keep your head down for a day. They forget. They have email."]),
+            ("The principal's asking questions", ["Then you tell the principal about the letter A honorable.", "Let me handle that. I'ma invite the principal to a I E P meeting. Don't nobody survive them."]),
+            ("Can you write me a pass?", ["Second period honorable. Come to the office. You was with me the whole time.", "I got a whole pad of them. Come get one."]),
+            ("I got caught", ["With what honorable? With literacy?", "Keep your head down for a day. They forget. They got email."]),
         ],
     ),
     Contact(
         "mom", "Mom", "mom",
-        ["Hello? Hello? I can only see my ceiling. Is this thing on?", "Hi sweetie. Why aren't you in class?"],
-        ["Did you eat lunch? Love, Mom.", "Why does your backpack smell like a mango? Love, Mom.", "We are out of paprika. Do we have paprika? Love, Mom."],
+        ["Hello? Hello? I can only see my ceiling. This thing on?", "Hey baby. Why you ain't in class?"],
+        ["You ate lunch? Love, Mom.", "Why your backpack smell like a mango? Love, Mom.", "We out of paprika. We got paprika? Love, Mom."],
         [
-            ("What's for dinner?", ["Chili. It needs paprika. Love, Mom.", "Chili again. Don't make that face. I know you're making it. Love, Mom."]),
-            ("I'm at braille club", ["I'm so proud of you. You're there every day. Love, Mom.", "Your TVI says you're a natural. A natural what, she didn't say. Love, Mom."]),
-            ("Why do I smell like mango?", ["That was going to be my question. Love, Mom.", "I bought no mangoes. I have checked the receipts. Love, Mom."]),
-            ("I'll be home late", ["How late? Wear a jacket. Love, Mom.", "Be careful at the road. Listen twice. Love, Mom."]),
-            ("Love you", ["I love you too. We're still going to talk about the mango. Love, Mom.", "Love you, sweetie. Love, Mom."]),
+            ("What's for dinner?", ["Chili. It need paprika. Love, Mom.", "Chili again. Don't make that face. I know you making it. Love, Mom."]),
+            ("I'm at braille club", ["I'm so proud of you baby. You there every day. Love, Mom.", "Your TVI say you a natural. A natural what she ain't say. Love, Mom."]),
+            ("Why do I smell like mango?", ["That was gon be my question. Love, Mom.", "I ain't bought no mangoes. I checked the receipts. Love, Mom."]),
+            ("I'll be home late", ["How late? Wear a jacket. Love, Mom.", "Be careful at the road baby. Listen twice. Love, Mom."]),
+            ("Love you", ["I love you too. We still gon talk about the mango. Love, Mom.", "Love you baby. Love, Mom."]),
         ],
     ),
     Contact(
@@ -173,12 +175,24 @@ CONTACTS = [
 
 
 
+JUST_BRAILLE = Contact(  # Mama Johnson, before you know (the story)
+    "tvi", "Mama Johnson, your TVI", "tvi",
+    ["Hey baby this Mama Johnson. This about braille?", "Make it quick baby I'm in a I E P meeting."],
+    ["Don't forget your cane baby.", "Second period. My office. Don't be late baby."],
+    [
+        ("How am I doing?", ["You a natural baby.", "Your I E P say you doing great. I wrote it."]),
+        ("Can you write me a pass?", ["Second period. Come to the office. You was with me the whole time.", "Come get one baby."]),
+        ("What's the embosser for?", ["Braille baby.", "Don't worry bout the embosser baby."]),
+    ],
+)
+
+
 def bully(scene):
     if getattr(scene, "bully", None):
         scene.bully = None
         scene.day.score += 80
-        return ["That guy? He cried at the eighth grade science fair. Hey! Kyle! How's the volcano? ... Yeah. He's leaving."]
-    return ["Who? Jayden that's a wall."]
+        return ["That dude? He cried at the eighth grade science fair. Aye! Kyle! How the volcano doing? ... Yeah. He leaving."]
+    return ["Who? Jayden that's a wall bruh."]
 
 
 def paige_advice(scene):
@@ -191,46 +205,46 @@ def paige_advice(scene):
 def debt(scene):
     n = scene.life.ious
     if not n:
-        return ["I have never taken anything from you in my life. Yet."]
-    return [f"I left IOUs. That's {n}. That's a system.", f"It's only {n}. Jesus forgives debts. Look it up."]
+        return ["I ain't never took nothing from you in my life. Yet."]
+    return [f"I left IOUs. That's {n}. That's a system.", f"It's only {n}. Jesus forgive debts. Look it up."]
 
 
 SISTER = Contact(
     "sister", "Your twin sister", 1,
-    ["What. I'm busy. I'm lying down.", "If this is about the shoebox, I have a lawyer."],
-    ["sister bernadette found my vape. she said it was a good flavor", "did you have bible in SCIENCE again. I go to CATHOLIC school and we had science", "we're doing confession today what's something normal I can say", "I gave up lying for lent. just kidding"],
+    ["What. I'm busy. I'm laying down.", "If this about the shoebox I got a lawyer."],
+    ["sister bernadette found my vape. she said it was a good flavor", "you had bible in SCIENCE again? I go to CATHOLIC school and we had science", "we doing confession today what's something normal I can say", "I gave up lying for lent. just kidding"],
     [
         ("How was Catholic school?", [
-            "We had biology. With a nun. She drew a better diagram than you'll ever see. I mean. You know what I mean.",
-            "Somebody lit the incense and three people asked who was holding.",
+            "We had biology. With a nun. She drew a better diagram than you ever gon see. I mean. You know what I mean.",
+            "Somebody lit the incense and three people asked who holding.",
             "Uniform check. They measured my skirt and missed a whole ounce.",
         ]),
         ("We did Leviticus. In science", [
-            "How do you get more Bible than me? I have a crucifix in the gym.",
-            "You're an atheist at public school, and you know more goats than the priest does.",
+            "How you getting more Bible than me? I got a crucifix in the gym.",
+            "You a atheist at public school and you know more goats than the priest.",
         ]),
         ("You owe me", debt),
-        ("Are you high right now?", ["No. Why. Who said that. Did the dog say that? We don't have a dog.", "I'm not high. I'm just really understanding this ceiling."]),
-        ("Want me to put in a word with my TVI?", ["Tell her there's four hundred girls here, and one of them is dealing oregano.", "She already called me. She said the word expansion, and hung up."]),
-        ("Don't tell mom", ["Mom's in the kitchen asking where YOURS is.", "That'll cost you. I take IOUs too."]),
+        ("Are you high right now?", ["No. Why. Who said that. The dog said that? We don't got a dog.", "I ain't high. I'm just really understanding this ceiling."]),
+        ("Want me to put in a word with my TVI?", ["Tell her it's four hundred girls here and one of them dealing oregano.", "She already called me. She said the word expansion and hung up."]),
+        ("Don't tell mom", ["Mom in the kitchen asking where YOURS at.", "That's gon cost you. I take IOUs too."]),
     ],
 )
 ALENA = Contact(  # your friend (the user, 2026-12-26: she was the girlfriend, and now she's a friend who needs a TVI too)
     "alena", "Alena, your friend", 17,
-    ["Hey Jayden. I'm in a parking lot between two schools. It's my whole life.", "Hi. Make it good, I've got statistics in ten."],
-    ["my professor just said the word pedagogy eleven times. I counted. for you", "eat something that isn't a vape today", "my brother's dropping me off later. you'll hear the subs",
-     "the college disability office lost my braille again. third time. they're making a folder about me"],
+    ["Hey Jayden. I'm in a parking lot between two schools. That's my whole life.", "Hey. Make it good. I got statistics in ten."],
+    ["my professor just said the word pedagogy eleven times. I counted. for you", "eat something that ain't a vape today", "my brother dropping me off later. you gon hear the subs",
+     "the college disability office lost my braille again. third time. they making a folder about me"],
     [
         ("How's college?", [
             "I'm seventeen and a forty year old man asked me for my notes. I charged him.",
-            "They let you just leave. Whenever. I left twice today to see if it was true.",
-            "Good. The college sends my stuff to our TVI and she brailles it. She hates statistics. She says so in braille.",
+            "They let you just leave. Whenever. I left twice today to see if it was true bruh.",
+            "Good. The college send my stuff to our TVI and she braille it. She hate statistics. She say so in braille.",
         ]),
-        ("Are you at the office today?", ["Second period like always. Save me the good chair. The one that doesn't scream.", "Yeah. She's making me do the abacus. At seventeen. In college."]),
+        ("Are you at the office today?", ["Second period like always. Save me the good chair. The one that don't scream.", "Yeah. She making me do the abacus. At seventeen. In college."]),
         ("The principal walked me to class again", ["He held the door for me this morning. He said have a great day professor.", "That's what you get for having an enrollment."]),
         ("That guy wants to fight me", bully),
-        ("Are you coming over Sunday?", ["For the steak. I'm coming for the steak. You'll also be there.", "Your mom already texted me. She said the good one's mine."]),
-        ("Do I smell like mango?", ["You smell like a mango's older brother.", "You smell like a fruit salad with a secret."]),
+        ("Are you coming over Sunday?", ["For the steak. I'm coming for the steak. You gon be there too.", "Your mom already texted me. She said the good one mine."]),
+        ("Do I smell like mango?", ["You smell like a mango big brother.", "You smell like a fruit salad with a secret."]),
         ("What do I say to Paige?", paige_advice),
     ],
 )
@@ -269,6 +283,12 @@ CART = Contact(
 )
 
 
+def story_topics(scene, cid):
+    from . import story
+
+    return story.topics(scene, cid)
+
+
 class Phone:
     """One for the whole game: the conversations, and what hasn't arrived yet."""
 
@@ -284,7 +304,18 @@ class Phone:
         app.background.append(lambda app, dt: self.update(dt))
 
     def contacts(self):
-        return [*CONTACTS, *self.friends]
+        from . import story
+
+        scene = self.scene()
+        life = getattr(scene, "life", None) or getattr(getattr(scene, "scene", None), "life", None)
+        mine = CONTACTS
+        if story.on(life) and not story.ring_yet(life):
+            mine = [JUST_BRAILLE if c.cid == "tvi" else c for c in CONTACTS]  # she's only your TVI, so far
+        from .friends import knows_devin
+
+        if not knows_devin(life):  # in the story you haven't met him yet
+            mine = [c for c in mine if c.cid != "devin"]
+        return [*mine, *self.friends, *story.contacts(life)]
 
     def meet(self, life):
         """Everybody whose number is in your phone, from your life."""
@@ -351,12 +382,13 @@ class Phone:
             self.app.engine.fx("phone", **scene.heard(scene.x, scene.height, 0.45))
             if not isinstance(scene, Scene):
                 scene.buzzed()
-        self.app.say(f"{contact.short}: {text}", interrupt=False)
+        self.app.say(f"{contact.short}: {text}", interrupt=False, buffer="Phone")
         if contact.cid not in self.unread:
             self.unread.append(contact.cid)
 
     def send(self, scene, contact, topic):
         self.log(contact, "you", topic[0])
+        self.app.buffers.add("Phone", f"You to {contact.short}: {topic[0]}", speak=False)
         self.arriving.append((self.rng.uniform(1.5, 4.0), contact, self.reply(scene, contact, topic)))
 
     # ----------------------------------------------------------------- menus
@@ -381,7 +413,7 @@ class Phone:
                     scene,
                     contact.name,
                     [
-                        Submenu("Send a text", lambda: Live(scene, f"Text {contact.short}", items(contact.topics, text, lambda title, i: Live(scene, title, i))), hint=None),
+                        Submenu("Send a text", lambda: Live(scene, f"Text {contact.short}", items([*contact.topics, *story_topics(scene, contact.cid)], text, lambda title, i: Live(scene, title, i))), hint=None),
                         Action("FaceTime", lambda app: app.push(Call(self, scene, contact), sound=False), sound=None),
                         Submenu("Read the messages, newest first", lines, hint=None),
                     ],
@@ -393,7 +425,14 @@ class Phone:
         from . import rep
 
         standing = Action("Your rep", lambda app: app.say(rep.standing(getattr(scene, "life", None), getattr(scene, "day", None))), sound=None)
-        top = [standing]
+        from . import achievements, story
+
+        top = [standing, Submenu("Achievements", lambda: achievements.menu(self.app, scene), hint=None)]
+        if story.on(getattr(scene, "life", None)) and hasattr(scene, "choose"):
+            top.insert(0, Submenu("Missions", lambda: story.menu(scene), hint=None))
+            theirs = story.phone_of(scene)
+            if theirs:
+                top.insert(1, Submenu(f"{theirs[0]}'s phone", lambda: story.spoof_menu(scene), hint=None))
         return Live(scene, "Phone", [*top, *[chat(c) for c in self.contacts()]])
 
 
@@ -403,12 +442,22 @@ class Call(Live):
     leaving = "Hang up"
 
     def __init__(self, phone, scene, contact):
-        said = items(contact.topics, lambda topic: Action(topic[0], lambda app: self.ask(topic), sound=None), lambda title, i: Live(scene, title, i))
-        super().__init__(scene, contact.short, [*said, Action(self.leaving, lambda app: app.pop(), sound=None)])
+        super().__init__(scene, contact.short, self.said(scene, contact))
         self.phone, self.contact = phone, contact
         self.ringing = phone.rng.uniform(2.2, 4.5)
         self.ring = 0.0
         self.last = ""
+
+    def said(self, scene, contact):
+        said = items(contact.topics, lambda topic: Action(topic[0], lambda app: self.ask(topic), sound=None), lambda title, i: Live(scene, title, i))
+        return [*said, Action(self.leaving, lambda app: app.pop(), sound=None)]
+
+    def retopic(self, contact):
+        """They're somebody else to you now (you've learned their name): their own things to talk about."""
+        self.contact = contact
+        self.title = contact.short
+        self.items = self.said(self.scene, contact)
+        self.pos = 0
 
     def enter(self, app):
         self.app = app

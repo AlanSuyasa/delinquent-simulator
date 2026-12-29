@@ -7,7 +7,7 @@ from delinquent_game import cerence
 class FakeEngine:
     def __init__(self):
         self.asked = []
-        self.voices = {"Samantha": {"embedded-compact": "", "embedded-pro": ""}}
+        self.voices = {"Samantha": {"embedded-compact": "", "embedded-pro": ""}, "Tessa": {"embedded-compact": ""}, "Daniel": {"embedded-pro": "", "embedded-compact": ""}}
 
     def say(self, text, voice, variant, pitch, rate):
         self.asked.append((text, voice, variant, pitch, rate))
@@ -30,11 +30,23 @@ class CastTest(unittest.TestCase):
     def tearDown(self):
         cerence.ENGINE = self.real
 
-    def test_paige_and_alena_speak_with_samantha_at_34(self):
+    def test_paige_and_alena_speak_with_cerence_at_34(self):
         self.assertEqual(self.make("Hey Jayden.", 16, 0, 78, 1), ("cerence", 22050, 0.9))
         self.make("Hi.", 17, 0, 78, 1)
-        (_, voice, variant, pitch, _), (_, _, older, _, _) = cerence.ENGINE.asked
-        self.assertEqual((voice, variant, pitch, older), ("Samantha", "embedded-compact", 34, "embedded-pro"))
+        (_, voice, variant, pitch, _), (_, alena, kind, _, _) = cerence.ENGINE.asked
+        self.assertEqual((voice, variant, pitch, alena, kind), ("Samantha", "embedded-compact", 34, "Tessa", "embedded-compact"), "Alena is Tessa now, so Kiara can be Samantha pro")
+
+    def test_the_story_people(self):
+        self.make("Bro.", 19, 0, 78, 1)
+        self.make("Hey.", 20, 0, 78, 1)
+        (_, henley, kind, pitch, _), (_, kiara, pro, her_pitch, rate) = cerence.ENGINE.asked
+        self.assertEqual((henley, kind, pitch), ("Daniel", "embedded-pro", 34))
+        self.assertEqual((kiara, pro, her_pitch), ("Samantha", "embedded-pro", 37), "her anime voice")
+        self.assertEqual(self.make("Hm.", 18, 0, 78, 1), ("reloq", 18), "Jackson is ReLoq C")
+
+    def test_nobody_random_sounds_like_alena_or_henley(self):
+        self.assertNotIn("Tessa", cerence.strangers().values().__str__())
+        self.assertNotIn("Daniel", cerence.strangers().values().__str__())
 
     def test_everybody_else_keeps_reloq_c(self):
         self.assertEqual(self.make("Bro.", 5, 0, 78, 1), ("reloq", 5))

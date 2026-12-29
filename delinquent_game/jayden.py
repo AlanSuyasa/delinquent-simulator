@@ -73,14 +73,35 @@ ROOMS = {
     "house": ["Home.", "Home. Something smells like chili."],
 }
 
-# Talking to himself, when nothing's going on.
+# Talking to himself, when nothing's going on: some of it anywhere, the rest only where it makes
+# sense (the user, 2026-12-29: at lunch and at home he said he should be in class).
 MUTTERING = [
-    "I should be in class. I'm not gonna be.", "Who's got a charger. Somebody's got a charger.", "I'm hungry. I'm always hungry.",
-    "What period is it. Fuck it. It's my period.", "Ninety nine problems and all of them wear hard shoes.", "If I fall down those stairs I'm suing.",
-    "I'm a menace. A polite menace.", "Mango. I need mango.", "My cane's got more phone numbers than me.", "Tap tap tap. Nobody's here. Cool.",
-    "I could go to class. I could. I'm not going to. But I could.", "What's the move. There's always a move.",
+    "Who got a charger. Somebody got a charger.", "I'm hungry. I'm always hungry.", "I'm a menace. A polite menace.",
+    "Mango. I need mango.", "What's the move. It's always a move.",
 ]
-MUTTERING_HIGH = ["Wait. Do fish know they're wet.", "The floor's talking to me. Shut up floor.", "What if the hallway is the class.", "My hands are so far away."]
+MUTTERING_AT = {
+    "skipping": [  # school, in the period of a class he's not in
+        "I should be in class. I ain't gon be.", "What period is it. Fuck it. It's my period.",
+        "I could go to class. I could. I ain't. But I could.", "Halls this empty mean I'm late. Love that for me.",
+    ],
+    "school": [  # school, between classes, before and after
+        "Ninety nine problems and all of them wear hard shoes.", "If I fall down them stairs I'm suing.",
+        "My cane got more phone numbers than me.", "Tap tap tap. Ain't nobody here. Cool.",
+    ],
+    "lunch": [
+        "Lunch. The only class I never miss.", "Somebody finna leave a tray. I can feel it.",
+        "What they serving. Don't tell me. I can smell it.", "Twenty minutes of freedom. Use it wisely Jayden.",
+    ],
+    "home": [
+        "Home. No bells. No hard shoes.", "Mom on the couch again. Living her best life.",
+        "Is it chili again. It's chili again.", "My bed's right there. My bed's calling me.",
+    ],
+    "out": [
+        "Outside. Listen twice. Cross once.", "Ain't no bells out here.", "Cars everywhere. Don't die Jayden.",
+        "Fresh air. Kinda. It smells like a bus.",
+    ],
+}
+MUTTERING_HIGH = ["Wait. Do fish know they wet.", "The floor talking to me. Shut up floor.", "What if the floor is the ceiling.", "My hands are so far away."]
 MUTTERING_PAIGE = ["Paige plays flute. Flute's cool. Flute is so cool.", "Should I text Paige. Don't text Paige. Text Paige.", "What does Paige like. Mango. She thinks nobody knows."]
 MUTTERING_MINE = ["I've got a girlfriend. Me. Jayden.", "Paige thinks I'm funny. Paige has taste.", "I should get Paige something. Something mango."]
 

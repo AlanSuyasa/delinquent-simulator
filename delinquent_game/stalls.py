@@ -2,7 +2,7 @@
 N asks for theirs. In a stall of your own the principal can't see you, unless he hears it or a
 cloud comes over the top."""
 
-from . import chicken, talk
+from . import chicken, story, talk
 
 KIDS = {6: (105.0, 1.25), 4: (150.0, 1.05), 7: (185.0, 1.0)}  # who (boys: it's the boys' bathroom, and 2 is you), and how each of them coughs: pitch and size
 WITHIN = 2.2  # metres a hand reaches, from stall to stall
@@ -150,6 +150,7 @@ class Stalls:
             more = "" if self.told else " Nobody can see you in here, but they can hear a blinker, and a big cloud goes over the top. B shares a hit with the next stall, and N asks for one."
             self.told = True
             s.app.say(f"You lock yourself in {place.name}.{more}")
+            story.event(s, "stall")
 
     def come_out(self):
         s = self.school
@@ -205,6 +206,7 @@ class Stalls:
         self.puff(kid, "blunt" if vape == "kretek" else vape, self.rng.uniform(1.8, 4.2), 0.6)
         s.soon(kid.busy + 0.3, lambda: self.say(kid, talk.STALL_THANKS))
         s.app.say(f"You pass it {self.under}. 40 points.")
+        story.event(s, "pass_it")
 
     def ask(self):
         """Some of theirs."""
@@ -224,6 +226,7 @@ class Stalls:
         self.say(kid, talk.STALL_LEND)
         name = dict(s.engine.vapes())[kid.vape]
         s.app.say(f"A {name} comes {self.under}. Hold Backspace to hit it.")
+        story.event(s, "ask_hit")
 
     def give_back(self, pulled):
         """You've had your hit of it."""

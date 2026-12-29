@@ -42,6 +42,9 @@ def toggle(app):
     if first is not None:
         app.pop_to(app.stack[first - 1])
         return
+    if not app.settings.get("story_done"):  # the story's reward, for every save (the user)
+        app.say("The debug menu opens once you finish the story, in any save.")
+        return
     for s in app.stack:
         if isinstance(s, Scene):
             s.let_go_of_keys()

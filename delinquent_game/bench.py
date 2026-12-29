@@ -369,7 +369,7 @@ def school_menu(app):
             Action("Your friend's ping, from upstairs", pinging(1.5), sound=None),
             Action("Your friend's ping, from downstairs", pinging(0.7), sound=None),
             Action("The principal", adult("principal", ["I'll take that. I've got a whole drawer of these.", "Is that mango? Hand it over."]), sound=None),
-            Action("Your TVI", adult("tvi", ["Not so loud. Start the embosser first, honorable", "There you are. Did anybody follow you?"]), sound=None),
+            Action("Your TVI", adult("tvi", ["Not so damn loud. Start the embosser first honorable.", "There you go. Anybody follow you?"]), sound=None),
             Action("The math teacher", adult("math", ["ex back slash gee ee cue 7.", "This is not a calculator. Give it to me."]), sound=None),
             Action("Dr. McMillan", adult("mcmillan", ["There you are. Grab a seat, we're on the bridge.", "Play it wrong twice, and it's jazz."]), sound=None),
             Action("The machines in the closet", adult("machine", ["Ready. Insert document.", "Seven times eight equals fifty six."]), sound=None),

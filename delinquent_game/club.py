@@ -64,7 +64,7 @@ class Club:
         self.special = r.randrange(2)
         self.visit = r.uniform(35.0, 60.0)
         s.rehearse(talk.RECITE)
-        s.talk("tvi", "Good afternoon, and welcome to braille club! Today's letter is A.", HER, 0.0)
+        s.talk("tvi", "Good afternoon and welcome to braille club! Today letter is A.", HER, 0.0)
         s.soon(4.6, lambda: s.chorus("A. Dot one."))
         return f"{first}She writes you a hall pass."
 
@@ -78,6 +78,9 @@ class Club:
             self.line("tvi", f"Old business. {last}")
             life.plan = []
         s.app.say("The door shuts. The meeting's at the table.", interrupt=False)
+        from . import story
+
+        story.event(s, "club_shut")
 
     def over(self):
         """The last bell. Everybody gets their cut. Returns what to say."""
@@ -241,6 +244,9 @@ class Club:
                 s.day.jobs += JOBS
                 rep.gain(s, rep.SETTLED)
                 s.life.plan = [n, k]  # she'll bring it up next time
+                from . import story
+
+                s.soon(0.5, lambda: story.event(s, "club_item"))
                 self.queue, self.gap = [], 0.8
                 for reply in options[k][1]:
                     self.line(*reply)

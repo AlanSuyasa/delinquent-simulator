@@ -173,6 +173,9 @@ class Drive:
         self.scene.day.score += cash
         self.gap = None
         self.finish(f"The garage. They look at the car, and at the cane, and give you {cash} points. You get a ride back.")
+        from . import story
+
+        self.scene.soon(1.0, lambda: story.event(self.scene, "drove"))
 
     def finish(self, news):
         """Out of the car. Whoever is still chasing you still is."""
