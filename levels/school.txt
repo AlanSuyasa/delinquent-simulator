@@ -31,3 +31,4 @@ door: 34, 3.5, wood, braille club, club
 door: 41, 3.5, wood, science room, science
 door: 51, 3.5, wood, math room, math
 door: 11, 0, wood, music room, music
+door: 7.5, 0, wood, the principal's office, principal

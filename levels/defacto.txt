@@ -1,0 +1,15 @@
+# The De Facto, Big Mark's club at the end of the strip. Everybody's under twenty one.
+name: The De Facto
+room: Gym
+start: 1, 0
+goal: The vape bar, the dance floor, the stage, Big Mark, and the VIP rope at the back.
+
+wall: 0, 0, concrete, the front wall
+floor: 0, 30, 0, concrete
+wall: 30, 0, concrete, the back wall
+spot: 1, 0, wood, the way out, leave
+spot: 6, 0, wood, the vape bar, bar
+spot: 12, 0, wood, the dance floor, dance
+spot: 18, 0, wood, the stage, stage
+spot: 22, 0, wood, Big Mark, bigmark
+spot: 26, 0, glass, the velvet rope to VIP, vip

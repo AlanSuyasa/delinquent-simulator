@@ -152,7 +152,7 @@ class WeekTest(HomeCase):
     def test_a_saturday_is_at_home_with_money(self):
         h = house.morning(Life(), self.rng, Now)
         self.assertIsInstance(h, house.House)
-        self.assertEqual((h.life.money, h.life.home), (20, True))
+        self.assertEqual((h.life.points, h.life.home), (house.ALLOWANCE, True))
         self.app.push(h)
         self.assertIn("Saturday", self.app.speech.last)
 
@@ -198,11 +198,11 @@ class StripTest(OutsideCase):
         press(self.app, "return")
 
     def test_there_and_home_again_keeps_what_you_did(self):
-        self.s.day.score, self.s.day.cash = 90, 33
+        self.s.day.score = 90
         self.at(1.0)
         self.assertIs(self.app.stack[-1], self.o)
         self.home()
-        self.assertEqual((self.life.points, self.life.money), (90, 80 + 33))
+        self.assertEqual(self.life.points, 100 + 90)
 
     def test_the_bench(self):
         self.at(34.0)
@@ -224,7 +224,7 @@ class StripTest(OutsideCase):
         self.assertEqual(self.s.room, "chicken")
         self.at(6.0)
         choose(self.app, "A chicken sandwich")
-        self.assertEqual(self.s.day.cash, 15)
+        self.assertEqual(self.s.day.cash, 100 - strip.MENU[0][1])
         choose(self.app, "Say thank you")
         for _ in range(len(talk.PLEASURE) - 2):
             press(self.app, "return")
@@ -270,7 +270,7 @@ class StripTest(OutsideCase):
         self.s.day.score = 40
         press(self.app, "escape")
         choose(self.app, "Stop here")
-        self.assertEqual((self.app.stack, self.life.points, self.life.money), ([], 40, 100))
+        self.assertEqual((self.app.stack, self.life.points), ([], 100 + 40))
 
 
 class SneakingOutTest(SchoolCase):
@@ -298,6 +298,7 @@ class SneakingOutTest(SchoolCase):
         self.assertEqual((self.day.skipped, self.day.score), (1, 400))
         o.x = 1.0
         press(self.app, "return")
+        choose(self.app, "Back through the bathroom window")
         self.assertIs(self.app.stack[-1], self.s)
         self.assertEqual(self.s.room, "bathroom")
 
@@ -308,6 +309,7 @@ class SneakingOutTest(SchoolCase):
             o = self.out(1)
             o.x = 1.0
             press(self.app, "return")
+            choose(self.app, "Back through the bathroom window")
             ends.add(type(self.app.stack[-1]).__name__)
         self.assertEqual(ends, {"School", "Science"})
 
@@ -368,7 +370,7 @@ class ComputerTest(ClosetCase):
         self.assertIn("still doesn't work", self.app.speech.last)
         choose(self.app, tries[0][0])
         self.assertIs(self.app.stack[-1], self.s)
-        self.assertEqual((self.day.score, self.day.cash), (50, 27))
+        self.assertEqual(self.day.score, closet.FIXED + closet.PAY - closet.BLAME)
         for _ in range(2):
             self.at(closet.COMPUTER)
             choose(self.app, self.s.tickets[0][1][0][0])
@@ -612,3 +614,138 @@ class NewLevelsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MoreOfTheStripTest(StripTest):
+    """The user, 2026-12-27: the smoke shop, the parking lot, the arcade and the car wash."""
+
+    def run_for(self, seconds):
+        for _ in range(int(seconds * 30)):
+            self.app.tick(1 / 30)
+
+    def test_every_place_inside_and_back_out(self):
+        for x, room in ((72.0, "smoke"), (112.0, "arcade"), (128.0, "carwash")):
+            self.at(x)
+            self.assertEqual(self.s.room, room)
+            self.assertIn(self.s.tone, __import__("delinquent_game.app", fromlist=["HUMS"]).HUMS)
+            self.at(1.0)
+            self.assertEqual(self.s.room, "street")
+            self.assertEqual(self.s.x, x)
+
+    def test_nobody_on_the_bench_has_your_voice(self):
+        self.assertNotIn(2, self.s.friends)
+
+    def test_the_clerk_cards_you_and_a_fake_id_gets_past_him(self):
+        self.s.day.cash = 1000
+        self.s.day.gone.add("geekbar")
+        self.at(72.0)
+        self.s.rng = random.Random(1)
+        self.at(5.0)
+        choose(self.app, "A Geek Bar")
+        choose(self.app, "Show him your fake ID")
+        self.assertIn("don't have one", self.app.speech.last)
+        self.s.fake_id = True
+        self.s.rng.random = lambda: 0.0
+        self.at(5.0)
+        choose(self.app, "A Geek Bar")
+        choose(self.app, "Show him your fake ID")
+        self.assertTrue(self.s.day.works("geekbar"))
+        self.assertEqual(self.s.day.cash, 800 + __import__("delinquent_game.strip_places", fromlist=["BOUGHT"]).BOUGHT)
+        self.assertTrue(self.s.got_past)
+
+    def test_pocketing_one_only_while_hes_watching_his_show(self):
+        self.at(72.0)
+        self.s.watching, self.s.show = True, 100.0
+        self.at(9.0)
+        self.assertEqual(self.s.pocketed, 1)
+        self.s.watching = False
+        self.at(9.0)
+        self.run_for(2.0)
+        self.assertIn("smoke", self.s.banned)
+        self.assertEqual(self.s.room, "street")
+        self.at(72.0)
+        self.assertEqual(self.s.room, "street")  # they know you
+
+    def test_kicking_a_parked_car_sets_off_its_alarm_once(self):
+        self.at(89.0)
+        made = [m for m in self.app.engine.made if m[:2] == ("fx", "caralarm")]
+        self.assertEqual(len(made), 1)
+        self.assertGreater(self.s.wanted, 0)
+        self.at(89.0)
+        self.assertEqual(len([m for m in self.app.engine.made if m[:2] == ("fx", "caralarm")]), 1)
+
+    def test_simon_by_ear(self):
+        self.s.day.cash = 50
+        self.at(112.0)
+        self.at(5.0)
+        simon = self.app.stack[-1]
+        self.assertIsInstance(simon, __import__("delinquent_game.strip_places", fromlist=["Simon"]).Simon)
+        keys = {v: k for k, v in __import__("delinquent_game.strip_places", fromlist=["SIMON_KEYS"]).SIMON_KEYS.items()}
+        for _ in range(3):  # three rounds right
+            self.run_for(4.0)
+            self.assertEqual(simon.state, "yours")
+            for tone in list(simon.seq):
+                press(self.app, keys[tone])
+        self.run_for(4.0)
+        wrong = (simon.seq[0] + 1) % 4
+        press(self.app, keys[wrong])
+        self.assertIsNot(self.app.stack[-1], simon)
+        self.assertEqual(self.s.best_simon, 3)
+        self.assertEqual(self.life.points, 40, "a go is ten points")
+
+    def test_whack_a_mole_by_ear(self):
+        from delinquent_game import strip_places
+
+        self.s.day.cash = 50
+        self.at(112.0)
+        self.at(9.0)
+        moles = self.app.stack[-1]
+        self.assertIsInstance(moles, strip_places.Moles)
+        keys = {0: "left", 1: "down", 2: "right"}
+        for _ in range(30 * 31):
+            if self.app.stack[-1] is not moles:
+                break
+            if moles.mole and moles.mole[1] > 0.1:
+                press(self.app, keys[moles.mole[0]])
+            self.app.tick(1 / 30)
+        self.assertIsNot(self.app.stack[-1], moles)
+        self.assertGreaterEqual(moles.hits, 15)
+
+    def test_the_hustler_sells_a_fake_id(self):
+        self.s.day.cash = 400
+        self.at(112.0)
+        self.at(17.0)
+        choose(self.app, "Buy a fake ID")
+        self.assertTrue(self.s.fake_id)
+        self.assertEqual(self.s.day.cash, 100)
+
+    def test_the_car_wash_keys_and_the_equipment_room(self):
+        self.at(128.0)
+        self.at(22.0)
+        self.assertIn("locked", self.app.speech.last)
+        self.at(8.0)
+        self.assertFalse(self.s.keys)  # he's right there
+        self.s.manager_out, self.s.manager_in = True, 30.0
+        self.at(8.0)
+        self.assertTrue(self.s.keys)
+        self.at(22.0)
+        choose(self.app, "Start the tunnel")
+        self.assertIsNotNone(self.s.running)
+        self.at(14.0)
+        self.assertTrue(self.s.soaked)
+        self.at(22.0)
+        choose(self.app, "Get on the car wash's speakers")
+        from delinquent_game import pa
+
+        self.assertIsInstance(self.app.stack[-1], pa.Console)
+        for c in "the lava shield is a scam":
+            press(self.app, "x", char=c)
+        press(self.app, "return")
+        self.run_for(2.0)
+        self.assertEqual(self.s.wash_pa.said, 1)
+        press(self.app, "escape")
+        self.s.manager_in = 0.01  # he comes back to all that
+        self.run_for(3.0)
+        self.assertFalse(self.s.keys)
+        self.assertIn("carwash", self.s.banned)
+        self.assertEqual(self.s.room, "street")

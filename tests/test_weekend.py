@@ -214,17 +214,19 @@ class SundayTest(SundayCase):
         self.run_for(4)
         self.assertGreater(self.app.high, 0.6)
         self.use(5.5)
+        choose(self.app, "What's up?")
         self.run_for(0.2)
         self.assertIn(self.heard()[-1], talk.MOM_HIGH)
+        press(self.app, "escape")
         for name in ("bong0", "bong1", "bong2", "bong3"):
             self.assertTrue(self.made(name), name)
         self.use(family.COUCH)
         self.assertIn("next Sunday", self.app.speech.last)
 
-    def test_only_on_sundays(self):
+    def test_any_day_your_mom_breaks_it_out(self):
         self.life.day = 3
         self.use(family.COUCH)
-        self.assertIn("only comes out on Sunday", self.app.speech.last)
+        self.assertIn("Ask her", self.app.speech.last)
 
     def test_monday_comes_after(self):
         self.app.high = 0.9
@@ -253,7 +255,8 @@ class SisterTest(HouseCase):
         self.assertIsInstance(self.app.stack[-1], phone.FaceToFace)
         choose(self.app, "We did Leviticus")
         self.run_for(2.5)  # after their hello: one line at a time
-        self.assertIn(self.heard()[-1], dict(phone.SISTER.topics)["We did Leviticus. In science"])
+        said = [h for h in self.heard() if h not in talk.MOM_HOME]  # your mom says what's up when you come in
+        self.assertIn(said[-1], dict(phone.SISTER.topics)["We did Leviticus. In science"])
 
 
 class GuitarCase(SundayCase):
@@ -314,8 +317,9 @@ class GuitarTest(GuitarCase):
         self.assertIsNone(self.g.tone)
         self.run_for(8)
         self.assertIn(talk.REEDS, self.heard())
+        before = self.g.day.cash
         choose(self.app, "The warm one")
-        self.assertEqual((self.life.stash, self.g.day.cash), ([[100, 0.95]], 8))
+        self.assertEqual((self.life.stash, self.g.day.cash), ([[100, 0.95]], before - 120))
         self.assertEqual(self.g.tone, "guitar")
 
     def test_you_always_leave_with_a_cable(self):
@@ -461,7 +465,7 @@ class WholeWeekendTest(HomeCase):
         for seed in range(30):
             self.setUp()
             rng = self.rng = random.Random(seed)
-            life = Life(day=1 + seed % 2, home=True, jar=3, met_jar=True, money=60, kreteks=seed % 3, cooked=0)
+            life = Life(day=1 + seed % 2, home=True, jar=3, met_jar=True, points=600, kreteks=seed % 3, cooked=0)
             self.app.push(house.House(life, None, "", rng, Now))
             down = set()
             for _ in range(4000):

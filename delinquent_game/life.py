@@ -1,4 +1,4 @@
-"""What lasts from one day to the next: the money in your shoebox, your name in the clique, what
+"""What lasts from one day to the next: the points in your shoebox, your name in the clique, what
 you've bought, and tomorrow's news sounder. Nothing counts until you get it home.
 """
 
@@ -9,7 +9,8 @@ from pathlib import Path
 from .places import yours
 
 SAVE_FILE = yours() / "save.json"
-LUNCH_MONEY = 20
+LUNCH_MONEY = 200  # points your mom gives you for a school day: she's rich
+DOLLAR = 10  # points to a dollar, for saves from before points were the money (2026-12-28)
 JAR = 6  # blunts in a full jar
 WEEK = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 MONDAY = WEEK.index("Monday")
@@ -18,10 +19,10 @@ MONDAY = WEEK.index("Monday")
 RANKS = [(0, "the new kid"), (15, "a runner"), (45, "a regular"), (100, "a jugg"), (180, "her right hand"), (300, "the boss of braille club")]
 
 SHOP = {  # id: (name, price, what it does)
-    "case": ("A padded case for the jar", 40, "Your paprika never breaks"),
-    "speakers": ("Studio speakers", 60, "Your news sounder scores half as much again"),
-    "cane": ("A steel cane", 80, "You win fights one hit sooner"),
-    "pocket": ("A hidden pocket", 100, "Anybody who robs you only finds half"),
+    "case": ("A padded case for the jar", 400, "Your paprika never breaks"),
+    "speakers": ("Studio speakers", 600, "Your news sounder scores half as much again"),
+    "cane": ("A steel cane", 800, "You win fights one hit sooner"),
+    "pocket": ("A hidden pocket", 1000, "Anybody who robs you only finds half"),
 }
 
 
@@ -29,7 +30,6 @@ SHOP = {  # id: (name, price, what it does)
 class Life:
     day: int = 1
     began: int = 0  # which day of the week day 1 was: a Monday now, but a Saturday in older saves
-    money: int = 0
     points: int = 0
     today: int = 0  # points brought home today
     best_points: int = 0
@@ -38,6 +38,17 @@ class Life:
     met_jar: bool = False  # whether she has given you one
     left: dict = field(default_factory=dict)  # percent in each vape
     gone: list = field(default_factory=list)
+    juice: dict = field(default_factory=dict)  # e-juice bottle: milliliters left
+    tanks: dict = field(default_factory=dict)  # refillable vape: the bottle in its pod
+    dial: int = 0  # the Boutiq Switch's tank
+    rep: int = 0  # what the whole school thinks of you (rep.py)
+    fight_club: int = 0  # rungs of the locker room's ladder you've beaten (fightclub.py)
+    gear: list = field(default_factory=list)  # what you've bought at Guitar Center (career.GEAR)
+    music: dict = field(default_factory=dict)  # instrument: how good you are at it, 0 to 100
+    practiced: dict = field(default_factory=dict)  # instrument: [day, how much you got better that day]
+    gigged: int = 0  # the day you last played the De Facto's stage
+    busked: list = field(default_factory=list)  # [day, points thrown in that day]
+    vip: dict = field(default_factory=dict)  # the De Facto: "until" the wristband's last day, "day" and what you've "done" in VIP that day
     strikes: int = 0
     owned: list = field(default_factory=list)
     song: dict = None  # the sounder for tomorrow's news
@@ -51,10 +62,12 @@ class Life:
     ious: int = 0  # from your sister
     cooked: int = 0  # the last day you made dinner
     passed: int = 0  # and the last day the bong went round
+    mom_money: int = 0  # the last day your mom handed you some of the alimony
     week_longest: float = 0.0  # your best hit this week, in seconds
     state: int = 0  # how many times the state has called about a student
     coast: str = ""  # what they last heard
     plan: list = field(default_factory=list)  # the last thing braille club settled: [which, how]
+    agenda: list = field(default_factory=list)  # braille club's agenda items, in the order they last came up
     chicken: int = 0  # how many you've beaten, lung for lung
     braille: float = 0.0  # your best time on the braille typewriter
     home: bool = False  # whether you've got in from school today
@@ -73,6 +86,8 @@ class Life:
                 default = getattr(life, k, None)
                 if k in known and (default is None and isinstance(v, (dict, type(None))) or type(v) is type(default)):
                     setattr(life, k, v)
+            if isinstance(saved.get("money"), int):  # dollars, from before points were the money
+                life.points += saved["money"] * DOLLAR
         except (OSError, ValueError, AttributeError):
             pass
         return life
@@ -128,17 +143,19 @@ class Life:
         self.week_longest = max(self.week_longest, round(day.longest, 1))
         self.today = day.score
         self.points += day.score
-        self.money += day.cash
         self.jobs += day.jobs
         self.jar += day.jar
-        self.left, self.gone, self.strikes = dict(day.left), sorted(day.gone), day.strikes
+        self.left, self.gone, self.strikes = {k: v for k, v in day.left.items() if k not in ("blunt", "kretek")}, sorted(day.gone), day.strikes
+        self.juice, self.tanks, self.dial = dict(day.juice), dict(day.tanks), day.dial
+        self.rep += day.rep
+        day.rep = 0
         self.home = True
-        said = f"You're home. {day.score} points and {day.cash} dollars, safe."
+        said = f"You're home. {day.score} points, safe. {self.points} saved."
         if day.jar:
             said += " And one jar of paprika."
         if self.rank > before:
             said += f" You've moved up. To the clique you're {RANKS[self.rank][1]} now."
-        day.score = day.cash = day.jobs = day.jar = 0
+        day.score = day.jobs = day.jar = 0
         self.best_points = max(self.best_points, self.points)
         self.save()
         return said
@@ -148,6 +165,9 @@ class Life:
         self.points += day.score
         self.today += day.score
         self.left = {k: v for k, v in day.left.items() if k not in ("blunt", "kretek")}
+        self.juice, self.tanks, self.dial = dict(day.juice), dict(day.tanks), day.dial
+        self.rep += day.rep
+        day.rep = 0
         if self.strikes and not day.caught_today:
             self.strikes -= 1
         self.best_points = max(self.best_points, self.points)
@@ -158,12 +178,21 @@ class Life:
 
     def expelled(self):
         """All of it, gone. Only the record stays."""
-        fresh = Life(began=MONDAY, best_points=max(self.best_points, self.points), path=self.path)
+        fresh = Life(began=MONDAY, best_points=max(self.best_points, self.points), rep=self.rep, path=self.path)  # your rep follows you
         for f in fields(self):
             setattr(self, f.name, getattr(fresh, f.name))
         self.save()
 
     def pocket(self):
-        """What you leave the house with. Your mom makes up the rest."""
-        self.money -= min(self.money, LUNCH_MONEY)
+        """What you leave the house with on a school day: your mom's lunch money, in points.
+        Everything else you buy comes out of what's on you, then your savings (Day.cash)."""
         return LUNCH_MONEY
+
+    @property
+    def money(self):
+        """There's no money any more, only points (the user, 2026-12-28)."""
+        return self.points
+
+    @money.setter
+    def money(self, value):
+        self.points = value

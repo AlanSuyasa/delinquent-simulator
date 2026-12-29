@@ -5,20 +5,20 @@ It's braille club for a few seconds, and then the door shuts. After that it's a 
 around in, like the TVI's office. Nothing in it can go wrong.
 """
 
-from . import talk
+from . import cerence, rep, talk
 from .science import pick
 from .subtitles import said_by
 
 LESSON = 7.0  # seconds of actual braille club, until the door shuts
-ITEMS = 5  # on the agenda each day
+ITEMS = (5, 7)  # on the agenda each day: the ones you've heard least lately (life.agenda)
+ON_THE_MAP, COUNTS = 5, 5  # things on the map, and ways to make Devin lose count, each day
 POINTS, JOBS = 30, 4  # for deciding something, and what it's worth to the clique
-CUT = 10  # dollars each, for every item you settled
+CUT = 100  # points each, for every item you settled
 MOVED = 15  # points for moving something on the map
 STAYS = 8.0  # seconds the principal stands there
 MIST = 50  # points for a hit while he does
 DOOR, LOOKOUT, HER, MAP, BROWNIES, COUNT = 1.0, 3.4, 7.8, 11.0, 14.5, 18.0  # where things are in the room
 SEATS = {0: COUNT, 2: 6.0, 3: BROWNIES - 1, 4: MAP - 1, 6: LOOKOUT, 7: 8.8, "tvi": HER}  # who's in it, and where
-LAST_COUNT = len(talk.COUNTING)
 
 
 class Club:
@@ -44,6 +44,8 @@ class Club:
         self.special = 0  # which plate of brownies is the other kind
         self.eaten = set()
         self.counted = 0  # how many times you've made Devin lose count
+        self.things = []  # today's things on the map
+        self.counts = []  # and today's ways to throw Devin off
 
     # ----------------------------------------------------------------- coming and going
 
@@ -56,7 +58,9 @@ class Club:
         if self.met:
             return f"{first}They're still at it."
         self.met = True
-        self.agenda = r.sample(range(len(talk.AGENDA)), ITEMS)
+        self.agenda = fresh(s.life, r)
+        self.things = r.sample(talk.THINGS, ON_THE_MAP)
+        self.counts = r.sample(talk.COUNTING, COUNTS)
         self.special = r.randrange(2)
         self.visit = r.uniform(35.0, 60.0)
         s.rehearse(talk.RECITE)
@@ -85,9 +89,9 @@ class Club:
             return ""
         self.paid = True
         cut = CUT * self.settled
-        self.school.day.cash += cut
+        self.school.day.score += cut
         self.school.engine.page(**self.school.heard(HER, 0.0, 0.5))
-        return f"Everybody gets a worksheet with their cut folded in it. Yours is {cut} dollars."
+        return f"Everybody gets a worksheet with their cut folded in it. Yours is {cut} points."
 
     # ----------------------------------------------------------------- time
 
@@ -119,7 +123,8 @@ class Club:
         if not make:
             s.app.say(text, interrupt=False)
             return
-        sound = s.reader.ahead(make, text, who, s.rng.randrange(1 << 32)) if grown else s.voice(text, who)
+        voice = cerence.tuba(s.app) if who == 2 else who  # 2 was Jayden's voice too
+        sound = s.reader.ahead(make, text, who, s.rng.randrange(1 << 32)) if grown else s.voice(text, voice)
         self.queue.append((said_by(sound, s.name(who), text), SEATS[who], loud * s.app.setting("adults" if grown else "kids")))
 
     def speak(self, dt):
@@ -234,6 +239,7 @@ class Club:
                 self.settled += 1
                 s.day.score += POINTS
                 s.day.jobs += JOBS
+                rep.gain(s, rep.SETTLED)
                 s.life.plan = [n, k]  # she'll bring it up next time
                 self.queue, self.gap = [], 0.8
                 for reply in options[k][1]:
@@ -279,7 +285,7 @@ class Club:
 
         s.choose(
             "A map of the school, in felt and pushpins. You can feel where everything is.",
-            *[(f"{t}, {self.where.get(t, at)}", lift(t)) for t, at in talk.THINGS],
+            *[(f"{t}, {self.where.get(t, at)}", lift(t)) for t, at in self.things or talk.THINGS[:ON_THE_MAP]],
             ("Leave it alone", lambda: "You leave it alone."),
         )
 
@@ -315,10 +321,11 @@ class Club:
         s = self.school
         if self.busy():
             return
-        if self.counted >= LAST_COUNT:
+        counts = self.counts or talk.COUNTING[:COUNTS]
+        if self.counted >= len(counts):
             s.app.say("Devin's writing down a number. It isn't a number of anything.")
             return
-        you, him = talk.COUNTING[self.counted]
+        you, him = counts[self.counted]
         self.counted += 1
         s.day.score += 10
         s.app.say(f"{you} 10 points.")
@@ -334,6 +341,19 @@ class Club:
             s.chorus("Ohhh!")
         elif not self.queue:
             self.line(*pick(s.rng, talk.CLUB_HITS))
+
+
+def fresh(life, rng):
+    """Today's agenda: the items you've heard least lately, so it's all of them before any comes back.
+    life.agenda is the order they were last brought up in, oldest first."""
+    heard = [n for n in life.agenda if 0 <= n < len(talk.AGENDA)]
+    never = [n for n in range(len(talk.AGENDA)) if n not in heard]
+    rng.shuffle(never)
+    want = rng.randint(*ITEMS)
+    today = (never + heard)[:want]
+    rng.shuffle(today)
+    life.agenda = [n for n in heard if n not in today] + today
+    return today
 
 
 def old_business(life):

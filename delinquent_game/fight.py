@@ -4,14 +4,22 @@ guard, or get yours in first. Control hits with what's in your hand: the cane, w
 further, or your fists, which are quicker. At night, with the gun, it fires instead, and they run.
 W changes what's in your hand. Hits in a row make a combo.
 
-The hits, swings and the gun are recordings from sounds.dat.
+Harder and longer (the user, 2026-12-28: "right now it's just spam spam tap tap done"): you both have
+health, and you have breath. Every swing costs breath, a miss costs more, and out of breath you can
+only wait. They don't only punch: a scuff is a quick jab, a stomp is a hook that hits twice as hard,
+and sometimes it's a jab then a hook. After you land one they may cover up (you hear their arms
+come up): hits on them then are blocked, and the third one blocked, they punish it. Guarding a
+hook leaves them open, and a hit then counts twice.
+
+The hits and swings are recordings from sounds.dat: a fist swing is fists.ogg with one of the
+playerswings (the user liked both). The gun is the engine's made pistol.
 """
 
-from . import talk
+from . import rep, talk
 from .play import UNIT
 
-THEIR_HITS = 4  # it takes this many to win
-YOUR_HITS = 4  # and this many to lose
+THEIR_HITS = 12  # it takes this much of yours to win (a Foe can be tougher)
+YOUR_HITS = 10  # and this much of theirs to lose: a jab is 1, a hook 2
 OPEN = 1.0  # seconds they're open after you guard their punch
 BUSTED = 45.0  # seconds before the noise brings the principal
 START = 2.0  # how far off they start
@@ -23,6 +31,17 @@ STEP = 0.4  # seconds between their steps
 YOUR_STEP = 0.3
 COMBO, COMBO_GAP = 3, 1.3  # this many hits, none of them further apart than this
 COMBO_POINTS = 30
+BREATH = 100.0
+COST = {"cane": 24.0, "fists": 15.0}  # breath a swing takes
+MISS, BLOCKED = 12.0, 6.0  # and more for a miss, or a hit they blocked
+CATCH = 18.0  # breath a second back, once you've stopped swinging for a moment
+CATCH_AFTER = 0.5
+GUARD_COST = 7.0  # breath a second, holding a guard
+JAB = (0.42, 0.55)  # seconds from the scuff to the jab
+HOOK, DOUBLE = 0.5, 0.2  # how often it's a hook, and how often a jab then a hook
+COVER = (1.2, 2.2)  # seconds they cover up
+COVER_CHANCE, COVER_MORE = 0.2, 0.2  # chance they cover after a hit, more for each in a row
+PUNISH = 3  # blocked this many times and they hit you straight back
 
 class Foe:
     """Who you're fighting, and what it's for."""
@@ -71,18 +90,18 @@ class Bully(Foe):
 
     def won(self):
         day = self.scene.day
-        cash = self.rng.randrange(5, 16)
-        day.score += 150
-        day.cash += cash
+        cash = 10 * self.rng.randrange(5, 16)
+        day.score += 150 + cash
         day.fights += 1
+        rep.gain(self.scene, rep.FIGHT)
         self.scene.chorus("Ohhh!")
-        return f"You win. 150 points, and {cash} dollars fell out of somebody's pocket."
+        return f"You win. 150 points, and {cash} more fell out of somebody's pocket."
 
     def lost(self):
         day = self.scene.day
-        cash = min(day.cash, 10)
-        day.cash -= cash
-        return f"You're on the floor. It cost you {cash} dollars." if cash else "You're on the floor, and you didn't even have any money."
+        cash = min(day.score, 100)  # out of your pockets, not your shoebox
+        day.score -= cash
+        return f"You're on the floor. It cost you {cash} points." if cash else "You're on the floor, and you didn't even have any points on you."
 
 
 class Fight:
@@ -90,7 +109,7 @@ class Fight:
         self.school = scene  # wherever it is
         self.foe = foe or Bully(scene)
         self.rng = scene.rng
-        self.needed = THEIR_HITS - scene.life.has("cane")
+        self.needed = getattr(self.foe, "tough", THEIR_HITS) - scene.life.has("cane")
         self.state = "closing"  # theirs: closing, winding (the stomp), resting, open (you guarded it)
         self.wait = 1.0  # seconds left in it
         side = getattr(scene, "facing", 1) or 1
@@ -106,6 +125,14 @@ class Fight:
         self.move_wait = 0.0
         self.hits = []  # when your last hits landed, for combos
         self.taken = self.given = self.round = 0
+        self.breath = BREATH
+        self.rest = 0.0  # seconds since your last swing
+        self.blown = False  # whether you've been told you're out of breath
+        self.kind = "hook"  # what's coming: "jab" or "hook"
+        self.then = None  # a hook after this jab
+        self.covering = 0.0  # seconds more they've got their arms up
+        self.blocked = 0  # your hits on their arms, this time
+        self.in_a_row = 0
         self.seconds = 0.0
         self.chant = 1.5
         self.shoes = 0.0
@@ -117,7 +144,8 @@ class Fight:
         self.school.fighting = True
         guns = " W changes it, and at night that's the gun." if "gun" in self.weapons() else " W changes it."
         app.say(f"Fight. They're {self.where()}. Left and Right move. Control hits with {NAMES[self.weapon]}.{guns} "
-                "Hold Space to guard. A stomp means a punch is coming: get out of reach, guard it, or hit them first. Tab says where they are. Escape backs down.")
+                "Hold Space to guard. A scuff is a quick jab, a stomp a big hook: get out of reach, guard it, or hit them first. "
+                "Every swing costs breath. When their arms come up they're covering: wait. Tab says where they are and how you're doing. Escape backs down.")
 
     def resume(self, app):
         pass
@@ -176,7 +204,8 @@ class Fight:
                 self.dat("stpdraw", self.school.x, 0.4)
             app.say(f"{NAMES[self.weapon].capitalize()}.")
         elif n == "tab":
-            app.say(f"They're {self.where()}. You can take {YOUR_HITS - self.taken} more. They can take {max(0, self.needed - self.given)} more.")
+            covering = " They're covering up." if self.covering > 0 else ""
+            app.say(f"They're {self.where()}.{covering} You can take {YOUR_HITS - self.taken} more. They can take {max(0, self.needed - self.given)} more. Your breath, {round(self.breath)} percent.")
 
     def key_up(self, app, key):
         n = key.name
@@ -203,31 +232,69 @@ class Fight:
         floor = s.level.floor_at(s.x, s.height)
         self.engine.step(floor.material if floor else "tile", "sneakers", 0.6)
 
+    def swing_sound(self, x, loud, fists):
+        """A swing: a playerswing, and with fists fists.ogg at the same time."""
+        self.dat(f"playerswing{self.rng.randint(1, 7)}", x, loud)
+        if fists:
+            self.dat("fists", x, loud)
+
     def attack(self):
         if self.ready > 0:
             return
-        self.ready = RECOVER[self.weapon]
         s = self.school
         if self.weapon == "gun":
+            self.ready = RECOVER["gun"]
             self.shoot()
             return
-        self.dat(f"playerswing{self.rng.randint(1, 7)}", s.x + self.facing * 0.5, 0.45)
+        cost = COST[self.weapon]
+        if self.breath < cost:
+            if not self.blown:
+                self.blown = True
+                self.app.say("You're out of breath. Back off and breathe.", interrupt=False)
+            return
+        self.ready = RECOVER[self.weapon]
+        self.breath -= cost
+        self.rest = 0.0
+        self.swing_sound(s.x + self.facing * 0.5, 0.45, self.weapon == "fists")
         if self.facing != self.toward() or self.away() > REACH[self.weapon] + 1e-6:
             self.ready += 0.2  # swinging at nothing leaves you open
+            self.breath = max(0.0, self.breath - MISS)
+            self.in_a_row = 0
+            return
+        if self.covering > 0:
+            self.block()
             return
         self.land()
 
+    def block(self):
+        """Your hit on their arms."""
+        self.blocked += 1
+        self.breath = max(0.0, self.breath - BLOCKED)
+        self.in_a_row = 0
+        self.engine.tap("ladder", 0.5, **self.at(self.x, 0.6))
+        self.dat(f"body{self.rng.randint(1, 6)}", self.x, 0.25)
+        if self.blocked >= PUNISH:  # you kept swinging into it
+            self.covering, self.blocked = 0.0, 0
+            self.kind, self.then = "jab", None
+            self.state, self.wait = "winding", 0.25
+            self.engine.step("tile", "sneakers", 0.6, **self.at(self.x, 0.6))
+
     def land(self):
         s = self.school
+        double = self.state == "open"  # you guarded their hook, and they're wide open
         if self.weapon == "fists":
             self.dat(f"fistshit{self.rng.randint(1, 34)}", self.x, 0.6)
         else:
             self.engine.tap("ladder", 1.0, **self.at(self.x, 0.8))  # aluminum on somebody
             self.dat(f"body{self.rng.randint(1, 6)}", self.x, 0.55)
         self.engine.thud(0.6, **self.at(self.x, 0.8))
-        self.given += 1
-        if self.state == "winding":
+        self.given += 2 if double else 1
+        self.in_a_row += 1
+        if self.state == "winding" and self.kind == "hook":
             self.state, self.wait = "resting", 0.8  # you got yours in first
+            self.then = None
+        elif self.state != "winding" and self.given < self.needed and self.rng.random() < COVER_CHANCE + COVER_MORE * (self.in_a_row - 1):
+            self.cover_up()
         self.shove(0.5 if self.weapon == "cane" else UNIT)
         now = self.seconds
         self.hits = [t for t in self.hits if now - t <= COMBO_GAP * (COMBO - 1)] + [now]
@@ -273,8 +340,23 @@ class Fight:
     # ----------------------------------------------------------------- theirs
 
     def warning(self):
-        """Seconds from the stomp to the punch."""
+        """Seconds from the stomp to the hook."""
         return max(0.55, 1.05 - 0.06 * self.round)
+
+    def cover_up(self):
+        """Their arms come up."""
+        self.covering, self.blocked = self.rng.uniform(*COVER), 0
+        self.state, self.wait = "resting", self.covering
+        self.engine.swish(**self.at(self.x, 0.5))
+
+    def breathe(self, dt):
+        self.rest += dt
+        if self.guarding:
+            self.breath = max(0.0, self.breath - GUARD_COST * dt)
+        elif self.rest >= CATCH_AFTER:
+            self.breath = min(BREATH, self.breath + CATCH * dt)
+            if self.breath >= 50:
+                self.blown = False
 
     def update(self, app, dt):
         self.school.world(dt)
@@ -285,6 +367,9 @@ class Fight:
         if self.over:
             return
         self.ready = max(0.0, self.ready - dt)
+        self.breathe(dt)
+        if self.covering > 0:
+            self.covering = max(0.0, self.covering - dt)
         if self.moving:
             self.move_wait -= dt
             if self.move_wait <= 0:
@@ -303,23 +388,44 @@ class Fight:
                 self.engine.step(floor.material if floor else "tile", "boots", 0.7, **self.at(self.x, 0.6))
             else:
                 self.round += 1
-                self.state, self.wait = "winding", self.warning()
-                floor = s.level.floor_at(self.x, s.height)
-                self.engine.step(floor.material if floor else "tile", "boots", 1.0, **self.at(self.x, 1.0))  # the stomp
+                r = self.rng.random()
+                if r < DOUBLE:
+                    self.wind("jab", then="hook")
+                else:
+                    self.wind("hook" if r < DOUBLE + HOOK else "jab")
         elif self.state == "winding":
             self.punch()
 
+    def wind(self, kind, then=None):
+        """The tell: a scuff for a jab, a stomp for a hook."""
+        s = self.school
+        self.kind, self.then = kind, then
+        floor = s.level.floor_at(self.x, s.height)
+        material = floor.material if floor else "tile"
+        if kind == "hook":
+            self.state, self.wait = "winding", self.warning()
+            self.engine.step(material, "boots", 1.0, **self.at(self.x, 1.0))  # the stomp
+        else:
+            self.state, self.wait = "winding", self.rng.uniform(*JAB)
+            self.engine.step(material, "sneakers", 0.55, **self.at(self.x, 0.6))  # the scuff
+
     def punch(self):
         s = self.school
-        self.dat(f"playerswing{self.rng.randint(1, 7)}", self.x, 0.6)
+        self.swing_sound(self.x, 0.6, True)
+        follow = self.then
         if self.away() > THEIR_REACH + UNIT + 1e-6:
             self.state, self.wait = "resting", self.rng.uniform(0.6, 1.2)  # you got out of the way
             return
         if self.guarding and self.facing == self.toward():
             self.engine.tap("ladder", 0.8, **self.at(s.x + self.toward() * 0.3, 0.9))
-            self.state, self.wait = "open", OPEN
+            if follow:
+                self.wind(follow)
+            elif self.kind == "hook":
+                self.state, self.wait = "open", OPEN
+            else:
+                self.state, self.wait = "resting", self.rng.uniform(0.5, 0.9)  # a jab doesn't leave them open
             return
-        self.taken += 1
+        self.taken += 2 if self.kind == "hook" else 1
         self.dat(f"hit{self.rng.randint(1, 7)}", s.x + self.toward() * 0.2, 0.6)
         self.engine.thud(1.0, **self.at(s.x + self.toward() * 0.2, 1.0))
         self.foe.struck()
@@ -327,9 +433,13 @@ class Fight:
             self.finish(self.foe.lost())
             self.jayden("fight_lost")
             return
-        if self.taken == YOUR_HITS - 1:
-            self.app.say("One more and you're down.", interrupt=False)
-        self.state, self.wait = "resting", self.rng.uniform(1.2, 2.0)
+        if YOUR_HITS - self.taken <= 2 and not getattr(self, "warned", False):
+            self.warned = True
+            self.app.say("You're hurt. One more good one and you're down.", interrupt=False)
+        if follow:
+            self.wind(follow)
+            return
+        self.state, self.wait = "resting", self.rng.uniform(1.0, 1.8)
 
     def noise(self, dt):
         """Everybody is chanting, and somebody is going to hear it."""

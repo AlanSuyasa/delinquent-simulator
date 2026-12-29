@@ -7,11 +7,14 @@
 pub mod body;
 pub mod cane;
 pub mod cars;
+pub mod club;
 pub mod grownups;
+pub mod gun;
 pub mod gym;
 pub mod kitchen;
 pub mod material;
 pub mod music;
+pub mod pa;
 pub mod preacher;
 pub mod rooms;
 pub mod school;
@@ -19,6 +22,7 @@ pub mod scuffle;
 pub mod sounder;
 pub mod steps;
 pub mod street;
+pub mod strip;
 pub mod synth;
 pub mod vape;
 

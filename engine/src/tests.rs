@@ -416,6 +416,21 @@ fn the_piano_is_in_tune_and_the_band_goes_round() {
 }
 
 #[test]
+fn everything_on_the_strip_plays() {
+    let mut names: Vec<String> = crate::strip::FX.iter().map(|(n, _)| n.to_string()).collect();
+    names.extend((0..4).map(|k| format!("arc_tone{k}")));
+    names.extend((0..3).flat_map(|k| [format!("arc_pop{k}"), format!("arc_duck{k}")]));
+    for n in ["arc_buzz", "arc_start", "arc_lose", "arc_miss", "arc_tick", "arc_jackpot", "arc_prize", "arc_attract"] {
+        names.push(n.to_string());
+    }
+    for seed in 0..3 {
+        for name in &names {
+            assert_sound(&street::fx(name, &mut Rng::new(seed)).unwrap(), name);
+        }
+    }
+}
+
+#[test]
 fn everything_in_the_gym_and_the_band_hall_plays() {
     for seed in 0..4 {
         for (name, _) in gym::FX {
@@ -599,5 +614,48 @@ fn ringing_many_modes_at_once_sounds_the_same_as_one_at_a_time() {
         let top = crate::synth::peak(&slow);
         let off = fast.iter().zip(&slow).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
         assert!(off < 1e-3 * top, "{n} modes: off by {off}, of {top}");
+    }
+}
+
+#[test]
+fn the_club_and_the_guitars_play() {
+    for seed in 0..3 {
+        for (name, _) in crate::club::FX {
+            if !name.starts_with("defacto") {
+                assert_sound(&street::fx(name, &mut Rng::new(seed)).unwrap(), name);
+            }
+        }
+        for m in [40, 52, 64, 76] {
+            for kind in ["gtr", "egtr", "pwr"] {
+                assert_sound(&street::fx(&format!("{kind}{m}"), &mut Rng::new(seed)).unwrap(), kind);
+            }
+        }
+    }
+    assert!(street::fx("gtr999", &mut Rng::new(1)).is_none());
+    for name in ["defacto", "defacto_out"] {
+        let x = street::fx(name, &mut Rng::new(2)).unwrap();
+        assert!(x.iter().all(|s| s.is_finite()) && peak(&x) > 0.5 && peak(&x) < 1.0, "{name}");
+        let long = crate::club::BARS as f32 * 4.0 * 60.0 / crate::club::TEMPO;
+        assert!((x.len() as f32 / SR - long).abs() < 0.01, "{name} is {} s", x.len() as f32 / SR);
+        let jump = (x[0] - x[x.len() - 1]).abs();
+        assert!(jump < 0.05, "{name} clicks when it goes round: {jump}");
+    }
+}
+
+#[test]
+fn a_plucked_string_is_in_tune() {
+    for midi in [40.0f32, 52.0, 64.0] {
+        let x = crate::club::pluck(midi, 1.0, 0.2, 3.0, &mut Rng::new(1));
+        let f0 = 440.0 * 2f32.powf((midi - 69.0) / 12.0);
+        let near = |cents: f32| {
+            let w = std::f32::consts::TAU * f0 * 2f32.powf(cents / 1200.0) / SR;
+            let (mut a, mut b) = (0.0, 0.0);
+            for (i, s) in x.iter().take(SR as usize / 2).enumerate() {
+                a += s * (w * i as f32).cos();
+                b += s * (w * i as f32).sin();
+            }
+            (a * a + b * b).sqrt()
+        };
+        assert!(near(0.0) > 2.0 * near(60.0) && near(0.0) > 2.0 * near(-60.0), "{midi}");
     }
 }

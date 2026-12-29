@@ -7,6 +7,7 @@ someone counts once a day; enough of it and they'll give you their number, and t
 phone. Good friends do you a favor once a day: each one their own.
 """
 
+from . import rep
 from .phone import Contact
 
 NUMBER_AT = 3  # days of talking before they'll give you their number
@@ -152,7 +153,7 @@ def talking(scene, mate):
     def number(scene):
         if f["number"]:
             return ["You've already got it. Check your phone.", "You have it. I'm in there. Scroll."]
-        if f["talks"] < NUMBER_AT:
+        if f["talks"] < NUMBER_AT - rep.has(scene, 1):
             return ["I don't know you like that yet.", "Maybe. Talk to me more first. Like on a different day."]
         f["number"] = True
         scene.app.phone.meet(life)
@@ -167,7 +168,14 @@ def talking(scene, mate):
         f["favor"] = life.day
         return [said]
 
-    topics = [*base.topics, ("Can I get your number?", number)]
+    def give(scene):
+        said = rep.give(scene, c.cid)
+        if scene.day and c.cid in scene.day.given and f.get("gift") != life.day:
+            f["gift"] = life.day  # a present counts as a day of talking
+            f["talks"] += 1
+        return said
+
+    topics = [*base.topics, ("Can I get your number?", number), ("Give them the vape in your hand", give)]
     if f["talks"] >= FRIENDS_AT:
         topics.append((c.favor[0], favor))
     return Contact(c.cid, base.name, c.voice, base.hello, c.texts, topics)

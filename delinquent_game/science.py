@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from medbox_engine.menu import Action, Info, Menu, Submenu
 
-from . import bench, bible
+from . import bench, bible, vapes
 from . import classmates
 from .classmates import SEATS, Classmates
 from .day import STRIKES, WORTH
@@ -159,7 +159,7 @@ class Science:
     KEYS = KEYS
     OPENING, WARNINGS, CAUGHT = OPENING, WARNINGS, CAUGHT
     OPENED = "He told you to open your books."
-    PASS = "They have both your vapes. He writes you a pass to go and see your TVI about your choices."
+    PASS = "They have all your vapes. He writes you a pass to go and see your TVI about your choices."
     HE, TAKES = "He's", "He takes the"
     RISKY = ("staring", "walking", "warning")  # when he can see you
     CHATTY = ("reading", "page", "grading")  # when anybody dares to whisper
@@ -290,7 +290,7 @@ class Science:
         elif n == "backspace":
             self.pull()
         elif n == "v":
-            self.change_vape()
+            self.change_vape(-1 if key.shift else 1)
         elif n == "t":
             self.talk_to_neighbor()
         elif n == "p":
@@ -609,7 +609,7 @@ class Science:
                 self.day.hall_pass = True
                 self.finish(self.PASS)
             else:
-                self.finish("Both your vapes are gone.")
+                self.finish("All your vapes are gone.")
             return True
         return False
 
@@ -751,7 +751,8 @@ class Science:
     # ----------------------------------------------------------------- you
 
     def vapes(self):
-        return [(i, name) for i, name in self.engine.vapes() if i not in self.gone]
+        owned = self.day.left if self.day else vapes.START  # the ones you have (vapes.owned)
+        return [(i, name) for i, name in self.engine.vapes() if i in owned and i not in self.gone]
 
     def current(self):
         """The vape in your hand: your choice, unless he has taken it."""
@@ -759,15 +760,15 @@ class Science:
         have = [i for i, _ in self.vapes()]
         return chosen if chosen in have else have[0] if have else None
 
-    def change_vape(self):
+    def change_vape(self, way=1):
         have = self.vapes()
         if len(have) < 2:
-            self.app.say(f"You only have the {have[0][1]} left." if have else "He has them both.")
+            self.app.say(f"You only have the {have[0][1]} left." if have else "He has them all.")
             return
-        ids = [i for i, _ in self.engine.vapes()]
-        i = (ids.index(self.current()) + 1) % len(ids)
-        self.app.set_setting("vape", i)
-        self.app.say(self.engine.vapes()[i][1])
+        mine = [i for i, _ in have]
+        now = mine[(mine.index(self.current()) + way) % len(mine)]
+        self.app.set_setting("vape", [i for i, _ in self.engine.vapes()].index(now))
+        self.app.say(dict(have)[now])
 
     def pull(self):
         vape = self.current()
@@ -810,7 +811,7 @@ class Science:
         if self.day:
             points = self.day.hit(self.vape, self.pulled, self.risk * self.app.focus(), blinker)
         else:
-            points = round(self.pulled * WORTH[self.vape] * self.risk * self.app.focus() * (1.5 if blinker else 1.0))
+            points = round(self.pulled * (vapes.worth(self.day, self.vape) if self.day and self.vape in vapes.VAPES else WORTH[self.vape]) * self.risk * self.app.focus() * (1.5 if blinker else 1.0))
         self.score += points
         self.hits += 1
         self.longest = max(self.longest, self.pulled)

@@ -7,9 +7,10 @@ your save. The menu can put that back.
 import random
 
 from medbox_engine.app import Key
-from medbox_engine.menu import Action, Info, Menu, Submenu, Toggle
+from medbox_engine.menu import Action, Info, Menu, Submenu, TextEntry, Toggle
 
 from . import chicken, closet, family, house, sounder, stalls, talk
+from . import vapes as catalog
 from .crowd import HELP_TIME
 from .day import Day
 from .drive import Drive
@@ -34,7 +35,7 @@ def toggle(app):
     if not app.stack:
         return
     top = app.stack[-1]
-    if isinstance(top, sounder.Tune):  # Delete makes a rest there
+    if isinstance(top, (sounder.Tune, TextEntry)):  # Delete makes a rest there, or takes a letter out
         top.key(app, Key("delete"))
         return
     first = next((k for k, s in enumerate(app.stack) if isinstance(s, Debug)), None)
@@ -266,7 +267,7 @@ def menu(here):
         app.ghost = on
 
     items.append(Toggle("Nobody at school can catch you", lambda: app.ghost, ghost))
-    items.append(Info("", lambda: f"Day {life.day}, {life.weekday}. {life.points} points and {life.money} dollars at home. {life.standing()}"))
+    items.append(Info("", lambda: f"Day {life.day}, {life.weekday}. {life.points} points and {life.money} points at home. {life.standing()}"))
     if app.undo is not None and life.path:
         items.append(Action("Put my save back how it was", here.put_back, confirm="Undo everything since you first opened this menu?", sound=None))
     return Debug("Debug", items)
@@ -299,6 +300,7 @@ def teleports(here):
             ("The band hall", lambda: here.room(PASSING, "band")),
             ("The gym", lambda: here.room(PASSING, "gym")),
             ("Behind the bleachers", lambda: here.room(PASSING, "bleachers")),
+            ("The principal's office, while he's out", lambda: here.room(PASSING, "principal")),
             ("The strip, out of the bathroom window", here.skipping),
             ("Braille club", lambda: here.lesson(CLUB)),
             ("School, after the last bell", here.last_bell),
@@ -325,7 +327,10 @@ def events(here):
         def principal():
             s.day.goose = 0.0
             p.room = p.home if p.room == AWAY else p.room
-            if s.room == "club":
+            if s.room == "principal":  # he's at his own door
+                s.pa.coming = 0.01
+                p.room = "coming"
+            elif s.room == "club":
                 s.club.lesson = s.club.lesson and 0.01
                 s.club.queue, s.club.visit = [], 0.0
             elif s.room in ("bathroom", "band"):
@@ -437,18 +442,15 @@ def gifts(here):
 
         return fn
 
-    def money():
-        if day and not life.home:
-            day.cash += 100
-            return f"{day.cash} dollars on you."
-        life.money += 100
-        return f"{life.money} dollars at home."
 
     def vapes():
         for left, gone in ((life.left, life.gone), *([(day.left, day.gone)] if day else [])):
-            left.update(geekbar=100.0, yart=100.0)
+            left.update({v: 100.0 for v in catalog.VAPES})
             gone.clear()
-        return "Both full."
+        for holder in (life, *([day] if day else [])):
+            holder.juice.update({b: j["ml"] for b, j in catalog.JUICE.items()})
+            holder.tanks.update({v: ("lavaflow" if v == "dragx" else "nkdsalt") for v in catalog.VAPES if catalog.refillable(v)})
+        return "Every vape there is, full, and a bottle of each juice."
 
     def blunt():
         life.stash.append([100, 0.95])
@@ -483,8 +485,7 @@ def gifts(here):
     return [
         Action(label, give(fn), sound=None)
         for label, fn in [
-            ("100 dollars", money),
-            ("Two full vapes", vapes),
+            ("Every vape, full", vapes),
             ("A blunt", blunt),
             ("A full jar of paprika", jar),
             ("A kretek", kretek),

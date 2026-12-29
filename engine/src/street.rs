@@ -270,7 +270,8 @@ pub fn siren(rng: &mut Rng) -> Vec<f32> {
     out
 }
 
-/// One shot, and the street slapping it back off the houses.
+/// The old made shot: a plate on a frying pan (the user). The pistol is gun.rs now.
+#[allow(dead_code)]
 pub fn shot(rng: &mut Rng) -> Vec<f32> {
     let mut force = Vec::new();
     contact(&mut force, 0.0, 0.00025, 1.0);
@@ -341,6 +342,9 @@ pub fn running(gear: usize, rng: &mut Rng) -> Vec<f32> {
 
 /// Any of these by name, ready to play.
 pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
+    if let Some(x) = crate::club::looped(name, rng) {
+        return Some(x);
+    }
     let mut x = match name {
         "car" => crate::cars::passby(2.0 * CAR_PASS, rng),
         "horn" => horn(rng),
@@ -355,7 +359,7 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
         "stall" => stall(rng),
         "gulp" => gulp(rng),
         "siren" => siren(rng),
-        "shot" => shot(rng),
+        "shot" => crate::gun::pistol(rng),
         "click" => click(rng),
         "snore" => snore(rng),
         "gear0" => crate::cars::inside(RUNNING, 0.0 / 5.0, OVERLAP, rng),
@@ -366,7 +370,7 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
         "gear5" => crate::cars::inside(RUNNING, 5.0 / 5.0, OVERLAP, rng),
         _ => match crate::music::fx(name, rng) {
             Some(x) => x,
-            None => crate::kitchen::fx(name, rng).or_else(|| crate::gym::fx(name, rng))?,
+            None => crate::kitchen::fx(name, rng).or_else(|| crate::gym::fx(name, rng)).or_else(|| crate::strip::fx(name, rng)).or_else(|| crate::club::fx(name, rng))?,
         },
     };
     center(&mut x);
@@ -389,7 +393,7 @@ pub const FX: [(&str, &str); 21] = [
     ("stall", "A bathroom stall, shut and bolted"),
     ("gulp", "You, swallowing a cough"),
     ("siren", "A police siren"),
-    ("shot", "A gunshot"),
+    ("shot", "The pistol"),
     ("click", "An empty gun"),
     ("snore", "You, asleep in class"),
     ("gear0", "The car you're in, idling"),

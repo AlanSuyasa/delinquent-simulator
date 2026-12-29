@@ -1,0 +1,13 @@
+# spot: x, height, material, name, what it is
+name: The principal's office
+room: Classroom
+start: 1, 0
+goal: Roll his vending machine in front of the door, then get on the PA. Everybody's going to hear about this.
+
+wall: 0, 0, concrete, wall
+floor: 0, 12, 0, carpet
+wall: 12, 0, concrete, wall
+door: 1, 0, wood, hallway, school
+spot: 3.5, 0, locker, his vending machine, vending
+spot: 6.5, 0, wood, his desk with the PA microphone on it, pa
+spot: 10, 0, glass, the window behind his desk, window

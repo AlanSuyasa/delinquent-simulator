@@ -110,7 +110,7 @@ class FreeThrows(Gadget):
 
 
 # What goes on back there. Each is what you're told it is, who says something and what, and then what
-# you can do about it: (what you do, who answers, their answer, how it went, points, dollars, what else).
+# you can do about it: (what you do, who answers, their answer, how it went, points, dollars in the story (ten points each), what else).
 SECRETS = [
     (
         "It's a barber shop. There's a chair, and a line.", 6, "Next. Oh, it's you. You've got a cancellation at three.",
@@ -183,8 +183,7 @@ def secret_menu(s):
     def act(who, answer, news, points, cash, extra):
         def fn():
             s.saw = True
-            s.day.score += points
-            s.day.cash = max(0, s.day.cash + cash)
+            s.day.score += points + 10 * cash  # the dollars in the story, as points
             if extra == "food":
                 s.engine.munch(**s.heard(s.x, 0.0, 0.6))
                 s.app.sober_up(0.6)

@@ -390,10 +390,59 @@ def say_char(c):
     return {".": "point", "-": "minus", " ": "space"}.get(c, c)
 
 
+def clipboard():
+    """The text on the clipboard, or ""."""
+    try:
+        import pygame
+
+        if pygame.display.get_init():
+            if not pygame.scrap.get_init():
+                pygame.scrap.init()
+            text = pygame.scrap.get_text()
+            if text:
+                return text
+    except Exception:
+        pass
+    try:  # Windows, without a window
+        import ctypes
+
+        user, kernel = ctypes.windll.user32, ctypes.windll.kernel32
+        user.GetClipboardData.restype = kernel.GlobalLock.restype = ctypes.c_void_p
+        user.GetClipboardData.argtypes = [ctypes.c_uint]
+        kernel.GlobalLock.argtypes = kernel.GlobalUnlock.argtypes = [ctypes.c_void_p]
+        if not user.OpenClipboard(None):
+            return ""
+        try:
+            handle = user.GetClipboardData(13)  # CF_UNICODETEXT
+            if not handle:
+                return ""
+            at = kernel.GlobalLock(handle)
+            try:
+                return ctypes.wstring_at(at) if at else ""
+            finally:
+                kernel.GlobalUnlock(handle)
+        finally:
+            user.CloseClipboard()
+    except Exception:
+        return ""
+
+
+def word_at(text, i):
+    """The word the cursor is in, or the one after it."""
+    while i < len(text) and text[i] == " ":
+        i += 1
+    j = i
+    while j < len(text) and text[j] != " ":
+        j += 1
+    return text[i:j]
+
+
 class TextEntry:
-    """Type a line of text. Enter gives it to `done(app, text)`, Escape cancels. Up, Down or
-    F2 read what you have typed. With `keep_open`, the box stays open and empties after
-    each Enter, for typing one message after another; `done` then decides what to say."""
+    """An edit box: type a line of text. Enter gives it to `done(app, text)`, Escape cancels.
+    Left and Right move by a letter and Control with them by a word, Home and End to the ends,
+    Backspace and Delete take a letter out (Control with Backspace a word), Control+V pastes,
+    and Up, Down or F2 read what you have typed. With `keep_open`, the box stays open and
+    empties after each Enter, for typing one message after another; `done` then decides what to say."""
 
     def __init__(self, prompt, done, text="", cancel=None, keep_open=False, allow_empty=False, hotkeys=None):
         self.prompt = prompt
@@ -403,6 +452,8 @@ class TextEntry:
         self.keep_open = keep_open
         self.allow_empty = allow_empty
         self.hotkeys = hotkeys or {}
+        self.pos = len(text)  # the cursor: how many letters are before it
+        self.had = text
 
     def enter(self, app):
         app.say(self.prompt + (f" Now: {self.text}" if self.text else ""))
@@ -416,11 +467,21 @@ class TextEntry:
     def key_up(self, app, key):
         pass
 
+    def put(self, text, pos):
+        self.text, self.pos, self.had = text, max(0, min(len(text), pos)), text
+
+    def here(self, app):
+        """Say the letter under the cursor."""
+        app.say(say_char(self.text[self.pos]) if self.pos < len(self.text) else "blank")
+
     def key(self, app, key):
         n = key.name
+        if self.text != self.had:  # somebody changed it from outside: the cursor goes to the end
+            self.put(self.text, len(self.text))
         if n in self.hotkeys:
             self.hotkeys[n](app)
             return
+        text, i = self.text, self.pos
         if n in ("return", "enter"):
             text = self.text.strip()
             if not text and not self.allow_empty:
@@ -428,7 +489,7 @@ class TextEntry:
                 app.say("Nothing typed. Escape to cancel.")
                 return
             if self.keep_open:
-                self.text = ""
+                self.put("", 0)
             else:
                 app.pop(sound=False)
             said = self.done(app, text)
@@ -438,21 +499,69 @@ class TextEntry:
             app.pop()
             if self.cancel:
                 self.cancel(app)
-        elif n == "backspace":
-            if self.text:
-                if key.ctrl:
-                    gone = self.text.rstrip().rsplit(" ", 1)[-1] if self.text.strip() else self.text
-                    self.text = self.text.rstrip()[: -len(gone)] if self.text.strip() else ""
-                else:
-                    gone = self.text[-1]
-                    self.text = self.text[:-1]
-                app.ui("type")
-                app.say(say_char(gone) if len(gone) == 1 else gone)
-            else:
+        elif n == "v" and key.ctrl:
+            pasted = " ".join(clipboard().split())
+            if not pasted:
                 app.ui("edge")
+                app.say("Nothing to paste.")
+                return
+            self.put(text[:i] + pasted + text[i:], i + len(pasted))
+            app.ui("type")
+            app.say(pasted)
+        elif n == "backspace":
+            if i == 0:
+                app.ui("edge")
+                return
+            j = i - 1
+            if key.ctrl:
+                j = len(text[:i].rstrip())
+                while j > 0 and text[j - 1] != " ":
+                    j -= 1
+            gone = text[j:i]
+            self.put(text[:j] + text[i:], j)
+            app.ui("type")
+            app.say(say_char(gone) if len(gone) == 1 else gone.strip() or "space")
+        elif n == "delete":
+            if i >= len(text):
+                app.ui("edge")
+                app.say("blank")
+                return
+            self.put(text[:i] + text[i + 1 :], i)
+            app.ui("type")
+            self.here(app)
+        elif n in ("left", "right"):
+            if key.ctrl:
+                j = i
+                if n == "right":
+                    while j < len(text) and text[j] != " ":
+                        j += 1
+                    while j < len(text) and text[j] == " ":
+                        j += 1
+                else:
+                    while j > 0 and text[j - 1] == " ":
+                        j -= 1
+                    while j > 0 and text[j - 1] != " ":
+                        j -= 1
+            else:
+                j = i + (1 if n == "right" else -1)
+            if j < 0 or j > len(text) or j == i:
+                app.ui("edge")
+                self.here(app)
+                return
+            self.pos = j
+            if key.ctrl:
+                app.say(word_at(text, j) or "blank")
+            else:
+                self.here(app)
+        elif n == "home":
+            self.pos = 0
+            self.here(app)
+        elif n == "end":
+            self.pos = len(text)
+            app.say("blank")
         elif n in ("up", "down", "f2"):
             app.say(self.text or "Nothing typed.")
         elif key.char and not key.ctrl:
-            self.text += key.char
+            self.put(text[:i] + key.char + text[i:], i + 1)
             app.ui("type")
             app.say(say_char(key.char))

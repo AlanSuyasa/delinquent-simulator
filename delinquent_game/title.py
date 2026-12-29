@@ -61,16 +61,15 @@ def start_over(app):
     return "A new school, and nobody knows you. It's Monday, and you have science first."
 
 
-def main_menu(app):
+def options(app):
+    """Everything you set once and leave (the user, 2026-12-28: out of the main menu)."""
+
     def volume(label, name):
         return Number(label, lambda: app.setting(name) * 100, lambda v: app.set_setting(name, v / 100), 0, 100, 5, 20, "percent")
 
     return Menu(
-        "High school delinquent simulator",
+        "Options",
         [
-            Continue(),
-            Submenu("Practice", practice),
-            Submenu("Sound bench", lambda: bench_menu(app)),
             volume("Volume", "master"),
             volume("Kids' voices", "kids"),
             volume("Adults' voices", "adults"),
@@ -82,10 +81,23 @@ def main_menu(app):
             Choice("Jayden talks", lambda: app.setting("jayden"), lambda i: app.set_setting("jayden", int(i)),
                    ["Never", "Only in conversations", "A lot: in conversations, about what happens, and to himself"]),
             *([Toggle("NVDA synths for old technology, like the SSI 263 in the TVI's closet", lambda: app.setting("nvda_synths"), lambda on: app.set_setting("nvda_synths", int(on)))] if app.has_synths else []),
-            *([Toggle("Cerence voices for Paige and Alena, from your NVDA add-on", lambda: app.setting("cerence"), lambda on: app.set_setting("cerence", int(on)))] if app.has_cerence else []),
+            *([Toggle("Cerence voices for Paige, Alena, the tuba and strangers", lambda: app.setting("cerence"), lambda on: app.set_setting("cerence", int(on)))] if app.has_cerence else []),
+            Submenu("Download Cerence voices", lambda: downloads.menu(app)),
             Toggle("Stick figures on the screen", lambda: app.setting("graphics"), lambda on: app.set_setting("graphics", int(on))),
             Toggle("Text mode, what the screen reader says and what people say to you, as subtitles", lambda: app.setting("text_mode"), lambda on: app.set_setting("text_mode", int(on))),
             Toggle("Speech", lambda: app.setting("screen_reader"), app.set_speech),
+        ],
+    )
+
+
+def main_menu(app):
+    return Menu(
+        "High school delinquent simulator",
+        [
+            Continue(),
+            Submenu("Practice", practice),
+            Submenu("Sound bench", lambda: bench_menu(app)),
+            Submenu("Options", lambda: options(app)),
             Action("Start your whole life over", start_over, confirm="Lose your days, money and paprika?", sound=None),
             Action("Quit", lambda app: app.quit(), sound=None),
         ],

@@ -8,4 +8,6 @@ license = "GPL-3.0-or-later"
 [dependencies]
 medbox-core = { path = "../medbox-core" }
 # The voices (MIT): the same revision medbox uses.
+# The PA's room reverb, by convolution, as in the car wash simulator (MIT or Apache 2.0).
+rustfft = "6"
 klattara = { git = "https://github.com/RetroBunn/Klattara", rev = "aa1b0cf2be66faf21ae739804366f8c9d816fb2a" }

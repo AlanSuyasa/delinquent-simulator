@@ -1,0 +1,12 @@
+# The smoke shop on the strip.
+name: The smoke shop
+room: Classroom
+start: 1, 0
+goal: Buy something with an ID you don't have, or pocket it while he's watching his show.
+
+wall: 0, 0, glass, the window
+floor: 0, 12, 0, tile
+wall: 12, 0, concrete, the back wall
+spot: 1, 0, glass, the way out, leave
+spot: 5, 0, glass, the counter, clerk
+spot: 9, 0, glass, the shelf of vapes, shelf

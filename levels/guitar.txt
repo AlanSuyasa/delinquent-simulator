@@ -9,7 +9,9 @@ floor: 0, 31, 0, carpet
 wall: 31, 0, wood, a wall of guitars
 spot: 1, 0, glass, the front doors, leave
 spot: 7, 0, wood, a man playing half of a riff, riff
+spot: 10, 0, wood, a wall of guitars you can try, wall
 spot: 13, 0, carpet, a kid on the electronic drums, drums
+spot: 16, 0, wood, the lesson rooms, lessons
 spot: 19, 0, locker, the keyboards, keys
 spot: 25, 0, glass, the counter, counter
 spot: 29, 0, wood, the door to the back, back

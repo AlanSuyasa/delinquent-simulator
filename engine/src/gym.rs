@@ -263,6 +263,101 @@ fn plank(rng: &mut Rng) -> Vec<f32> {
     out
 }
 
+/// The steel cabinet of a vending machine: its big panels boom low, the frame rings, and
+/// whatever's left in it clunks.
+const CABINET: [(f32, f32, f32); 6] = [(41.0, 0.16, 1.0), (63.0, 0.13, 0.9), (97.0, 0.1, 0.7), (151.0, 0.07, 0.5), (233.0, 0.05, 0.35), (371.0, 0.035, 0.2)];
+const CANS: [(f32, f32, f32); 4] = [(610.0, 0.05, 1.0), (1240.0, 0.04, 0.7), (1990.0, 0.025, 0.45), (3170.0, 0.015, 0.25)];
+const GLASS: [(f32, f32, f32); 4] = [(1830.0, 0.09, 1.0), (2760.0, 0.07, 0.7), (4120.0, 0.05, 0.4), (5690.0, 0.03, 0.2)];
+const FOOT: [(f32, f32, f32); 4] = [(820.0, 0.02, 1.0), (1460.0, 0.015, 0.7), (2390.0, 0.01, 0.45), (3600.0, 0.006, 0.25)];
+
+/// Walking a vending machine across the tile: unplugged (the compressor dies with a clunk), then
+/// rocked from one corner to the other, five times, each one a scrape of its steel feet and a
+/// boom of the whole cabinet, glass front rattling, cans rolling about inside.
+fn vending(rng: &mut Rng) -> Vec<f32> {
+    let total = 4.6;
+    let mut out = vec![0.0f32; samples(total)];
+    // The compressor's hum, then the plug comes out.
+    let hum = 0.55;
+    for i in 0..samples(hum) {
+        let t = i as f32 / SR;
+        let fade = (1.0 - t / hum).max(0.0).powf(0.4);
+        out[i] += ((TAU * 120.0 * t).sin() * 0.6 + (TAU * 240.0 * t).sin() * 0.25 + (TAU * 60.0 * t).sin() * 0.3) * 0.08 * fade;
+    }
+    let mut clunk = Vec::new();
+    contact(&mut clunk, 0.0, 0.004, 0.6);
+    mix(&mut out, &drive(&CABINET[2..], &clunk, 0.3), hum, 0.4);
+    let mut at = 0.75;
+    for k in 0..5 {
+        let rock = rng.range(0.42, 0.6);
+        // The feet chatter over the tile as it pivots.
+        let feet = chatter(rng, rock, 0.0012, |t| 140.0 + 220.0 * (t * 3.0).min(1.0), |_| 0.5);
+        let mut scrape = drive(&FOOT, &feet, rock + 0.05);
+        set_peak(&mut scrape, 0.22);
+        mix(&mut out, &scrape, at, 1.0);
+        // It comes down on its other corner: the cabinet booms.
+        let mut down = Vec::new();
+        contact(&mut down, 0.0, 0.009, 1.0);
+        contact(&mut down, rng.range(0.03, 0.06), 0.006, 0.35);
+        let mut boom = drive(&CABINET, &down, 0.9);
+        set_peak(&mut boom, 0.75 - 0.05 * k as f32);
+        mix(&mut out, &boom, at + rock, 1.0);
+        let mut rattle = Vec::new();
+        for j in 0..4 {
+            contact(&mut rattle, 0.01 + j as f32 * rng.range(0.02, 0.04), 0.0006, rng.range(0.3, 1.0));
+        }
+        let mut glass = drive(&GLASS, &rattle, 0.4);
+        set_peak(&mut glass, 0.12);
+        mix(&mut out, &glass, at + rock, 1.0);
+        let mut cans = Vec::new();
+        for j in 0..rng.range(3.0, 6.0) as usize {
+            contact(&mut cans, j as f32 * rng.range(0.03, 0.08), 0.0015, rng.range(0.4, 1.0));
+        }
+        let mut c = drive(&CANS, &cans, 0.6);
+        set_peak(&mut c, 0.18);
+        mix(&mut out, &c, at + rock + 0.02, 1.0);
+        at += rock + rng.range(0.12, 0.22);
+    }
+    out.truncate(samples(at + 0.9).min(out.len()));
+    out
+}
+
+/// The vending machine hits the door frame and stops: the cabinet, the door's own wood, and
+/// every can in it at once.
+fn barricade(rng: &mut Rng) -> Vec<f32> {
+    let mut hit = Vec::new();
+    contact(&mut hit, 0.0, 0.012, 1.0);
+    let mut out = drive(&CABINET, &hit, 1.4);
+    set_peak(&mut out, 0.85);
+    let mut door = drive(&[(88.0, 0.09, 1.0), (176.0, 0.06, 0.6), (263.0, 0.04, 0.4), (410.0, 0.025, 0.25)], &hit, 0.6);
+    set_peak(&mut door, 0.45);
+    mix(&mut out, &door, 0.0, 1.0);
+    let mut cans = Vec::new();
+    for j in 0..9 {
+        contact(&mut cans, 0.01 + j as f32 * rng.range(0.015, 0.05), 0.0015, rng.range(0.3, 1.0));
+    }
+    let mut c = drive(&CANS, &cans, 0.9);
+    set_peak(&mut c, 0.3);
+    mix(&mut out, &c, 0.0, 1.0);
+    out
+}
+
+/// A fist on a wooden door with a vending machine against it: three heavy thumps, the door
+/// hardly moving, the cabinet humming along.
+fn pound(rng: &mut Rng) -> Vec<f32> {
+    let mut force = Vec::new();
+    let mut t = 0.0;
+    for k in 0..3 {
+        contact(&mut force, t, 0.011, [1.0, 0.85, 1.1][k] * rng.range(0.9, 1.0));
+        t += rng.range(0.24, 0.32);
+    }
+    let mut out = drive(&[(92.0, 0.07, 1.0), (181.0, 0.05, 0.7), (277.0, 0.035, 0.45), (432.0, 0.02, 0.25)], &force, t + 0.5);
+    set_peak(&mut out, 0.8);
+    let mut cabinet = drive(&CABINET[..4], &force, t + 0.6);
+    set_peak(&mut cabinet, 0.25);
+    mix(&mut out, &cabinet, 0.0, 1.0);
+    out
+}
+
 /// Any of these by name. "flute0" to "flute4", and "band0" to "band15", a beat each.
 pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
     if let Some(n) = name.strip_prefix("flute").and_then(|n| n.parse::<usize>().ok()) {
@@ -283,12 +378,18 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
         "rim" => rim(&[(0.0, 1.0), (0.31, 0.35)], rng),
         "rattle" => rim(&[(0.0, 0.7), (0.13, 0.6), (0.23, 0.5), (0.3, 0.4), (0.35, 0.3)], rng),
         "plank" => plank(rng),
+        "vending" => vending(rng),
+        "barricade" => barricade(rng),
+        "pound" => pound(rng),
         _ => return None,
     })
 }
 
 /// (name, what it is), for the sound bench.
-pub const FX: [(&str, &str); 15] = [
+pub const FX: [(&str, &str); 18] = [
+    ("vending", "Walking the vending machine across the tile"),
+    ("barricade", "The vending machine hits the door"),
+    ("pound", "The principal pounding on a barricaded door"),
     ("firehorn", "One blast of the school's fire alarm"),
     ("flute0", "A flute, showing off"),
     ("flute1", "A flute, running at you"),

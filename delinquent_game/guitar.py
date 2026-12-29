@@ -4,20 +4,22 @@ Nine people are playing nine things. Somebody has been playing half of a riff si
 And if you ask for something that doesn't exist, they check in the back.
 """
 
-from . import talk
+from . import career, talk
 from .music_room import Piano
 from .science import pick
 from .street import Street
 
-RIFF, DRUMS, KEYS_AT, COUNTER, BACK = 7.0, 13.0, 19.0, 25.0, 29.0
-RIFF_KID, DRUM_KID, HELPER = 6, 3, 2
+RIFF, WALL, DRUMS, LESSONS, KEYS_AT, COUNTER, BACK = 7.0, 10.0, 13.0, 16.0, 19.0, 25.0, 29.0
+RIFF_KID, DRUM_KID = 6, 3
+HELPER = "salesman"  # a grown-up on commission (he was kid voice 2, Jayden's own)
 SELL = 40.0  # seconds between offers of help
-CABLE = 5  # dollars
+CABLE = 50  # points
 KEYS = [
     "Left and Right walk. Hold Shift to run. The front doors are all the way left",
     "Enter uses what you're at, or whoever is making that noise",
     "Someone will ask if you need help. You don't have to answer. You'll still get a cable",
     "The keyboards are really switched on. Play well enough and people stop to listen",
+    "Buy gear at the counter. Try a guitar off the wall, or pay for a lesson in the lesson rooms. On the home row, A to semicolon, play back what you hear",
     "They check in the back if you ask at the counter for something that doesn't exist",
     "On a Sunday they're waiting at home for you to cook the steaks. Your sister will text you about it",
     "P is your phone. L says what's around you. O says how you're doing. Escape pauses",
@@ -73,14 +75,14 @@ class GuitarCenter(Street):
     def enter(self, app):
         self.begin(app)
         self.settle()
-        app.say(f"Guitar Center. {self.day.cash} dollars on you. {self.level.goal} F1 for the keys.")
+        app.say(f"Guitar Center. {self.day.cash} points. {self.level.goal} F1 for the keys.")
 
     @property
     def tone(self):
         return None if self.in_back else "guitar"
 
     def status(self):
-        return f"{self.day.score} points and {self.day.cash} dollars on you. You own {self.life.cables} cables."
+        return f"{self.day.wallet()} You own {self.life.cables} cables."
 
     def resume(self, app):
         self.in_back = False
@@ -97,7 +99,7 @@ class GuitarCenter(Street):
         self.offer -= dt
         if self.offer <= 0 and self.app.stack[-1] is self:
             self.offer = SELL
-            self.say_kid(self.fresh(talk.CAN_I_HELP), HELPER, self.x - 1.5, 0.8)
+            self.talk(HELPER, self.fresh(talk.CAN_I_HELP), self.x - 1.5, 0.0, 0.8)
 
     def racket(self, dt):
         """Everybody at once, unless they're listening or you're in the back."""
@@ -116,7 +118,7 @@ class GuitarCenter(Street):
         super().step(way)
         if not self.praised and self.x > 10:
             self.praised = True
-            self.say_kid("Oh my god, you're so good, for a blind guy!", HELPER, self.x + 1.5, 0.8, excited=1)
+            self.talk(HELPER, "Oh my god, you're so good, for a blind guy!", self.x + 1.5, 0.0, 0.8)
 
     # ----------------------------------------------------------------- places
 
@@ -160,7 +162,7 @@ class GuitarCenter(Street):
 
         def sticks():
             self.invited = True
-            self.say_kid("Left handed drumsticks. Huh. Let me check in the back.", HELPER, COUNTER, 0.8)
+            self.talk(HELPER, "Left handed drumsticks. Huh. Let me check in the back.", COUNTER, 0.0, 0.8)
             return "They look at you for a second, and then they unlock the door on your right."
 
         def cable():
@@ -171,16 +173,44 @@ class GuitarCenter(Street):
             return f"You buy a cable on purpose. That's {self.life.cables}."
 
         def price():
-            self.say_kid(self.fresh(talk.ON_SALE), HELPER, COUNTER, 0.8)
+            self.talk(HELPER, self.fresh(talk.ON_SALE), COUNTER, 0.0, 0.8)
             return "You've learned nothing."
+
+        def gear():
+            self.close_menus()
+            items = career.counter_items(self)
+            if not items:
+                self.app.say("You've bought one of everything. They've put your picture up by the register.")
+                return None
+            self.choose(f"Gear. {self.day.cash} points.", *items, ("Step away", lambda: "They put the catalog away, slowly."))
+            return None
 
         self.choose(
             "The counter",
+            ("Buy gear", gear),
             ("Ask for left handed drumsticks", sticks),
-            (f"Ask for a cable, {CABLE} dollars", cable),
+            (f"Ask for a cable, {CABLE} points", cable),
             ("Ask what a guitar costs", price),
             ("Step away", lambda: "You step away. They write your name down anyway."),
         )
+
+    def use_wall(self):
+        """Try one off the wall. They let you. They hope you'll buy it."""
+        self.held.clear()
+        self.app.push(career.pick_instrument(self, "The wall. Which do you try?", career.INSTRUMENTS,
+                                             lambda i: career.play(self, i, "try", WALL), WALL), sound=False)
+
+    def use_lessons(self):
+        if self.day.cash < career.LESSON:
+            self.app.say(f"A lesson is {career.LESSON} points. You have {self.day.cash}.")
+            return
+        self.held.clear()
+
+        def lesson(i):
+            self.day.cash -= career.LESSON
+            career.play(self, i, "lesson", LESSONS)
+
+        self.app.push(career.pick_instrument(self, f"A lesson, {career.LESSON} points. On what?", career.INSTRUMENTS, lesson, LESSONS), sound=False)
 
     def use_back(self):
         """The acoustic room. The air is perfect in there, and it isn't for the guitars."""
@@ -203,7 +233,7 @@ class GuitarCenter(Street):
         def buy(price, fn):
             def go():
                 if day.cash < price:
-                    self.app.say(f"It's {price} dollars, and you have {day.cash}.")
+                    self.app.say(f"It's {price} points, and you have {day.cash}.")
                     return None
                 day.cash -= price
                 return fn()
@@ -224,9 +254,9 @@ class GuitarCenter(Street):
             return "You now have an extended warranty. It covers nothing, for two years. 15 points."
 
         self.choose(
-            f"It's completely silent back here, and exactly forty five percent humidity. {day.cash} dollars.",
-            ("The warm one. Real nice low end, long sustain. 12 dollars", buy(12, warm)),
-            ("The bright one. Lots of top, very fast attack. 18 dollars", buy(18, bright)),
-            ("The extended warranty, 2 dollars", buy(2, warranty)),
+            f"It's completely silent back here, and exactly forty five percent humidity. {day.cash} points.",
+            ("The warm one. Real nice low end, long sustain. 120 points", buy(120, warm)),
+            ("The bright one. Lots of top, very fast attack. 180 points", buy(180, bright)),
+            ("The extended warranty, 20 points", buy(20, warranty)),
             ("Go back out there", lambda: "The door opens, and it all hits you at once."),
         )

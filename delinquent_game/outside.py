@@ -14,8 +14,8 @@ from .street import TRUST, Stranger, Street
 SPOTS = [14.0, 40.0, 66.0, 82.0, 100.0]  # where people hang about
 CORNER = 46.0  # where the crackhead is
 END = 109.0
-ROUNDS, ROUNDS_COST = 6, 20
-GEEK_BAR, SNACK = 30, 3
+ROUNDS, ROUNDS_COST = 6, 200  # points
+GEEK_BAR, SNACK = 300, 30  # points
 STRIDE, STEP = 0.44, 1.0  # seconds and metres of a policeman's step, two points of the grid: slower than you can run
 LOST = 22.0  # metres at which they can't see you
 GIVE_UP = 5.0  # seconds of that before they stop
@@ -135,7 +135,7 @@ class Outside(Chased, Street):
         self.begin(app)
         self.settle()
         gun = " The gun's in your jacket. G fires it." if self.life.gun else ""
-        app.say(f"Outside, {f'on a {self.life.weekday}' if self.life.weekend else 'at night'}. {self.day.cash} dollars on you.{gun} Your door is on the left. F1 for the keys.")
+        app.say(f"Outside, {f'on a {self.life.weekday}' if self.life.weekend else 'at night'}. {self.day.score} points on you. M says what you have in all.{gun} Your door is on the left. F1 for the keys.")
 
     def status(self):
         parts = [super().status()]
@@ -152,7 +152,7 @@ class Outside(Chased, Street):
         self.clear_menus()
         self.let_go_of_keys()
         self.done = True
-        got = f"You're home. {self.day.score} points and {self.day.cash} dollars, safe."
+        got = f"You're home. {self.day.score} points, safe."
         self.house.bank()
         self.life.save()
         self.house.x, self.house.near = 1.0, None
@@ -182,13 +182,13 @@ class Outside(Chased, Street):
 
     def arrested(self):
         life, day = self.life, self.day
-        lost, day.cash = day.cash, 0
+        lost, day.score = day.score, 0  # what's on you, not what's at home
         day.left["blunt"] = 0.0
         day.lose(100)
         gun = " They keep the gun." if life.gun else ""
         if life.gun:
             life.gun, life.rounds, life.trust = False, 0, TRUST - 2
-        self.go_in(f"{talk.BUSTED} You lose {lost} dollars and 100 points.{gun} Your mom drives you home and doesn't say one word.")
+        self.go_in(f"{talk.BUSTED} You lose the {lost} points on you.{gun} Your mom drives you home and doesn't say one word.")
 
     # ----------------------------------------------------------------- the gun
 
@@ -209,7 +209,7 @@ class Outside(Chased, Street):
             self.app.say("Empty.")
             return
         life.rounds -= 1
-        self.app.sounds.play("dat/stp", **self.heard(self.x + self.facing * 0.5, 0.0, 1.0))  # sounds.dat's pistol
+        self.engine.fx("shot", **self.heard(self.x + self.facing * 0.5, 0.0, 1.0))  # the made pistol (engine gun.rs): stp isn't one
         self.dog = 0.4
         said = f"{life.rounds} left."
         ahead = [p for p in self.people if p.kind == "robber" and not p.met and 0 <= (p.x - self.x) * self.facing <= AIM]
@@ -228,11 +228,11 @@ class Outside(Chased, Street):
     def scare(self, p):
         """They thought you were the easy one."""
         p.met = True
-        cash = self.rng.randrange(10, 31)
-        self.day.cash += cash
+        cash = 10 * self.rng.randrange(10, 31) + 100
+        self.day.score += cash
         self.day.score += 100
         self.talk("robber", "Okay! Okay! I'm leaving! How were you even going to aim that?", p.x, 0.0, 0.8)
-        return f"They drop {cash} dollars and run. 100 points."
+        return f"They drop what they had and run. {cash} points."
 
     def meet_robber(self, p):
         if not self.life.gun:
@@ -242,7 +242,7 @@ class Outside(Chased, Street):
             "They grab your jacket. Run your pockets.",
             ("Show them the gun", lambda: self.scare(p)),
             ("Swing on them", self.fight),
-            (f"Give them half, {(self.day.cash + 1) // 2} dollars", lambda: self.robbed(0.5)),
+            (f"Give them half, {(self.day.score + 1) // 2} points", lambda: self.robbed(0.5)),
         )
 
     # ----------------------------------------------------------------- people
@@ -260,13 +260,13 @@ class Outside(Chased, Street):
 
         def rounds():
             if self.day.cash < ROUNDS_COST:
-                return f"It's {ROUNDS_COST} dollars, and you have {self.day.cash}."
+                return f"It's {ROUNDS_COST} points, and you have {self.day.cash}."
             self.day.cash -= ROUNDS_COST
             self.life.rounds += ROUNDS
             self.talk("cart", "I found these in the cart. I don't know whose cart it was. Be careful, captain.", p.x, 0.0)
             return f"{self.life.rounds} rounds."
 
-        return [(f"Buy {ROUNDS} rounds, {ROUNDS_COST} dollars", rounds)]
+        return [(f"Buy {ROUNDS} rounds, {ROUNDS_COST} points", rounds)]
 
     # ----------------------------------------------------------------- places
 
@@ -291,9 +291,9 @@ class Outside(Chased, Street):
             self.app.say(f"A coffee can. There's a gun in it, with {ROUNDS} rounds. G fires it. 200 points.")
         elif not self.house.searched:
             self.house.searched = True
-            found = self.rng.randrange(1, 9)
-            self.day.cash += found
-            self.app.say(f"A lamp, half a sandwich, and {found} dollars. You leave the sandwich.")
+            found = 10 * self.rng.randrange(1, 9)
+            self.day.score += found
+            self.app.say(f"A lamp, half a sandwich, and {found} points. You leave the sandwich.")
         else:
             self.app.say("A lamp, and half a sandwich.")
 
@@ -362,7 +362,7 @@ class Outside(Chased, Street):
 
         def geek_bar():
             if day.cash < GEEK_BAR:
-                return f"It's {GEEK_BAR} dollars, and you have {day.cash}."
+                return f"It's {GEEK_BAR} points, and you have {day.cash}."
             day.cash -= GEEK_BAR
             day.fresh("geekbar")
             return "They don't look up from their phone. A full Geek Bar."
@@ -376,9 +376,9 @@ class Outside(Chased, Street):
             return "You walk out with a Geek Bar. Nobody stops you. 80 points."
 
         self.choose(
-            f"The corner store. {day.cash} dollars.",
-            (f"A honey bun, {SNACK} dollars", snack),
-            (f"A Geek Bar, {GEEK_BAR} dollars", geek_bar),
+            f"The corner store. {day.cash} points.",
+            (f"A honey bun, {SNACK} points", snack),
+            (f"A Geek Bar, {GEEK_BAR} points", geek_bar),
             ("Walk out with a Geek Bar", steal),
             ("Leave", lambda: "You leave with nothing, like a citizen."),
         )

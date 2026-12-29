@@ -1,0 +1,12 @@
+name: The locker room
+room: Bathroom
+start: 1, 0
+goal: Fight club. X steps into the circle. The kid with the clipboard keeps the ladder.
+
+wall: 0, 0, concrete, tiled wall
+floor: 0, 24, 0, tile
+wall: 24, 0, concrete, tiled wall
+door: 1, 0, wood, the gym, gym
+spot: 6, 0, locker, the benches between the lockers, benches
+spot: 12, 0, tile, the circle on the tile, circle
+spot: 16, 0, tile, the kid with the clipboard, ref

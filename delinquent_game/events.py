@@ -47,6 +47,12 @@ DEEDS = {
                "We had a fight yesterday. Fighting is not allowed. Losing to a cane is also not allowed. I'm told it happened."],
     "late": ["Several students were late yesterday. One of them was very late. You know who you are. I know who you are.",
              "Being late is a choice. Yesterday somebody made it more than once."],
+    "pa": ["Somebody got on the PA yesterday. It was not me. I want everybody to know that was not me.",
+           "The PA is for announcements. What happened on it yesterday was not an announcement. It was a crime."],
+    "pa_him": ["Some of you heard me on the PA yesterday. That was not me. I do not sound like that. I do not talk like that.",
+               "I did not say any of what I said on the PA yesterday. Coach, I do not think that about your shorts."],
+    "barricade": ["Yesterday a student barricaded himself in my office with my own vending machine. The machine is fine. I am not.",
+                  "My vending machine was found in front of my office door yesterday. It does not have wheels. I have questions."],
     "skipped": ["Somebody skipped class yesterday. The class did not notice. I noticed.",
                 "A student did not go to class yesterday. If you see a student not in class, that is him."],
     "caught": ["I caught a student yesterday with a vape. I want to be clear. I can smell mango from the office.",
@@ -84,8 +90,12 @@ def today(life):
 def deeds(school, gone_before=()):
     """What the morning will say you did today, most talked about first."""
     day, flutes = school.day, school.flutes
+    office = getattr(school, "pa", None)  # the principal's
     did = [
         ("threw_up", getattr(school, "puked", False)),
+        ("barricade", getattr(office, "sieged", False)),
+        ("pa_him", getattr(office, "as_him", False)),
+        ("pa", getattr(office, "said", 0) > 0),
         ("tuba", school.fogged),
         ("flutes_caught", getattr(flutes, "got", 0) > 0),
         ("flutes_escaped", flutes.away > 0),

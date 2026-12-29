@@ -1,0 +1,14 @@
+# The arcade on the strip.
+name: The arcade
+room: Cafeteria
+start: 1, 0
+goal: Simon, whack-a-mole, the claw, and the older kid by the change machine.
+
+wall: 0, 0, glass, the window
+floor: 0, 20, 0, carpet
+wall: 20, 0, concrete, the back wall
+spot: 1, 0, glass, the way out, leave
+spot: 5, 0, locker, the Simon cabinet, simon
+spot: 9, 0, locker, whack-a-mole, moles
+spot: 13, 0, glass, the claw machine, claw
+spot: 17, 0, locker, the change machine and the kid by it, hustler

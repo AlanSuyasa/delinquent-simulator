@@ -104,6 +104,21 @@ def steaks(house):
 class BongPass(Gadget):
     """Your mom, Paige or Alena, your sister, you. You follow it round by the bubbles."""
 
+    laps = LAPS
+    sunday = True
+
+    def lap_talk(self, lap):
+        """[(who, text)] around the table after this lap: 1 is your sister, "guest" Paige or Alena."""
+        return talk.ROUND_THE_TABLE[lap - 1]
+
+    def mom_lines(self):
+        """What your mom says after her turn: never the same one again soon."""
+        return talk.MOM_CALM
+
+    def cheer(self):
+        self.scene.chorus("Ohhh!")
+        return "Cleared it. The table cheers."
+
     def enter(self, app):
         self.app = app
         voice, name = guest(self.scene.life)
@@ -152,7 +167,7 @@ class BongPass(Gadget):
                 self.wait += 2.0
                 self.talking.append((who, pick(s.rng, talk.SISTER_COUGHS), x))
             elif who == "mom":
-                self.talking.append((who, pick(s.rng, talk.MOM_CALM), x))
+                self.talking.append((who, s.fresh(self.mom_lines()), x))
         else:
             self.mine = True
             self.app.say("Your turn.")
@@ -179,30 +194,62 @@ class BongPass(Gadget):
             points, said = 10, "There's some left in it. Your sister finishes it, and says so."
         elif long <= OVER:
             self.cleared += 1
-            points, said = 30 + 10 * self.lap, "Cleared it. The table cheers."
-            s.chorus("Ohhh!")
+            points, said = 30 + 10 * self.lap, self.cheer()
         else:
             points, said = 10, "Too much."
             self.engine.cough(1.0, False, gain=bench.COUGH)
         s.day.score += points
         s.life.week_longest = max(s.life.week_longest, round(long, 1))
-        if self.lap >= LAPS:
-            self.finish(f"{said} {points} points. That's five times round, and it's cashed.")
+        if self.lap >= self.laps:
+            self.finish(f"{said} {points} points. That's {'five' if self.laps == 5 else self.laps} times round, and it's cashed.")
             return
         app.say(f"{said} {points} points.")
         places = {who: x for who, _, x, _, _ in self.ORDER}
-        places["guest"] = places[self.ORDER[1][0]]
-        self.talking = [(self.ORDER[1][0] if who == "guest" else who, text, places[who]) for who, text in talk.ROUND_THE_TABLE[self.lap - 1]]
+        guest = self.ORDER[1][0] if len(self.ORDER) > 1 else "mom"
+        places["guest"] = places[guest]
+        self.talking = [(guest if who == "guest" else who, text, places[who]) for who, text in self.lap_talk(self.lap)]
         self.lap, self.turn, self.wait = self.lap + 1, 0, 3.5
 
     def finish(self, first):
         s, life = self.scene, self.scene.life
         life.passed = life.day
-        s.news = f"{first} {awards(life)}"
-        s.soon(0.5, lambda: s.talk("mom", "And now, the weekly awards.", s.x - 3.0, s.height, 0.7))
-        life.week_longest = 0.0
+        if self.sunday:
+            s.news = f"{first} {awards(life)}"
+            s.soon(0.5, lambda: s.talk("mom", "And now, the weekly awards.", s.x - 3.0, s.height, 0.7))
+            life.week_longest = 0.0
+        else:
+            s.news = first
         life.save()
         self.app.pop(sound=False)
+
+
+class AnyDay(BongPass):
+    """Your mom doesn't work (the user, 2026-12-28: rich off the alimony, "what's up, let me break
+    out the bong"), so it's any day she's home: her, your sister if she's home too, and you."""
+
+    laps = 3
+    sunday = False
+
+    def enter(self, app):
+        super().enter(app)
+        self.sister = not getattr(self.scene, "early", False)
+        self.ORDER = [("mom", "Your mom", -3.0, "bong0", 5.4)]
+        if self.sister:
+            self.ORDER.append((SISTER.voice, "Your sister", 2.2, "bong2", 2.6))
+        app.say(f"Your mom breaks out the bong. {'Your sister comes out of her room. ' if self.sister else ''}"
+                "Your mom starts, on your left. When it gets to you, hold Space, and let go on the knock. Escape says you're good.")
+
+    def lap_talk(self, lap):
+        return (talk.MOM_ROUNDS if self.sister else talk.MOM_ROUNDS_ALONE)[lap - 1]
+
+    def mom_lines(self):
+        return talk.MOM_COUCH
+
+    def cheer(self):
+        """It's the couch, not the table: just your mom, and your sister if she's home."""
+        s = self.scene
+        s.talk("mom", s.fresh(talk.MOM_CHEERS), s.x - 3.0, s.height, 0.7)
+        return "Cleared it. Your sister claps." if self.sister else "Cleared it."
 
 
 def awards(life):

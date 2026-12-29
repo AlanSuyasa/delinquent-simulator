@@ -98,7 +98,7 @@ def paprika(scene):
     if scene.life.jar:
         return [f"You have {scene.life.jar} left at home, honorable finish your paprika."]
     if scene.life.met_jar:
-        return ["Bring forty dollars to my desk, and we'll talk about seasoning."]
+        return ["Bring four hundred points to my desk, and we'll talk about seasoning."]
     return ["Walk home today, honorable look for my car."]
 
 
@@ -390,7 +390,11 @@ class Phone:
             new = ", new" if contact.cid in self.unread else ""
             return Submenu(contact.name + new, build, hint=None)
 
-        return Live(scene, "Phone", [chat(c) for c in self.contacts()])
+        from . import rep
+
+        standing = Action("Your rep", lambda app: app.say(rep.standing(getattr(scene, "life", None), getattr(scene, "day", None))), sound=None)
+        top = [standing]
+        return Live(scene, "Phone", [*top, *[chat(c) for c in self.contacts()]])
 
 
 class Call(Live):

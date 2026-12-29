@@ -6,7 +6,7 @@ import random
 
 from medbox_engine.menu import Action, Menu, Submenu
 
-from . import bench, jayden, play, talk, world
+from . import bench, jayden, play, talk, vapes, world
 from .play import BACK, SPREAD, metres
 from .science import Reader, pick
 from .subtitles import said_by
@@ -20,7 +20,8 @@ REPEAT = 3.0  # seconds after saying something before somebody will say the very
 # What the captions call people. Anybody else is just a kid.
 NAMES = {
     "principal": "The principal", "tvi": "Your TVI", "math": "The teacher", "lunch": "The lunch lady", "mom": "Your mom", "cart": "The crackhead", "seller": "The cane salesman",
-    "wise": "The wise man", "robber": "The robber", "cop": "The police", "mcmillan": "Dr. McMillan", "coach": "Coach", "state": "The state guy", "dealer": "The guy in the back", "machine": "The machine",
+    "wise": "The wise man", "robber": "The robber", "cop": "The police", "mcmillan": "Dr. McMillan", "coach": "Coach", "state": "The state guy", "dealer": "The guy in the back", "machine": "The machine", "clerk": "The clerk", "owner": "The arcade guy", "manager": "The car wash manager",
+    "bigmark": "Big Mark", "bouncer": "The bouncer", "salesman": "The salesman",
 }
 
 
@@ -115,10 +116,13 @@ class Scene(play.Play):
 
     def key(self, app, key):
         n = key.name
-        if n not in ("backspace", "v", "o", "r", "p"):
+        if n not in ("backspace", "v", "o", "r", "p", "m"):
             super().key(app, key)
             return
         if key.repeat or self.done:
+            return
+        if n == "m":  # how many points you have: they're the money (the user, 2026-12-28)
+            app.say(self.day.wallet() if getattr(self, "day", None) else "No points here.")
             return
         if n == "p":
             self.let_go_of_keys()
@@ -127,8 +131,11 @@ class Scene(play.Play):
         self.held.add(n)
         if n == "backspace":
             self.pull()
+        elif n == "v" and key.ctrl:
+            self.let_go_of_keys()
+            self.your_vapes()
         elif n == "v":
-            self.change_vape()
+            self.change_vape(-1 if key.shift else 1)
         elif n == "o":
             app.say(self.status())
         else:
@@ -175,7 +182,7 @@ class Scene(play.Play):
 
     @property
     def tone(self):
-        return {"school": "hallway", "club": "classroom", "band": "music", "bleachers": "gym"}.get(self.room, self.room)
+        return {"school": "hallway", "club": "classroom", "band": "music", "bleachers": "gym", "principal": "office", "locker": "bathroom"}.get(self.room, self.room)
 
     def step(self, way):
         super().step(way)
@@ -447,23 +454,73 @@ class Scene(play.Play):
         if self.day.holding in papers:
             return self.day.holding
         chosen = bench.vape_id(self.app)
-        have = [i for i, _ in self.engine.vapes() if i not in self.day.gone]
+        have = [i for i, _ in vapes.owned(self.engine, self.day)]
         return chosen if chosen in have else have[0] if have else papers[0] if papers else None
 
-    def change_vape(self):
+    def change_vape(self, way=1):
+        """V goes on to the next one you have, Shift V back to the one before."""
         kinds = self.engine.vapes()
-        mine = self.papers() + [k for k in kinds if k[0] not in self.day.gone]
+        mine = self.papers() + vapes.owned(self.engine, self.day)
         if len(mine) < 2:
-            self.app.say(f"You only have {'' if self.papers() else 'the '}{mine[0][1]}." if mine else "They took them both. Your TVI has more.")
+            self.app.say(f"You only have {'' if self.papers() else 'the '}{mine[0][1]}." if mine else "They took them all. Your TVI has more.")
             return
         ids = [i for i, _ in mine]
         before = self.current()
         first = self.put_down() if before == "blunt" else ""
-        now, name = mine[(ids.index(before) + 1) % len(mine)]
+        now, name = mine[(ids.index(before) + way) % len(mine)]
         self.day.holding = now if now in ("blunt", "kretek") else ""
         if not self.day.holding:
             self.app.set_setting("vape", [i for i, _ in kinds].index(now))
         self.app.say(f"{first}{name[0].upper()}{name[1:]}")
+
+    def your_vapes(self):
+        """Control V: every vape you have, what's in it, filling the refillables and the Boutiq's dial."""
+        day, names = self.day, dict(self.engine.vapes())
+        mine = vapes.owned(self.engine, day)
+        if not mine:
+            self.app.say("They took them all. Your TVI has more.")
+            return
+
+        def one(vape):
+            def fn():
+                self.close_menus()
+                choices = [("Read the label", lambda: vapes.describe(day, vape))]
+                if vape != self.current() or day.holding:
+                    choices.append(("Hold this one", lambda: self.hold_vape(vape)))
+                if vapes.refillable(vape):
+                    for bottle, ml in day.juice.items():
+                        if ml > 0:
+                            label = vapes.JUICE[bottle]["about"].split(".")[0]
+                            choices.append((f"Fill it with {label}, {round(ml, 1)} milliliters left", lambda b=bottle: vapes.refill(day, vape, b)))
+                    if not any(ml > 0 for ml in day.juice.values()):
+                        choices.append(("Fill it", lambda: "You don't have any juice. The smoke shop sells it."))
+                if vape == "boutiq":
+                    for k, tank in enumerate(vapes.DIAL):
+                        if k != day.dial:
+                            choices.append((f"Turn the dial to {tank}", lambda k=k, tank=tank: self.turn_dial(k, tank)))
+                choices.append(("Done", lambda: ""))
+                self.choose(names[vape], *choices)
+
+            return fn
+
+        def left(vape):
+            if vape in day.gone:
+                return "taken"
+            n = round(day.left.get(vape, 0))
+            return f"{n} percent" if n else "empty" if vapes.refillable(vape) else "dead"
+
+        bottles = [(f"{vapes.JUICE[b]['about']} {round(ml, 1)} milliliters left.", lambda b=b, ml=ml: f"{round(ml, 1)} milliliters of {vapes.JUICE[b]['about'].split('.')[0]}.") for b, ml in day.juice.items() if ml > 0]
+        self.choose("Your vapes", *[(f"{name}, {left(i)}", one(i)) for i, name in mine], *bottles, ("Done", lambda: ""))
+
+    def hold_vape(self, vape):
+        first = self.put_down() if self.current() == "blunt" else ""
+        self.day.holding = ""
+        self.app.set_setting("vape", [i for i, _ in self.engine.vapes()].index(vape))
+        return f"{first}{dict(self.engine.vapes())[vape]}."
+
+    def turn_dial(self, k, tank):
+        self.day.dial = k
+        return f"Click. {tank}." + (" All three tanks fire at once. Your lungs are going to hate you." if k == len(vapes.DIAL) - 1 else "")
 
     def put_down(self):
         """You're about to hold something else instead of the blunt. Returns what to say first."""
@@ -472,7 +529,7 @@ class Scene(play.Play):
     def pull(self):
         vape = self.current()
         if vape is None:
-            self.app.say("They took them both. Your TVI has more.")
+            self.app.say("They took them all. Your TVI has more.")
         elif self.phase or self.coughing > 0:
             return
         elif vape == "kretek" and self.day.left.get("kretek", 0) <= 0:
@@ -481,7 +538,7 @@ class Scene(play.Play):
             self.engine.fx("lighter", **self.heard(self.x, self.height, 0.7))
             self.app.say("Lit. The whole place smells like Christmas. Hold Backspace to smoke it.")
         elif not self.day.works(vape):
-            self.app.say("Nothing comes out. It's dead.")
+            self.app.say("Nothing comes out. The pod's dry. Control V to fill it." if vapes.refillable(vape) else "Nothing comes out. It's dead.")
         else:
             self.vape = vape
             self.pulled = 0.0
@@ -523,7 +580,7 @@ class Scene(play.Play):
         self.app.say(f"{self.day.hit(self.vape, self.pulled, self.risk * self.app.focus(), blinker)}", interrupt=False)
         if blinker or self.rng.random() < bench.cough_chance(self.vape, self.pulled):
             self.held_in = bool(self.held & {"left ctrl", "right ctrl"})
-            strength = min(1.0, self.pulled / (9.0 if self.vape == "geekbar" else 5.0))
+            strength = min(1.0, self.pulled / (5.0 if vapes.harsh(self.vape) else 9.0))
             self.coughing = self.engine.cough(strength, self.held_in, gain=bench.COUGH)
         if blinker:  # once he can breathe again
             self.quip("big_hit", 0.6, later=float(self.coughing or 0.0) + 0.8)

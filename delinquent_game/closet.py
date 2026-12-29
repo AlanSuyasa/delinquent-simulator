@@ -13,7 +13,7 @@ from .sounder import LiveEntry
 
 HER = 5.4  # where she sits
 COMPUTER, CLOSET, TYPEWRITER, PHONE = 11.0, 14.0, 17.5, 19.6
-FIXED, PAY, BLAME = 50, 10, 3  # points and dollars for fixing something, and what each wrong try costs
+FIXED, PAY, BLAME = 50, 100, 30  # points for fixing something, her pay in points, and what each wrong try costs
 
 # What she says is wrong, then (what you try, what happens). The first one is what fixes it.
 TICKETS = [
@@ -120,10 +120,9 @@ def ticket(school):
                 return
             school.tickets.pop(0)
             pay = max(0, PAY - BLAME * len(wrong))
-            school.day.cash += pay
-            school.day.score += FIXED
+            school.day.score += FIXED + pay
             more = "She has another one." if school.tickets else "That's everything, for today."
-            school.news = f"{happens} {FIXED} points and {pay} dollars. {more}"
+            school.news = f"{happens} {FIXED + pay} points. {more}"
             app.pop(sound=False)
 
         return fn

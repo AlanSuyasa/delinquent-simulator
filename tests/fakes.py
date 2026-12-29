@@ -181,7 +181,7 @@ from delinquent_game import app as _game  # noqa: E402
 _game.DEFAULT_SETTINGS["jayden"] = 0
 
 
-def brawl(test, f, good=True, seconds=60):
+def brawl(test, f, good=True, seconds=150):
     """Fight f until it's over: guard each stomp, then hit back while they're open. Not good: stand there."""
     from delinquent_game import fight
 
@@ -193,6 +193,7 @@ def brawl(test, f, good=True, seconds=60):
                 press(test.app, "space")
             elif f.state != "winding" and f.guarding:
                 release(test.app, "space")
-            if f.state != "winding" and f.ready <= 0 and f.away() <= fight.REACH[f.weapon] and f.facing == f.toward():
+            cost = fight.COST.get(f.weapon, 0)
+            if f.state != "winding" and f.covering <= 0 and f.breath >= cost and f.ready <= 0 and f.away() <= fight.REACH[f.weapon] and f.facing == f.toward():
                 press(test.app, "left ctrl")
         test.tick()

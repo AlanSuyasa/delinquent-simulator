@@ -136,6 +136,14 @@ fn room_tone(py: Python<'_>, name: &str, seed: u32) -> PyResult<Sound> {
     Ok(Sound { media: media(x.ok_or_else(|| PyKeyError::new_err(format!("no room {name:?}")))?) })
 }
 
+/// One of the made sounds (fx) as a sound of its own, to loop: the car wash's tunnel, its dryers.
+#[pyfunction]
+fn made(py: Python<'_>, name: &str, seed: u32) -> PyResult<Sound> {
+    let id = name.to_string();
+    let x = py.detach(move || street::fx(&id, &mut Rng::new(seed)));
+    Ok(Sound { media: media(x.ok_or_else(|| PyKeyError::new_err(format!("no sound {name:?}")))?) })
+}
+
 /// Eight bars in the style of the "west" or "east" coast. Use a thread.
 #[pyfunction]
 fn beat(py: Python<'_>, kind: &str, seed: u32) -> PyResult<Sound> {
@@ -222,6 +230,35 @@ fn from_pcm(py: Python<'_>, pcm: Vec<u8>, rate: u32, peak: f32) -> Sound {
             y.drain(..start);
             trim(&mut y);
             media(y)
+        }),
+    }
+}
+
+/// Say a line over the school's PA (engine/src/pa.rs, the car wash simulator's loudspeakers):
+/// `voice` is the line, `room` the room you're in, `speakers` each (metres away, side -1 to 1,
+/// through a wall). Stereo, to play unplaced.
+#[pyfunction]
+fn pa(py: Python<'_>, voice: &Sound, room: &str, speakers: Vec<(f32, f32, bool)>, seed: u32) -> Sound {
+    let (src, name) = (voice.media.clone(), room.to_string());
+    Sound {
+        media: py.detach(move || {
+            let step = src.rate as f32 / SR;
+            let frames = src.samples.len() / 2;
+            let n = (frames as f32 / step) as usize;
+            let mono: Vec<f32> = (0..n)
+                .map(|k| {
+                    let j = ((k as f32 * step) as usize).min(frames.saturating_sub(1));
+                    (src.samples[2 * j] as f32 + src.samples[2 * j + 1] as f32) / 65536.0
+                })
+                .collect();
+            let spk: Vec<delinquent::pa::Speaker> = speakers.iter().map(|&(dist, side, muffled)| delinquent::pa::Speaker { dist, side, muffled }).collect();
+            let (l, r) = delinquent::pa::say(&mono, &spk, &delinquent::pa::room(&name), seed);
+            let mut samples = Vec::with_capacity(2 * l.len());
+            for (a, b) in l.iter().zip(&r) {
+                samples.push((a.clamp(-1.0, 1.0) * 32767.0) as i16);
+                samples.push((b.clamp(-1.0, 1.0) * 32767.0) as i16);
+            }
+            Arc::new(Media { name: String::new(), rate: SR as u32, samples, truncated: false })
         }),
     }
 }
@@ -687,7 +724,7 @@ impl Engine {
     }
     /// (name, what it is)
     fn fx_names(&self) -> Vec<(&'static str, &'static str)> {
-        street::FX.iter().chain(kitchen::FX.iter()).chain(gym::FX.iter()).copied().collect()
+        street::FX.iter().chain(kitchen::FX.iter()).chain(gym::FX.iter()).chain(delinquent::strip::FX.iter()).chain(delinquent::club::FX.iter()).copied().collect()
     }
     /// Seconds from the start of the "car" sound until it's in front of you.
     fn car_pass(&self) -> f32 {
@@ -745,8 +782,10 @@ fn delinquent_engine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(embosser, m)?)?;
     m.add_function(wrap_pyfunction!(combo, m)?)?;
     m.add_function(wrap_pyfunction!(room_tone, m)?)?;
+    m.add_function(wrap_pyfunction!(made, m)?)?;
     m.add_function(wrap_pyfunction!(beat, m)?)?;
     m.add_function(wrap_pyfunction!(classmate, m)?)?;
     m.add_function(wrap_pyfunction!(from_pcm, m)?)?;
+    m.add_function(wrap_pyfunction!(pa, m)?)?;
     Ok(())
 }

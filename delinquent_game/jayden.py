@@ -16,6 +16,8 @@ SAYS = {
         "Who put a wall there.", "Wall. Cool. Love that.", "That wall's new. That wall's been there forever.", "Fuck you wall.",
         "Okay. That's a wall. I knew that.",
     ],
+    "barricade": ["That machine is mine now. That door is mine now.", "Try it. Try and get in.", "I just moved a vending machine. Blind. Put that on my transcript."],
+    "on_air": ["Is this thing on.", "Oh he is so mad.", "Good morning school."],
     "caught": [
         "Bro that was my good one.", "He's got a whole drawer. He's building a collection.", "That's theft. I'm calling my lawyer. I don't have a lawyer.",
         "Fuck. Okay. My TVI has more.", "Every time. Every damn time.",
@@ -63,7 +65,9 @@ ROOMS = {
     "club": ["Braille club. Most dangerous club in this school.", "Braille club. Everybody act literate."],
     "gym": ["Gym. Squeaky shoes everywhere.", "The gym. Don't let Coach see you."],
     "bleachers": ["Behind the bleachers. Nobody knows what goes on back here. I know.", "Bleachers. Private."],
+    "principal": ["His office. Smells like coffee and power.", "The principal's office. And he's not in it.", "Oh this is his chair. This is a good chair."],
     "music": ["Music room. Hi Dr. McMillan. Don't vape. Don't vape.", "The piano's in here. Don't play it. The flutes."],
+    "locker": ["Locker room. Smells like feet and bad decisions.", "Fight club. I'm not supposed to talk about it. I'm gonna talk about it.", "The locker room. Somebody's crying in the showers. It's fine."],
     "band": ["Band hall. Spit valves. Gross.", "Band hall. Somebody's tuba is breathing."],
     "street": ["Outside. Listen twice.", "Street. Cars. Don't die."],
     "house": ["Home.", "Home. Something smells like chili."],

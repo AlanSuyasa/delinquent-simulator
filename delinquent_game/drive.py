@@ -12,7 +12,7 @@ ENGINE = 0.45  # seconds between pieces of the engine, which overlap
 WARNING = 2.4  # seconds from a horn to the car
 WRECKS = 3
 GARAGE = 1200.0  # metres to somebody who'll buy it
-PAYS = 60
+PAYS = 600  # points
 POLICE_AFTER = 20.0  # seconds before they notice
 SAFE = 90.0  # metres ahead of them at which you're losing them
 
@@ -169,11 +169,10 @@ class Drive:
     # ----------------------------------------------------------------- the end
 
     def sold(self):
-        cash = PAYS - 20 * self.wrecks
-        self.scene.day.cash += cash
-        self.scene.day.score += 100
+        cash = max(0, PAYS - 200 * self.wrecks) + 100
+        self.scene.day.score += cash
         self.gap = None
-        self.finish(f"The garage. They look at the car, and at the cane, and give you {cash} dollars. 100 points. You get a ride back.")
+        self.finish(f"The garage. They look at the car, and at the cane, and give you {cash} points. You get a ride back.")
 
     def finish(self, news):
         """Out of the car. Whoever is still chasing you still is."""

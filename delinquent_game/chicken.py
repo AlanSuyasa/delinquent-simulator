@@ -40,6 +40,9 @@ def rung(life):
     return LADDER[min(life.chicken, len(LADDER) - 1)]
 
 
+BET = 100  # points on lung for lung
+
+
 def challenge(school, kid):
     """What will you put up?"""
     foe, day = rung(school.life), school.day
@@ -52,10 +55,10 @@ def challenge(school, kid):
         return fn
 
     bets = []
-    if day.cash >= 10:
-        bets.append(("Bet 10 dollars", go("cash", 10)))
-    if day.cash > 10:
-        bets.append((f"Bet all of it, {day.cash} dollars", go("cash", day.cash)))
+    if day.cash >= BET:
+        bets.append((f"Bet {BET} points", go("cash", BET)))
+    if day.score > BET:
+        bets.append((f"Bet everything on you, {day.score} points", go("cash", day.score)))
     mine = next((v for v in (school.current(), "yart", "geekbar") if v in ("yart", "geekbar") and day.works(v)), None)
     if mine:
         bets.append((f"Bet your {dict(school.engine.vapes())[mine]}, for double points", go(mine)))
@@ -281,11 +284,10 @@ class Chicken:
         s.stalls.cough(self.kid)
         level = LADDER.index(foe)
         points = 100 * (level + 1) * (2 if self.kind in ("yart", "geekbar") else 1)
+        if self.kind == "cash":
+            points += self.amount
         day.score += points
         prize = f"{points} points"
-        if self.kind == "cash":
-            day.cash += self.amount
-            prize += f" and {self.amount} dollars"
         first = s.life.chicken == level
         s.life.chicken = max(s.life.chicken, level + 1)
         self.kid.champ, self.kid.wait = False, 12.0
@@ -304,7 +306,7 @@ class Chicken:
         caught = (seen or cough and self.state == "silent") and not self.app.ghost
         if self.state != "ready":
             if self.kind == "cash":
-                how += f" It cost you {min(self.amount, day.cash)} dollars."
+                how += f" It cost you {min(self.amount, day.cash)} points."
                 day.cash = max(0, day.cash - self.amount)
             elif self.kind != "pride":
                 day.gone.add(self.kind)

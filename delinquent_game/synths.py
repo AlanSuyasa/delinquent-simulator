@@ -211,6 +211,8 @@ def grownup(fallback, from_pcm, app):
 
     def make(text, who, seed):
         voice = cast.get(who)
+        if isinstance(who, str) and who.startswith("synth:"):  # any of them, by name: on the PA
+            voice, who = who[6:], "machine"
         if voice and app.setting("nvda_synths"):
             said = ENGINE.say(voice, text)
             if said and said[0]:
@@ -218,4 +220,5 @@ def grownup(fallback, from_pcm, app):
         return fallback(text, who, seed)
 
     make.cast = cast
+    make.voices = lambda: [v for v in VOICES if available(v)]
     return make

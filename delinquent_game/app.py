@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from medbox_engine.app import App
 from medbox_engine.menu import Menu, TextEntry
 
+from . import vapes
 from .places import yours
 from .subtitles import KEPT, Captions, Log, Subtitles
 
@@ -65,6 +66,8 @@ class DelinquentApp(App):
     beat = None  # fn("west" or "east", seed) -> eight bars
     puff = None  # fn(vape, seconds, seed) -> somebody in a stall hitting one
     combo = None  # fn(seed) -> Dr. McMillan's band, to loop
+    made = None  # fn(fx name, seed) -> that sound, to loop
+    pa = None  # fn(sound, room, [(metres, side, through a wall)], seed) -> it, over the school's speakers
     classmate = None  # fn(text, who, breath, speed, seed) -> a sound, or None if ReLoq C wasn't built in
     has_synths = False  # whether any of synths.CAST's NVDA synths were found
     has_cerence = False  # whether Cerence was found in NVDA's add-ons (cerence.py)
@@ -258,10 +261,11 @@ class DelinquentApp(App):
         return new or sorted(chats, key=lambda c: min(self.spoken[t] for t in lines(c)))[: (len(chats) + 3) // 4]
 
     def toke(self, vape, seconds):
-        """Some of a pull. The Geek Bar only makes you quick, and then sick."""
-        if vape in ("geekbar", "kretek"):
+        """Some of a pull. Nicotine only makes you quick, and then sick."""
+        nicotine = vape in vapes.VAPES and not vapes.thc(vape)
+        if nicotine or vape == "kretek":
             self.hd = vape
-        if vape == "geekbar":
+        if nicotine:
             before, self.nic = self.nic, self.nic + NICOTINE * seconds
             if before < WATERING <= self.nic:
                 self.engine.fx("gurgle")
@@ -270,7 +274,7 @@ class DelinquentApp(App):
                 self.sick = 2.5
                 self.engine.fx("gurgle")
                 self.say("Oh no.", interrupt=False)
-        if vape in ("yart", "blunt"):
+        if vapes.thc(vape):
             self.rising = min(MOST - self.high, self.rising + TOKE * seconds)
 
     def sober_up(self, by=1.0):

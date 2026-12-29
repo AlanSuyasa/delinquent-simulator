@@ -18,7 +18,7 @@ class DebugCase(HomeCase):
     def setUp(self):
         super().setUp()
         random.seed(5)
-        self.life = Life(day=3, money=50)
+        self.life = Life(day=3, points=500)
         self.menu = Menu("Main", [])
         self.app.push(self.menu)
         self.s = school.School(self.rng, Now, self.life)
@@ -47,9 +47,9 @@ class DebugTest(DebugCase):
         self.assertEqual(self.app.stack, [self.menu, self.s])
 
     def test_every_teleport_from_everywhere(self):
-        kinds = [school.School, science.Science, school.School, school.School, school.School, school.School, math_class.Math, school.School, school.School, school.School, school.School, strip.Strip,
+        kinds = [school.School, science.Science, school.School, school.School, school.School, school.School, math_class.Math, school.School, school.School, school.School, school.School, school.School, strip.Strip,
                  school.School, school.School, street.Street, house.House, outside.Outside, drive.Drive, strip.Strip, guitar.GuitarCenter, house.House, house.House, family.Montage, family.BongPass]
-        rooms = {0: "school", 2: "school", 3: "bathroom", 4: "office", 5: "cafeteria", 7: "music", 8: "band", 9: "gym", 10: "bleachers", 12: "club", 13: "school"}
+        rooms = {0: "school", 2: "school", 3: "bathroom", 4: "office", 5: "cafeteria", 7: "music", 8: "band", 9: "gym", 10: "bleachers", 11: "principal", 13: "club", 14: "school"}
         for a in range(len(kinds)):
             for b in range(len(kinds)):
                 self.setUp()
@@ -79,14 +79,14 @@ class DebugTest(DebugCase):
             debug.Life.load = real
 
     def test_what_you_have_comes_with_you(self):
-        self.s.day.score, self.s.day.cash, self.s.day.jobs = 500, 40, 3
-        money = self.life.money
+        self.s.day.score, self.s.day.jobs = 40, 3
+        saved = self.life.points
         self.pick("Teleport somewhere", "Math class")
-        self.assertEqual((self.top().day.score, self.top().day.cash, self.life.money), (500, 40, money))
+        self.assertEqual((self.top().day.score, self.life.points), (40, saved))
         self.pick("Teleport somewhere", "Your house")
-        self.assertEqual((self.life.points, self.life.money, self.life.jobs), (500, money + 40, 3))
+        self.assertEqual((self.life.points, self.life.jobs), (saved + 40, 3))
         self.pick("Teleport somewhere", "Your house")
-        self.assertEqual((self.life.points, self.life.money), (500, money + 40), "only once")
+        self.assertEqual(self.life.points, saved + 40, "only once")
 
     def test_skipping_days(self):
         self.pick("Skip to tomorrow")
@@ -152,13 +152,14 @@ class DebugTest(DebugCase):
         self.assertIsInstance(self.top(), fight.Fight)
 
     def test_gifts_and_feelings(self):
+        saved = self.life.points
         self.pick("Give me")
         for _ in self.top().items:
             press(self.app, "return")
             press(self.app, "down")
         press(self.app, "delete")
         life = self.life
-        self.assertEqual((self.s.day.cash, life.stash, life.jar, life.kreteks, life.gun, life.points), (120, [[100, 0.95]], 6, 1, True, 1000))
+        self.assertEqual((life.stash, life.jar, life.kreteks, life.gun, life.points), ([[100, 0.95]], 6, 1, True, saved + 1000))
         self.assertEqual((life.rank, self.s.day.left["yart"]), (1, 100.0))
         self.pick("How you feel", "Swimming")
         self.assertEqual(self.app.high, 1.1)

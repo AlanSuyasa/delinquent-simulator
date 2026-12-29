@@ -44,17 +44,17 @@ class ContestTest(ChickenCase):
         self.assertIn("Kyle is in it", self.app.speech.last)
         press(self.app, "return")
         texts = [i.text() for i in self.app.stack[-1].items]
-        self.assertTrue(texts[0].startswith("Bet 10"))
+        self.assertTrue(texts[0].startswith("Bet 100"))
         press(self.app, "return")
         self.assertIsInstance(self.app.stack[-1], chicken.Chicken)
-        self.assertEqual((self.app.stack[-1].kind, self.app.stack[-1].amount), ("cash", 10))
+        self.assertEqual((self.app.stack[-1].kind, self.app.stack[-1].amount), ("cash", 100))
 
     def test_swallowing_in_time_beats_kyle_and_pays(self):
         cash = self.day.cash
-        self.begin_at(0, "cash", 10)
+        self.begin_at(0, "cash", 100)
         self.last(12)
         self.assertIs(self.app.stack[-1], self.s)
-        self.assertEqual((self.day.cash, self.day.score, self.s.life.chicken), (cash + 10, 100, 1))
+        self.assertEqual((self.day.cash, self.day.score, self.s.life.chicken), (cash + 200, 200, 1), "100 for winning and the 100 bet")
         self.assertIn("Next lunch, it's the one from Chick-fil-A", self.app.speech.last)
         self.assertFalse(self.kid.champ or self.s.fighting)
         self.assertEqual(self.engine.limits, (10.0, 0.35), "your lungs are back to normal")

@@ -7,7 +7,7 @@ out. On the first day your TVI is waiting by her car with a jar of paprika.
 
 import random
 
-from . import talk, world
+from . import rep, talk, world
 from .fight import Fight, Foe
 from .life import JAR
 from .play import metres
@@ -70,11 +70,11 @@ class Robber(Foe):
 
     def won(self):
         day = self.scene.day
-        cash = self.rng.randrange(10, 31)
-        day.score += 200
-        day.cash += cash
+        cash = 10 * self.rng.randrange(10, 31) + 200
+        day.score += cash
         day.fights += 1
-        return f"They run for it, and drop {cash} dollars. 200 points."
+        rep.gain(self.scene, rep.FIGHT)
+        return f"They run for it, and drop everything. {cash} points."
 
     def lost(self):
         return self.scene.robbed(1.0)
@@ -123,7 +123,7 @@ class Street(Scene):
         self.fighting = False
 
     def status(self):
-        carrying = f"{self.day.score} points, {self.day.cash} dollars" + (" and a jar of paprika" if self.day.jar else "")
+        carrying = f"{self.day.score} points" + (" and a jar of paprika" if self.day.jar else "")
         return f"You're carrying {carrying}. Home is {metres(self.x - 1.0)} left."
 
     def pause(self):
@@ -238,7 +238,7 @@ class Street(Scene):
         getattr(self, "meet_" + p.kind)(p)
 
     def meet_robber(self, p):
-        half = (self.day.cash + 1) // 2
+        half = (self.day.score + 1) // 2
 
         def run():
             if self.rng.random() < 0.55:
@@ -252,7 +252,7 @@ class Street(Scene):
         self.choose(
             "They grab your backpack. Run your pockets.",
             ("Swing on them", fight),
-            (f"Give them half, {half} dollars", lambda: self.robbed(0.5)),
+            (f"Give them half, {half} points", lambda: self.robbed(0.5)),
             ("Run for it", run),
         )
 
@@ -261,29 +261,29 @@ class Street(Scene):
         self.app.push(Fight(self, Robber(self)), sound=False)
 
     def robbed(self, share):
-        """They take this much of your money. The hidden pocket keeps half of that."""
+        """They take this much of the points on you, never what's at home. The hidden pocket keeps half of that."""
         if self.life.has("pocket"):
             share /= 2
-        lost = round(self.day.cash * share)
-        self.day.cash -= lost
-        return f"They get {lost} dollars, and they're gone." if lost else "They look in your pockets and give you a dollar. No. They keep the dollar."
+        lost = round(self.day.score * share)
+        self.day.score -= lost
+        return f"They get {lost} points, and they're gone." if lost else "They look in your pockets and find nothing. They look a little sad for you."
 
     def meet_seller(self, p):
         def buy():
-            if self.day.cash < 5:
-                return "You don't have five dollars. They let you keep it, as a favor."
-            self.day.cash -= 5
+            if self.day.cash < 50:
+                return "You don't have 50 points. They let you keep it, as a favor."
+            self.day.cash -= 50
             self.day.score += 60
             self.talk("seller", "Pleasure doing business. No refunds.", p.x, 0.0)
-            return "You buy your own cane, for five dollars. 60 points, for the story."
+            return "You buy your own cane, for 50 points. 60 points back, for the story."
 
         def mine():
             self.day.score += 30
             self.talk("seller", "Huh. It does have your name on it. My bad.", p.x, 0.0)
             return "They hand you back your cane. 30 points."
 
-        self.talk("seller", "I got a cane here. Barely used. Five dollars.", p.x, 0.0)
-        self.choose("They're selling you a cane. It's yours.", ("That's my cane", mine), ("Buy it, five dollars", buy))
+        self.talk("seller", "I got a cane here. Barely used. Fifty points.", p.x, 0.0)
+        self.choose("They're selling you a cane. It's yours.", ("That's my cane", mine), ("Buy it, 50 points", buy))
 
     def meet_wise(self, p):
         self.day.score += 25
@@ -300,21 +300,21 @@ class Street(Scene):
             self.day.left[vape] = max(0.0, self.day.left[vape] - 15.0)
             self.befriend("shared")
             if self.rng.random() < 0.8:
-                cash = self.rng.randrange(8, 26)
-                self.day.cash += cash
+                cash = 10 * self.rng.randrange(8, 26)
+                self.day.score += cash
                 self.talk("cart", "You're a good kid. Take this. I found it in a couch.", p.x, 0.0)
-                return f"They give you {cash} dollars out of the cart."
+                return f"They give you {cash} points out of the cart."
             self.talk("cart", "That is mango. I have been to the moon. Thank you.", p.x, 0.0)
             return "They give you a single roller skate. You leave it."
 
         def give():
-            if self.day.cash < 5:
-                return "You don't have five dollars. They offer you one."
-            self.day.cash -= 5
+            if self.day.cash < 50:
+                return "You don't have 50 points. They offer you some of theirs."
+            self.day.cash -= 50
             self.day.score += 20
             self.talk("cart", pick(self.rng, talk.THANKS), p.x, 0.0)
             self.befriend("gave")
-            return "You give them five dollars. 20 points."
+            return "You give them 50 points. 20 back, for being nice."
 
         def chat():
             from .phone import FaceToFace
@@ -325,7 +325,7 @@ class Street(Scene):
             "It's the crackhead. They want a hit of whatever you've got.",
             ("Talk", chat),
             ("Share a hit", share),
-            ("Give them five dollars", give),
+            ("Give them 50 points", give),
             *self.cart_extras(p),
             ("Keep walking", lambda: "You keep walking."),
         )

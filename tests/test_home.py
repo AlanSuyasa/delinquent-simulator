@@ -13,7 +13,7 @@ from test_science import Now
 from delinquent_game import drive, fight, house, outside, phone, school, sounder, street, talk
 from delinquent_game.app import DEFAULT_SETTINGS, DelinquentApp
 from delinquent_game.day import Day
-from delinquent_game.life import JAR, RANKS, SHOP, Life
+from delinquent_game.life import JAR, LUNCH_MONEY, RANKS, SHOP, Life
 from fakes import FakeSounds, FakeSpeech, brawl, press, release
 
 PARTS = (["None", "Slow", "Boom", "Line"], ["None", "Pipe"], ["Bar", "Bell"], ["Stop", "Bell"])
@@ -69,7 +69,7 @@ class StreetCase(HomeCase):
     def begin(self, met=True, people=()):
         self.life.met_jar = met
         self.day = Day(self.rng, self.life)
-        self.day.cash, self.day.score = 40, 500
+        self.day.score = 500
         self.s = street.Street(self.life, self.day, "", self.rng, Now)
         self.s.people = [street.Stranger(kind, x, self.rng) for kind, x in people]
         self.app.push(self.s)
@@ -101,8 +101,8 @@ class WalkTest(StreetCase):
         press(self.app, "return")
         h = self.app.stack[-1]
         self.assertIsInstance(h, house.House)
-        self.assertEqual((self.life.points, self.life.money, self.life.jar, self.life.home), (500, 40, JAR, True))
-        self.assertIn("500 points and 40 dollars, safe", self.app.speech.last)
+        self.assertEqual((self.life.points, self.life.jar, self.life.home), (500, JAR, True))
+        self.assertIn("500 points, safe", self.app.speech.last)
 
     def test_a_car_hits_you_if_you_cross_in_front_of_it_and_not_otherwise(self):
         self.begin()
@@ -171,7 +171,7 @@ class PeopleTest(StreetCase):
         press(self.app, "left")
         self.assertTrue(self.run_for(10, lambda: self.app.stack[-1] is not self.s))
         self.choose("Give them half")
-        self.assertEqual(self.day.cash, 20)
+        self.assertEqual(self.day.score, 250)
         self.assertIs(self.app.stack[-1], self.s)
         self.run_for(3)
         self.assertIs(self.app.stack[-1], self.s, "only once")
@@ -180,7 +180,7 @@ class PeopleTest(StreetCase):
         self.life.owned.append("pocket")
         self.meet("robber")
         self.s.robbed(1.0)
-        self.assertEqual(self.day.cash, 20)
+        self.assertEqual(self.day.score, 250)
 
     def test_fighting_a_robber(self):
         self.life.owned.append("cane")
@@ -190,7 +190,7 @@ class PeopleTest(StreetCase):
         self.choose("Swing")
         f = self.app.stack[-1]
         self.assertIsInstance(f, fight.Fight)
-        self.assertEqual(f.needed, 3)
+        self.assertEqual(f.needed, fight.THEIR_HITS - 1, "the steel cane is one sooner")
         brawl(self, f)
         self.assertEqual(self.day.fights, 1)
         self.assertGreaterEqual(self.day.score, 700)
@@ -215,7 +215,7 @@ class PeopleTest(StreetCase):
         self.meet("seller")
         press(self.app, "return")
         self.choose("Buy it")
-        self.assertEqual((self.day.cash, self.day.score), (35, 560))
+        self.assertEqual(self.day.score, 510, "60 for meeting him, 50 for the cane")
         self.meet("wise")
         press(self.app, "return")
         self.tick()
@@ -335,11 +335,14 @@ class HouseTest(HouseCase):
         self.assertEqual(self.h.day.score, 60)
         self.app.high = 0.0
         self.use(5.5)
+        self.choose("What's up?")
         self.tick()
         self.assertIn(talk.MOM_TALKS[0], self.heard())
+        press(self.app, "escape")
+        self.life.points = SHOP["speakers"][1] + 100
         self.use(24.5)
         self.choose("Studio speakers")
-        self.assertEqual((self.life.money, self.life.owned), (100 - SHOP["speakers"][1], ["speakers"]))
+        self.assertEqual((self.life.points, self.life.owned), (100, ["speakers"]))
         self.use(24.5)
         self.choose("A steel cane")
         self.assertEqual(self.life.owned, ["speakers"], "too dear")
@@ -390,10 +393,10 @@ class HouseTest(HouseCase):
         self.use(27.5)
         press(self.app, "return")
         s = self.app.stack[-1]
-        self.assertEqual((self.life.points, self.life.day, self.life.home), (570, 4, False))
+        self.assertEqual((self.life.points, self.life.day, self.life.home), (570 + LUNCH_MONEY, 4, False))
         self.assertEqual(self.app.settings["best_day"], 570)
         self.assertGreater(s.day.t, 40, "slept in")
-        self.assertEqual(s.day.cash, 20)
+        self.assertEqual((s.day.score, s.day.cash), (0, 570 + LUNCH_MONEY), "lunch money spends like the rest")
 
 
 class LifeTest(unittest.TestCase):
@@ -401,15 +404,15 @@ class LifeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "save.json"
             a = Life.load(path)
-            a.day, a.money, a.owned, a.song = 4, 77, ["cane"], sounder.new_song()
+            a.day, a.points, a.owned, a.song = 4, 77, ["cane"], sounder.new_song()
             a.save()
             b = Life.load(path)
-            self.assertEqual((b.day, b.money, b.owned, b.song), (4, 77, ["cane"], sounder.new_song()))
+            self.assertEqual((b.day, b.points, b.owned, b.song), (4, 77, ["cane"], sounder.new_song()))
             b.expelled()
             self.assertEqual(Life.load(path).day, 1)
             path.write_text('{"day": "many", "money": 5, "nonsense": 1}', encoding="utf-8")
             c = Life.load(path)
-            self.assertEqual((c.day, c.money), (1, 5))
+            self.assertEqual((c.day, c.points), (1, 50), "an old save's dollars are ten points each")
             path.write_text("[]", encoding="utf-8")
             self.assertEqual(Life.load(path).day, 1)
 
@@ -514,11 +517,11 @@ class OutsideCase(HouseCase):
 
 class OutsideTest(OutsideCase):
     def test_out_and_back_banks_what_you_found(self):
-        self.assertEqual((self.life.money, self.o.day.cash), (80, 20))
+        self.assertEqual((self.life.points, self.o.day.score, self.o.day.cash), (100, 0, 100))
         self.o.day.score = 50
         self.o.day.cash += 7
         self.home()
-        self.assertEqual((self.life.money, self.life.points, self.life.today, self.h.day.cash), (107, 50, 50, 0))
+        self.assertEqual((self.life.points, self.life.today, self.h.day.score, self.h.day.cash), (157, 57, 0, 157))
         self.assertIn("safe", self.app.speech.last)
 
     def test_stopping_there_goes_to_the_main_menu_with_everything(self):
@@ -552,7 +555,8 @@ class OutsideTest(OutsideCase):
         self.o.x, self.o.facing = 50.0, 1
         self.o.people.append(street.Stranger("robber", 56.0, self.rng))
         press(self.app, "g")
-        self.assertEqual(self.app.sounds.played.count("dat/stp"), 1, "sounds.dat's pistol")
+        self.assertEqual(self.app.sounds.played.count("dat/stp"), 0, "not sounds.dat's: it isn't a pistol")
+        self.assertIn(("fx", "shot"), [m[:2] for m in self.engine.made], "the made pistol")
         self.assertGreater(self.o.day.cash, 29)
         release(self.app, "g")
         press(self.app, "g")
@@ -568,7 +572,7 @@ class OutsideTest(OutsideCase):
         self.o.crime(1, 0.1)
         self.there(53.0)  # in a menu, in the store
         self.assertTrue(self.run_for(20, lambda: self.app.stack[-1] is self.h))
-        self.assertEqual((self.life.gun, self.life.money), (False, 80))
+        self.assertEqual((self.life.gun, self.life.points), (False, 100), "they take what's on you, not the shoebox")
         self.assertIn("Your mom drives you home", self.app.speech.last)
 
     def test_you_can_outrun_them_or_hide(self):
@@ -628,7 +632,8 @@ class DriveTest(OutsideCase):
         self.robot(120)
         self.assertIs(self.app.stack[-1], self.o)
         self.assertIn("The garage", self.app.speech.last)
-        self.assertEqual((self.o.day.cash, self.d.wrecks), (80, 0))
+        self.assertEqual(self.d.wrecks, 0)
+        self.assertGreaterEqual(self.o.day.score, drive.PAYS + 100)
         self.assertGreater(len(self.made("gear5")), 5)
         self.assertGreater(len(self.made("horn")), 1)
         self.there(34.0)

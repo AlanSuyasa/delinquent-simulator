@@ -505,8 +505,8 @@ class OfficeTest(SchoolCase):
         self.s.friend = None
         self.s.x, self.s.height = self.s.customer
         press(self.app, "return")
-        self.assertEqual((self.day.delivered, self.day.score, self.day.package), (1, 100, False))
-        self.assertGreaterEqual(self.day.cash, 35)
+        self.assertEqual((self.day.delivered, self.day.package), (1, False))
+        self.assertTrue(100 + 250 <= self.day.score <= 100 + 350)
 
     def test_the_deal_ends_with_the_page_and_the_clock_runs_through_it(self):
         self.use(3.2)
@@ -749,36 +749,21 @@ class FiendTest(SchoolCase):
         self.assertTrue(any(x in talk.FIENDS for x in self.heard()))
         press(self.app, "return")
         press(self.app, "return")
-        self.assertEqual((self.day.left["yart"], self.day.score, self.s.fiend), (32.0, 40, None))
-        self.assertGreater(self.day.cash, 20)
+        self.assertEqual((self.day.left["yart"], self.day.score, self.s.fiend), (32.0, self.day.score, None))
+        self.assertTrue(40 + 80 <= self.day.score <= 40 + 160)
 
-    def test_saying_no_and_hitting_them(self):
+    def test_x_only_starts_one_in_the_locker_room(self):
+        """The user, 2026-12-28: fight club is the only place X starts a fight."""
         press(self.app, "return")
         press(self.app, "down")
         press(self.app, "return")
-        self.assertIs(self.app.stack[-1], self.s)
         self.assertIsNotNone(self.s.fiend)
         press(self.app, "x")
-        f = self.app.stack[-1]
-        self.assertIsInstance(f, fight.Fight)
-        brawl(self, f, seconds=3)
-        self.run_for(2)
-        self.assertTrue(any(x in talk.FIEND_FIGHT for x in self.heard()))
-
-    def test_you_can_fight_somebody_for_helping(self):
-        self.put(20.0)
+        self.assertIs(self.app.stack[-1], self.s)
+        self.assertIn("locker room", self.app.speech.last)
+        self.s.crowd.helper = [4, 10.0, 5.0]
         press(self.app, "x")
-        self.assertIn("Nobody here", self.app.speech.last)
-        self.s.crowd.helper = [2, 10.0, 5.0]
-        self.s.bully = ("school", 36.0, 0.0)
-        press(self.app, "x")
-        f = self.app.stack[-1]
-        self.assertIsInstance(f, fight.Fight)
-        brawl(self, f)
-        self.run_for(2)
-        self.assertEqual((self.day.fights, self.app.stack[-1]), (1, self.s))
-        self.assertTrue(any(x in talk.HELPER_LOST for x in self.heard()))
-        self.assertIsNotNone(self.s.bully, "the one at lunch is still waiting")
+        self.assertIs(self.app.stack[-1], self.s)
 
 
 class CrowdTest(SchoolCase):
@@ -989,9 +974,10 @@ class FightTest(SchoolCase):
         self.assertFalse(self.s.fighting)
 
     def test_doing_nothing_loses(self):
+        self.day.score = 300
         self.start()
         self.play(False)
-        self.assertEqual((self.day.fights, self.day.cash), (0, 10))
+        self.assertEqual((self.day.fights, self.day.score), (0, 200), "a hundred off what's on you")
         self.assertIn("on the floor", self.app.speech.last)
 
     def test_they_come_to_you_and_you_can_get_out_of_reach(self):
@@ -1022,7 +1008,8 @@ class FightTest(SchoolCase):
     def test_three_in_a_row_is_a_combo(self):
         self.start()
         f = self.fight
-        f.needed = 9
+        f.needed = 20
+        f.rng.random = lambda: 0.99  # they don't cover up
         score = self.day.score
         for _ in range(3):
             f.x = self.s.x + 0.5 * f.toward()
@@ -1193,7 +1180,9 @@ class ClubTest(SchoolCase):
         self.assertGreater(sum(x in lines for x in self.heard()), 6)
 
     def test_the_agenda_and_your_cut(self):
-        for k in range(club.ITEMS):
+        items = len(self.c.agenda)
+        self.assertTrue(club.ITEMS[0] <= items <= club.ITEMS[1])
+        for k in range(items):
             n = self.c.agenda[0]
             self.at(7.0)
             self.choose(k % 3)
@@ -1201,23 +1190,24 @@ class ClubTest(SchoolCase):
             for _, text in talk.AGENDA[n][3][k % 3][1]:
                 self.assertIn(text, self.heard())
         self.assertIn("whole agenda", " ".join(self.app.speech.said))
-        self.assertEqual((self.day.score, self.day.jobs, self.day.cash), (club.ITEMS * club.POINTS, club.ITEMS * club.JOBS, 20 + club.ITEMS * club.CUT))
+        self.assertEqual((self.day.score, self.day.jobs), (items * (club.POINTS + club.CUT), items * club.JOBS))
         self.at(7.0)
         self.assertIs(self.app.stack[-1], self.s)
         self.assertEqual(self.c.over(), "Braille club is over.", "only paid once")
 
     def test_arguing_settles_nothing(self):
+        self.before = len(self.c.agenda)
         self.at(7.0)
         press(self.app, "escape")
         self.assertIs(self.app.stack[-1], self.s)
-        self.assertEqual((len(self.c.agenda), self.day.score), (club.ITEMS, 0))
+        self.assertEqual((len(self.c.agenda), self.day.score), (self.before, 0))
 
     def test_the_bell_pays_for_what_you_settled(self):
         self.at(7.0)
         self.choose(0)
         self.day.t = self.day.period.seconds - 0.1
         self.run_for(1)
-        self.assertEqual(self.day.cash, 20 + club.CUT)
+        self.assertEqual(self.day.score, club.POINTS + club.CUT)
         self.assertTrue(any("Braille club is over" in x and "front doors" in x for x in self.app.speech.said))
         self.at(11.0)
         self.assertIn("packing up", self.app.speech.last)
@@ -1270,11 +1260,11 @@ class ClubTest(SchoolCase):
         self.assertIn("empty", self.app.speech.last)
 
     def test_devin_loses_count(self):
-        for _ in range(club.LAST_COUNT + 2):
+        for _ in range(club.COUNTS + 2):
             self.at(18.0)
             self.run_for(2.5)
-        self.assertEqual(self.day.score, 10 * club.LAST_COUNT)
-        self.assertIn(talk.COUNTING[-1][1], self.heard())
+        self.assertEqual(self.day.score, 10 * club.COUNTS)
+        self.assertIn(self.c.counts[-1][1], self.heard())
 
     def test_the_principal_is_delighted_whatever_you_do(self):
         self.c.queue, self.c.visit = [], 0.0
@@ -1962,3 +1952,303 @@ class BoysBathroomTest(SchoolCase):
             self.assertNotIn(2, crowd.WALKING)
         finally:
             classmates.STRANGERS[:], classmates.STRANGER_BOYS[:] = [], []
+
+
+class PrincipalsOfficeTest(SchoolCase):
+    """The user, 2026-12-27: roll his vending machine in front of his door, and get on the PA."""
+
+    def setUp(self):
+        super().setUp()
+        from delinquent_game import pa
+
+        self.pa = pa
+        self.period(1)  # between classes, nobody's late
+        self.s.principal.room = "away_somewhere"  # out of his office, and out of sight
+
+    def walk_in(self):
+        self.put(self.pa.HALL_DOOR)
+        self.s.use()
+        self.assertEqual(self.s.room, "principal")
+
+    def on_the_pa(self, text):
+        self.put(self.pa.MIC, room="principal")
+        self.s.use()
+        console = self.app.stack[-1]
+        self.assertIsInstance(console, self.pa.Console)
+        for c in text:
+            press(self.app, "x", char=c)
+        press(self.app, "return")
+        return console
+
+    def fx(self, name):
+        return [m for m in self.engine.made if m[:2] == ("fx", name)]
+
+    def test_his_door_opens_only_when_hes_out_of_his_office(self):
+        self.s.principal.room = "principal"
+        self.put(self.pa.HALL_DOOR)
+        self.s.use()
+        self.assertEqual(self.s.room, "school")
+        self.assertIn("in there", self.app.speech.last)
+        self.s.principal.room = "away_somewhere"
+        self.walk_in()
+
+    def test_he_stops_you_if_he_sees_you_go_in(self):
+        p = self.s.principal
+        p.room, p.height, p.x, p.calm = "school", 0.0, self.pa.HALL_DOOR - 3.0, 0.0
+        p.turn_to(self.pa.HALL_DOOR)
+        self.put(self.pa.HALL_DOOR)
+        self.s.use()
+        self.assertEqual(self.s.room, "school")
+
+    def test_the_vending_machine_blocks_the_door(self):
+        self.walk_in()
+        score = self.day.score
+        self.put(self.pa.MACHINE, room="principal")
+        self.s.use()
+        self.assertTrue(self.s.pa.barricade)
+        self.assertTrue(self.fx("vending"))
+        self.assertEqual(self.day.score, score + self.pa.BARRICADE)
+        self.run_for(4.0)
+        self.assertTrue(self.fx("barricade"))
+        self.put(self.pa.DOOR, room="principal")
+        self.s.use()
+        self.assertEqual(self.s.room, "principal")
+        self.assertIn("vending machine is in front", self.app.speech.last)
+        self.put(self.pa.MACHINE, room="principal")
+        self.s.use()  # and back
+        self.assertFalse(self.s.pa.barricade)
+        self.assertEqual(self.day.score, score + self.pa.BARRICADE)  # once a day
+
+    def test_the_pa_goes_out_and_he_comes_and_pounds_and_gets_in(self):
+        self.walk_in()
+        self.put(self.pa.MACHINE, room="principal")
+        self.s.use()
+        score = self.day.score
+        console = self.on_the_pa("Good morning losers")
+        self.run_for(0.5)
+        self.assertIn("Good morning losers", self.heard())
+        self.assertEqual(self.day.score, score + self.pa.FIRST)
+        self.assertTrue(self.s.pa.busy)
+        self.assertIn(console, self.app.stack)  # the microphone's still in your hand
+        self.run_for(self.pa.COMING[1] + 1.0)
+        self.assertIsNotNone(self.s.pa.pounding)
+        self.assertTrue(self.fx("pound"))
+        before = self.day.score
+        self.run_for(self.pa.SIEGE + 5.0)
+        self.assertEqual(self.day.score, before - self.pa.BROKE_IN)
+        self.assertNotIn(console, self.app.stack)
+        self.assertEqual(self.s.room, "school")
+        self.assertIn("barricade", self.s_deeds())
+        self.assertIn("pa", self.s_deeds())
+
+    def s_deeds(self):
+        from delinquent_game import events
+
+        return events.deeds(self.s)
+
+    def test_without_the_machine_he_walks_straight_in(self):
+        self.walk_in()
+        self.on_the_pa("hi")
+        self.run_for(0.5)
+        score = self.day.score
+        self.run_for(self.pa.COMING[1] + 5.0)
+        self.assertEqual(self.day.score, score - self.pa.CAUGHT)
+        self.assertEqual(self.s.room, "school")
+        self.assertNotIn("barricade", self.s_deeds())
+
+    def test_out_of_his_window_while_hes_pounding(self):
+        self.walk_in()
+        self.put(self.pa.MACHINE, room="principal")
+        self.s.use()
+        self.on_the_pa("hi")
+        self.run_for(self.pa.COMING[1] + 1.0)
+        press(self.app, "escape")
+        score = self.day.score
+        self.put(10.0, room="principal")
+        self.s.use()
+        self.assertEqual(self.day.score, score + self.pa.HELD_OFF)
+        self.assertFalse(self.s.pa.busy)
+        self.assertTrue(self.s.pa.held_off)
+
+    def test_walking_out_before_he_gets_there(self):
+        self.walk_in()
+        self.on_the_pa("hi")
+        press(self.app, "escape")
+        self.put(self.pa.DOOR, room="principal")
+        self.s.use()
+        self.assertEqual(self.s.room, "school")
+        self.assertFalse(self.s.pa.busy)
+
+    def test_tab_changes_your_voice_and_doing_him_makes_the_news(self):
+        self.walk_in()
+        console = self.on_the_pa("one")
+        names = [n for n, _ in console.found]
+        self.assertEqual(names[0], "Jayden")
+        self.assertIn("Doing the principal", names)
+        while console.found[console.chosen][0] != "Doing the principal":
+            press(self.app, "tab")
+        for c in "I love Coach":
+            press(self.app, "x", char=c)
+        press(self.app, "return")
+        self.run_for(3.0)
+        self.assertIn("pa_him", self.s_deeds())
+        self.assertEqual(self.s.pa.said, 2)
+
+    def test_speakers_come_through_his_door_the_far_ones_later(self):
+        found = self.pa.speakers()
+        through = [s for s in found if s[2]]
+        self.assertEqual(len(through), len(self.pa.SPEAKERS))
+        self.assertEqual(sorted(s[0] for s in through), [s[0] for s in through])
+        self.assertTrue(all(-1 <= s[1] <= 1 for s in found))
+
+    def test_sent_to_the_roof_he_takes_longer_to_get_back(self):
+        from delinquent_game import school as sch
+
+        self.day.goose, self.day.goose_at = 75.0, "on the roof"
+        self.s.principal.room = sch.AWAY
+        self.walk_in()  # he's on the roof: his door opens
+        self.on_the_pa("hi")
+        self.run_for(0.5)
+        self.assertEqual(self.day.goose, 0.0)  # he heard it, and he's not looking any more
+        self.assertGreater(self.s.pa.coming, self.pa.COMING[0] + 20.0)
+        self.run_for(self.pa.COMING[1] + 1.0)
+        self.assertIsNone(self.s.pa.pounding)  # still on the stairs
+        self.run_for(30.0)
+        self.assertNotEqual(self.s.room, "principal")  # no machine in the way: he walked in
+
+
+class RoomToneTest(SchoolCase):
+    def test_every_room_has_its_air(self):
+        """The game crashed going into the principal's office: it had no room tone (the user, 2026-12-27)."""
+        from delinquent_game.app import HUMS
+
+        for room in school.ROOMS:
+            self.put(1.0, room=room)
+            self.assertIn(self.s.tone, HUMS, room)
+
+
+class PaSongsAndReactionsTest(PrincipalsOfficeTest):
+    """The user, 2026-12-27: paste, an edit box, DECtalk songs for points, and the hallway reacting."""
+
+    def dectalk(self):
+        made = []
+
+        def grown(text, who, seed):
+            made.append(who)
+            return Adult(text, who, seed)
+
+        grown.voices = lambda: ["dectalk", "ssi263"]
+        self.app.grownup = grown
+        return made
+
+    def test_a_clean_song_is_sung_by_dectalk_for_points_once(self):
+        made = self.dectalk()
+        self.walk_in()
+        song = "[:phoneme on][dah<300,13>dah<300,15>dah<300,17>dah<600,20>]"
+        self.on_the_pa(song)
+        self.run_for(2.0)
+        self.assertIn("synth:dectalk", made)
+        self.assertEqual(self.s.pa.songs, {song})
+        self.assertTrue(any("clean DECtalk song, 4 notes" in x for x in self.app.speech.said))
+        score = self.day.score
+        for c in song:
+            press(self.app, "x", char=c)
+        press(self.app, "return")
+        self.run_for(2.0)
+        self.assertEqual(self.day.score, score + self.pa.EACH)  # only the line: that song's had its points
+
+    def test_a_command_error_gets_nothing_and_says_where(self):
+        made = self.dectalk()
+        self.walk_in()
+        self.on_the_pa("[:phoneme on][dah<300,13>hello<300,15>]")
+        self.run_for(2.0)
+        self.assertIn("Command error.", self.heard())
+        self.assertIn("synth:dectalk", made)
+        self.assertFalse(self.s.pa.songs)
+        self.assertTrue(any("isn't a DECtalk phoneme" in x for x in self.app.speech.said))
+
+    def test_without_dectalk_nobody_sings(self):
+        self.walk_in()
+        self.on_the_pa("[:phoneme on][dah<300,13>dah<300,15>dah<300,17>dah<600,20>]")
+        self.run_for(2.0)
+        self.assertEqual(self.s.pa.said, 0)
+        self.assertIn("isn't here", self.app.speech.last)
+
+    def test_the_hallway_reacts_to_what_you_said(self):
+        self.walk_in()
+        self.on_the_pa("I am so geeked right now")
+        self.run_for(6.0)
+        from delinquent_game import pa
+
+        geeked = next(lines for words, lines in pa.REACTIONS if "geeked" in words)
+        self.assertTrue(set(self.heard()) & set(geeked), self.heard())
+
+    def test_f4_has_things_to_say(self):
+        self.walk_in()
+        console = self.on_the_pa("hi")
+        press(self.app, "f4")
+        menu = self.app.stack[-1]
+        self.assertIsNot(menu, console)
+        press(self.app, "return")  # the first of them
+        self.assertIs(self.app.stack[-1], console)
+        self.run_for(3.0)
+        self.assertIn(self.pa.THINGS[0][0], self.heard())
+
+    def test_every_song_in_the_menu_is_clean(self):
+        from delinquent_game import dectalk
+
+        for label, markup in self.pa.THINGS:
+            if markup:
+                self.assertTrue(dectalk.check(markup).song, label)
+
+
+class EditBoxTest(unittest.TestCase):
+    def setUp(self):
+        from medbox_engine import menu
+
+        self.menu = menu
+        self.app = DelinquentApp(Engine(), FakeSpeech(), FakeSounds())
+        self.app.save_settings = lambda: None
+        self.box = menu.TextEntry("Say what?", lambda app, text: None)
+        self.app.push(self.box)
+
+    def type(self, text):
+        for c in text:
+            press(self.app, "x", char=c)
+
+    def test_the_cursor_moves_and_typing_goes_in_where_it_is(self):
+        self.type("hllo")
+        for _ in range(3):
+            press(self.app, "left")
+        self.assertEqual(self.app.speech.last, "l")
+        self.type("e")
+        self.assertEqual(self.box.text, "hello")
+        press(self.app, "home")
+        self.assertEqual(self.app.speech.last, "h")
+        press(self.app, "delete")
+        self.assertEqual(self.box.text, "ello")
+        press(self.app, "end")
+        press(self.app, "backspace")
+        self.assertEqual(self.box.text, "ell")
+
+    def test_words(self):
+        self.type("one two three")
+        press(self.app, "left", ctrl=True)
+        self.assertEqual(self.app.speech.last, "three")
+        press(self.app, "left", ctrl=True)
+        self.assertEqual(self.app.speech.last, "two")
+        press(self.app, "right", ctrl=True)
+        self.assertEqual(self.app.speech.last, "three")
+        press(self.app, "end")
+        press(self.app, "backspace", ctrl=True)
+        self.assertEqual(self.box.text, "one two ")
+
+    def test_paste(self):
+        self.menu.clipboard, real = (lambda: "geeked\r\nout"), self.menu.clipboard
+        try:
+            self.type("so ")
+            press(self.app, "v", ctrl=True)
+        finally:
+            self.menu.clipboard = real
+        self.assertEqual(self.box.text, "so geeked out")
+        self.assertEqual(self.app.speech.last, "geeked out")

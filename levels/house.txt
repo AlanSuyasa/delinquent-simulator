@@ -15,6 +15,7 @@ spot: 5.5, 0, wood, your mom, mom
 spot: 7.1, 0, locker, the stove, stove
 spot: 9.6, 0, wood, your twin sister, sister
 spot: 12.3, 0, carpet, the living room, couch
+spot: 15, 0, carpet, your gear, gear
 spot: 17, 0, wood, your desk, desk
 spot: 19.5, 0, wood, your computer, computer
 spot: 22, 0, glass, window, window

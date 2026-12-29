@@ -260,6 +260,15 @@ AGENDA = [
     ]),
 ]
 
+# The user, 2026-12-27: more than the same five every day. The new ones go on after the old.
+from . import club_lines  # noqa: E402
+
+AGENDA += club_lines.AGENDA
+THINGS += club_lines.THINGS
+COUNTING += club_lines.COUNTING
+LOOKOUT += club_lines.LOOKOUT
+CLUB_HITS += club_lines.CLUB_HITS
+
 BULLY = 6  # which of the engine's kids
 HECKLES = ["Hey, dumbass. Yeah, you with the stick.", "I heard you talk shit about me. Come say it.", "Hey. Cane kid. Come here.", "You scared, bro? I'm right here.", "Bet you won't fight me.", "Nice stick. You wanna go?"]
 FIGHT_TALK = ["Ow! Shit!", "Is that a fucking cane?", "Damn, okay.", "That's all you got?", "Come on, bro.", "Lucky.", "Ow. Bro."]
@@ -671,6 +680,35 @@ MOM_TALKS = [
     "Do you like braille club? You're in there so much.",
     "Did you eat? There's leftovers. Don't stand there with it open.",
     "The principal sent another email. I didn't read it.",
+    "What's up. I didn't work today. I didn't work yesterday either. Your father's alimony did.",
+    "Your father was the president of a company. Now he's the president of my bank account.",
+    "I'm not going to work. I'm never going to work. I'm going to sit right here and be your mother.",
+    "The lawyer called. Your father wants to lower the alimony. I laughed so hard I dropped the phone.",
+    "I bought a boat. I don't know where it is. Somebody's keeping it somewhere.",
+]
+MOM_HOME = [  # when you come in the door: she's rich, she's home, she's chill (the user, 2026-12-28)
+    "What's up. Let me break out the bong.",
+    "Hey baby. What's up. You want to break out the bong?",
+    "There he is. What's up. I've been on this couch since nine. Living my best life.",
+    "What's up. Alimony came in. Life is good. Get in here.",
+]
+MOM_EARLY = ["Home already? What's up. Skipping? Your father skipped everything. Look where it got me. Rich.",
+             "Oh you're home. Good. School's overrated. Let me break out the bong."]
+MOM_BONG = ["Yes. Say less. Get on the couch.", "Finally somebody asked. Sit down.", "I thought you'd never ask. I was going to ask."]
+MOM_SUNDAY = "It's Sunday. Steaks first, then everybody. That's the big one."
+MOM_DONE = "We already did, baby. I'm still looking at the ceiling fan."
+MOM_MONEY = ["Alimony came in. Here. Don't tell your sister.", "Here. Your father would want you to have it. He wouldn't. That's why.",
+             "Take it. It's his money. I just hold it."]
+MOM_NO_MONEY = "I already gave you some today. I'm rich, I'm not a bank. Well. I'm kind of a bank."
+MOM_ROUNDS = [  # between laps of the any-day pass: who says what. 1 is your sister
+    [("mom", "This is why I don't work."), (1, "You don't work because of the alimony.")],
+    [("mom", "Your father would hate this. That's my favorite part."), (1, "Can I have the boat?")],
+    [("mom", "Okay. Okay okay. I love you both. I love this couch.")],
+]
+MOM_ROUNDS_ALONE = [
+    [("mom", "This is why I don't work.")],
+    [("mom", "Your father would hate this. That's my favorite part.")],
+    [("mom", "Don't tell your sister we did this without her.")],
 ]
 FRIDGE = ["Cold lasagna, with your hands.", "A slice of cheese. Then six more.", "Leftover chili. It needs paprika.", "Something in foil. It was good."]
 
@@ -752,7 +790,28 @@ HUNGRY = [
     (240.0, "too late. she's boiling them. I'm praying and I mean it this time"),
 ]
 SISTER_COUGHS = ["I'm fine! I'm fine. That was on purpose.", "Holy shit. I saw my patron saint.", "I'm good. Whose lungs are these?"]
-MOM_CALM = ["Anyway, so I said to the lady at the bank, that's not my signature.", "So then they moved the bingo to Thursdays. Can you believe that?", "Did somebody take the chicken out for tomorrow?"]
+MOM_CALM = [
+    "Anyway, so I said to the lady at the bank, that's not my signature.", "So then they moved the bingo to Thursdays. Can you believe that?",
+    "Did somebody take the chicken out for tomorrow?", "Father Mike did the long one today. I counted the ceiling tiles. There's two hundred and six.",
+    "That steak was better than my wedding.", "Who keeps buying paprika? We have eleven jars. I'm not mad. I'm curious.",
+    "Your aunt called. I let it ring. I let it ring so long.", "Next Sunday somebody else is drying the pan. I'm looking at nobody.",
+]
+MOM_COUCH = [  # after her turn on the any-day pass: she's rich, she doesn't work, she has thoughts
+    "Anyway so the lawyer says your father wants to talk. I said put it in writing. He put it in writing. I didn't read it.",
+    "I think I'm going to learn the harp. Not to play it. Just to have one.",
+    "You know what I did today? Nothing. Beautiful nothing. I watched a bird.",
+    "Your father used to say money can't buy happiness. It bought this couch. I'm happy on this couch.",
+    "I almost got a job once. In 2009. It was a close call.",
+    "Somebody at the gym asked what I do. I said alimony. She said is that a company. I said kind of.",
+    "I ordered something online and I don't know what it is. It's coming Thursday. Exciting.",
+    "Do you think the neighbors know? About the bong? I hope so. I want them to know.",
+    "I had a dream I was a CEO. I woke up and called your father to tell him. He hung up.",
+    "This is the good stuff. I didn't ask what it cost. I never ask what anything costs.",
+    "When your father left he took the dog. I took the house and half of everything. Who won? Ask the dog.",
+    "I signed up for a pottery class. I'm not going. I just like being signed up for things.",
+]
+MOM_CHEERS = ["Ohhh! That's my baby!", "Look at those lungs! You get that from me!", "Yes! That's my kid! Your father could never.",
+              "Okay! Okay! Somebody's been practicing!", "Ohhh! I felt that one from here!"]
 ROUND_THE_TABLE = [  # who says what. 1 is your sister, "guest" is Paige if she's your girlfriend, or else Alena
     [("guest", "That steak was ridiculous."), (1, "I'd marry that steak.")],
     [(1, "Do you think the cow had a name?"), ("mom", "Don't.")],

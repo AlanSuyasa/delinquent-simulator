@@ -1,0 +1,14 @@
+# The car wash on the strip.
+name: The car wash
+room: Gym
+start: 1, 0
+goal: Get the manager's keys, get into the equipment room, and run the place.
+
+wall: 0, 0, concrete, the lot
+floor: 0, 30, 0, concrete
+wall: 30, 0, concrete, the back wall
+spot: 1, 0, concrete, the way out, leave
+spot: 5, 0, glass, the pay kiosk and the manager, manager
+spot: 8, 0, wood, his jacket on a hook, jacket
+spot: 14, 0, concrete, the tunnel, tunnel
+spot: 22, 0, locker, the equipment room door, equipment

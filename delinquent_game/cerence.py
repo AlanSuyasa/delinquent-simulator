@@ -24,7 +24,9 @@ VARIANTS = ("embedded-compact", "embedded-pro")
 CAST = {
     16: ("Samantha", "embedded-compact"),  # Paige
     17: ("Samantha", "embedded-pro"),  # Alena, who's older
+    18: ("Tom", "embedded-pro"),  # the tuba in braille club (the user, 2026-12-28: "you can download Tom embedded pro")
 }
+TUBA, TUBA_WITHOUT = 18, 2  # his kid number, and the ReLoq C voice he had before, without Cerence
 STRANGER = 100  # kid numbers from here on are strangers: kids you don't know, each with an English compact voice
 WHISPER = 60  # a breath this much or more is a whisper: quieter, since Cerence can't whisper
 UNKNOWN = (3, 4, 5, 6, 7)  # classmates.ANYBODY: the ReLoq C kids a stranger turns back into
@@ -38,21 +40,41 @@ if os.path.isdir(os.path.join(COPY, "driver")):
     ADDONS, DRIVER = COPY, os.path.join(COPY, "driver")
 else:
     ADDONS, DRIVER = NVDA, os.path.join(NVDA, "CerenceTTS", "synthDrivers", "CerenceTTS")
+# Voices from the game's downloader (downloads.py): the game's own copy when it runs from source,
+# else beside your save.
+if getattr(sys, "frozen", False):
+    DOWNLOADS = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Delinquent", "cerence")
+else:
+    DOWNLOADS = COPY
+if not os.path.isdir(DRIVER) and os.path.isdir(os.path.join(DOWNLOADS, "driver")):
+    DRIVER = os.path.join(DOWNLOADS, "driver")
 FOLDER = re.compile(r"CerenceTTS-voice-(EN[A-Z])-(.+)-(embedded-compact|embedded-pro)$")
 
 
 def installed():
     """{voice name: {variant: folder}} of the English voices in the add-on, high left out."""
     found = {}
-    try:
-        names = os.listdir(ADDONS)
-    except OSError:
-        return found
-    for name in names:
-        m = FOLDER.match(name)
-        if m:
-            found.setdefault(m.group(2), {})[m.group(3)] = os.path.join(ADDONS, name)
+    for where in dict.fromkeys((ADDONS, DOWNLOADS)):
+        try:
+            names = os.listdir(where)
+        except OSError:
+            continue
+        for name in names:
+            m = FOLDER.match(name)
+            if m:
+                found.setdefault(m.group(2), {}).setdefault(m.group(3), os.path.join(where, name))
     return found
+
+
+def engine_here():
+    """Whether Cerence itself is here, to speak the voices with."""
+    return os.path.isfile(os.path.join(DRIVER, "ttsapi", "__init__.py"))
+
+
+def refresh():
+    """After a download: the new voices are found, and talk once the engine starts again."""
+    if ENGINE.ready is None:
+        ENGINE.voices = installed()
 
 
 class Cerence:
@@ -150,6 +172,13 @@ def strangers():
     return {STRANGER + k: (n, "embedded-compact") for k, n in enumerate(names)}
 
 
+def tuba(app):
+    """The tuba's kid number: Tom when he can talk, else the old voice."""
+    make = getattr(app, "classmate", None)
+    on = hasattr(make, "strangers") and app.setting("cerence") and "Tom" in ENGINE.voices
+    return TUBA if on else TUBA_WITHOUT
+
+
 def available():
     return any(v in ENGINE.voices for v, _ in CAST.values()) and os.path.isdir(DRIVER)
 
@@ -171,8 +200,11 @@ def classmate(fallback, from_pcm, app):
                 return from_pcm(pcm, 22050, 0.45 if breath >= WHISPER else 0.9)
         if who >= STRANGER:  # Cerence is off: one of the kids you don't know, in ReLoq C
             who = UNKNOWN[who % len(UNKNOWN)]
+        elif who == TUBA:
+            who = TUBA_WITHOUT
         return fallback(text, who, breath, speed, seed, excited)
 
     make.strangers = list(others)
+    make.names = {k: name for k, (name, _) in others.items()}  # for the PA
     make.boys = [k for k, (name, _) in others.items() if name in MEN]
     return make

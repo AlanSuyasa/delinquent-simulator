@@ -7,7 +7,7 @@ import random
 
 from medbox_engine.menu import Action, Choice, Info, Menu, Number, Submenu, Toggle
 
-from . import bible, classmates, talk
+from . import bible, classmates, talk, vapes
 
 # name, then the engine's room settings
 COUGH = 0.45  # how loud you cough. Any louder and it overloads with the volume all the way up
@@ -52,7 +52,7 @@ def vape_id(app):
 
 def cough_chance(vape, seconds):
     """How likely a pull this long makes you cough, 0 to 1. The yart is much harsher."""
-    if vape != "geekbar":
+    if vapes.harsh(vape):
         return max(0.0, min(0.95, (seconds - 1.0) / 4.0))
     return max(0.0, min(0.6, (seconds - 3.0) / 7.0))
 
@@ -72,7 +72,7 @@ def release(app, rng=random):
     vape = getattr(app, "pull_vape", vape_id(app))
     # Nobody takes a blinker without coughing.
     if seconds >= app.engine.blinker_seconds() or rng.random() < cough_chance(vape, seconds):
-        strength = min(1.0, seconds / (5.0 if vape == "yart" else 9.0))
+        strength = min(1.0, seconds / (5.0 if vapes.harsh(vape) else 9.0))
         number = app.pull_number
 
         def cough():

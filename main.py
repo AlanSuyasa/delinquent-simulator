@@ -57,6 +57,8 @@ def main():
     if hasattr(delinquent_engine, "make_sounder"):
         app.sounder, app.sounder_parts = delinquent_engine.make_sounder, delinquent_engine.sounder_parts
     app.combo = getattr(delinquent_engine, "combo", None)
+    app.pa = getattr(delinquent_engine, "pa", None)
+    app.made = getattr(delinquent_engine, "made", None)
     app.room_tone = getattr(delinquent_engine, "room_tone", None)
     app.puff = getattr(delinquent_engine, "puff", None)
     app.beat = getattr(delinquent_engine, "beat", None)

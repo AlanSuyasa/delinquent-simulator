@@ -36,9 +36,13 @@ pub struct Kind {
 }
 
 /// How many of them are vapes. The rest are only for home.
-pub const VAPES: usize = 2;
+pub const VAPES: usize = 12;
 
-pub const KINDS: [Kind; 3] = [
+const fn kind(id: &'static str, name: &'static str, air_hz: f32, air_q: f32, air: f32, bubble_lo: f32, bubble_hi: f32, bubble: f32, button: bool, exhale: f32) -> Kind {
+    Kind { id, name, air_hz, air_q, air, bubble_lo, bubble_hi, bubble, ember: 0.0, button, exhale }
+}
+
+pub const KINDS: [Kind; 13] = [
     Kind {
         id: "geekbar", name: "Geek Bar", air_hz: 1900.0, air_q: 4.0, air: 0.1, bubble_lo: 260.0,
         bubble_hi: 480.0, bubble: 0.2, ember: 0.0, button: false, exhale: 0.4,
@@ -47,6 +51,20 @@ pub const KINDS: [Kind; 3] = [
         id: "yart", name: "Yart", air_hz: 1050.0, air_q: 5.0, air: 0.15, bubble_lo: 170.0,
         bubble_hi: 340.0, bubble: 0.3, ember: 0.0, button: true, exhale: 0.6,
     },
+    // The disposables: a mesh coil behind a small air hole, each a little different.
+    kind("elfbar", "Elf Bar BC5000", 2050.0, 4.5, 0.09, 280.0, 520.0, 0.18, false, 0.4),
+    kind("lostmary", "Lost Mary MO5000", 1750.0, 4.0, 0.1, 250.0, 460.0, 0.2, false, 0.42),
+    kind("raz", "Raz TN9000", 1650.0, 3.6, 0.11, 240.0, 440.0, 0.22, false, 0.45),
+    // Refillable pods: a tight mouth-to-lung draw, a whistle, and the juice gurgling in the pod.
+    kind("xros", "Vaporesso XROS", 2350.0, 5.5, 0.08, 300.0, 560.0, 0.26, false, 0.38),
+    kind("caliburn", "Uwell Caliburn G2", 2550.0, 6.0, 0.07, 320.0, 600.0, 0.24, false, 0.36),
+    // A box mod: an open, direct-to-lung draw, a deep rush and a big cloud. It has a fire button.
+    kind("dragx", "VOOPOO Drag X", 720.0, 2.4, 0.22, 150.0, 300.0, 0.34, true, 0.9),
+    // THC carts and disposables: thick oil, a slow gurgle.
+    kind("boutiq", "Boutiq Switch V5", 1200.0, 5.0, 0.13, 180.0, 330.0, 0.27, false, 0.62),
+    kind("ace", "Ace Ultra Premium", 1100.0, 5.0, 0.14, 175.0, 320.0, 0.28, false, 0.6),
+    kind("muha", "Muha Meds", 1150.0, 4.8, 0.14, 170.0, 315.0, 0.3, false, 0.6),
+    kind("stiiizy", "STIIIZY", 1250.0, 5.2, 0.12, 185.0, 340.0, 0.26, false, 0.58),
     Kind {
         id: "blunt", name: "Blunt", air_hz: 780.0, air_q: 3.5, air: 0.09, bubble_lo: 200.0,
         bubble_hi: 300.0, bubble: 0.0, ember: 0.09, button: false, exhale: 0.7,

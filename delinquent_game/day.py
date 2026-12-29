@@ -6,11 +6,13 @@ Only the pause menu stops it.
 
 import random
 
+from . import vapes as catalog
+
 LATE = 50  # points lost for being late
 SKIPPED = 100  # and for not turning up at all
 STRIKES = 3  # caught this many times and you're expelled
-DRAIN = {"geekbar": 1.7, "yart": 3.0, "blunt": 6.0, "kretek": 5.0}  # percent a second of pulling
-WORTH = {"geekbar": 10, "yart": 30, "blunt": 25, "kretek": 40}  # points a second
+DRAIN = {**catalog.DRAINS, "blunt": 6.0, "kretek": 5.0}  # percent a second of pulling
+WORTH = {**catalog.WORTHS, "blunt": 25, "kretek": 40}  # points a second
 
 
 class Period:
@@ -50,6 +52,7 @@ def clock(seconds):
 class Day:
     def __init__(self, rng=random, life=None):
         self.rng = rng
+        self.life = life
         self.n = life.day if life else 1  # each day is a little harder
         self.periods = schedule()
         self.now = 0
@@ -59,15 +62,18 @@ class Day:
         self.hall_pass = False
         self.left = {"geekbar": rng.uniform(28.0, 65.0), "yart": rng.uniform(40.0, 90.0)}  # percent
         if life:
-            self.left.update({k: float(v) for k, v in life.left.items() if k in self.left})
+            self.left.update({k: float(v) for k, v in life.left.items() if k in DRAIN and k not in ("blunt", "kretek")})
         self.gone = set(life.gone) if life else set()  # vapes that were taken
+        # A vape is yours when it's in left (vapes.owned). The refillables' juice:
+        self.juice = {k: float(v) for k, v in life.juice.items()} if life else {}  # bottle: milliliters
+        self.tanks = dict(life.tanks) if life else {}  # refillable: the bottle that's in it
+        self.dial = int(life.dial) if life else 0  # the Boutiq's tank (vapes.DIAL)
         self.strikes = life.strikes if life else 0
         self.caught_today = 0
         self.jobs = 0  # done for the clique
         self.jar = 0  # blunts' worth of paprika you're carrying
         self.score = self.hits = 0
         self.longest = 0.0
-        self.cash = 20
         self.holding = "blunt"  # or "kretek", or "" for a vape
         self.out = 0.0  # seconds you've been out of the house on a Sunday
         self.back = False  # whether everybody's back from Mass
@@ -80,6 +86,10 @@ class Day:
         self.goose_at = ""  # where that is
         self.searched = set()  # and everywhere they've looked today
         self.event = ""  # what's different about today (events.EVENTS), or ""
+        self.rep = 0  # today's rep, safe at home like the points (rep.py)
+        self.given = set()  # who you've given a vape today
+        self.let_go = 0  # times the principal looked the other way today
+        self.tvi_hits = 0  # hits in her office that counted for rep
 
     # ----------------------------------------------------------------- the clock
 
@@ -137,6 +147,34 @@ class Day:
     def should_be_in_class(self):
         return bool(self.period.room) and not self.hall_pass
 
+    # ----------------------------------------------------------------- points are the money
+
+    @property
+    def cash(self):
+        """What you can spend (the user, 2026-12-28: points are the money now): the points on you,
+        and then the ones saved at home."""
+        return self.score + (self.life.points if self.life else 0)
+
+    @cash.setter
+    def cash(self, value):
+        change = int(value) - self.cash
+        if change >= 0:
+            self.score += change
+        else:
+            self.spend(-change)
+
+    def spend(self, n):
+        """Pay: out of what's on you first, then out of your savings."""
+        here = min(self.score, n)
+        self.score -= here
+        if self.life and n > here:
+            self.life.points = max(0, self.life.points - (n - here))
+
+    def wallet(self):
+        """What M says."""
+        saved = self.life.points if self.life else 0
+        return f"{self.score} points on you, {saved} saved at home. {self.score + saved} in all."
+
     def lose(self, points):
         self.score = max(0, self.score - points)
 
@@ -148,16 +186,28 @@ class Day:
     def drain(self, vape, dt):
         """A pull going on. Returns True the moment there's nothing left."""
         had = self.left[vape]
-        self.left[vape] = max(0.0, had - DRAIN[vape] * dt)
+        infinity = vape == "boutiq" and self.dial == len(catalog.DIAL) - 1  # all three tanks
+        self.left[vape] = max(0.0, had - DRAIN[vape] * (3 if infinity else 1) * dt)
         return had > 0 and self.left[vape] <= 0
 
     def fresh(self, vape):
         self.left[vape] = 100.0
         self.gone.discard(vape)
 
+    def owns(self, vape):
+        return vape in self.left and vape not in self.gone
+
+    def get(self, vape):
+        """A new one: full, or a refillable with an empty pod."""
+        self.left[vape] = 0.0 if catalog.refillable(vape) else 100.0
+        self.gone.discard(vape)
+        if catalog.refillable(vape):
+            self.tanks.pop(vape, None)
+
     def hit(self, vape, seconds, risk, blinker):
         """Score a hit that nobody caught. Returns its points."""
-        points = round(seconds * WORTH[vape] * risk * (1.5 if blinker else 1.0))
+        worth = catalog.worth(self, vape) if vape in catalog.VAPES else WORTH[vape]
+        points = round(seconds * worth * risk * (1.5 if blinker else 1.0))
         self.score += points
         self.hits += 1
         self.longest = max(self.longest, seconds)
@@ -188,7 +238,7 @@ class Day:
             parts.append(f"{clock(self.remaining)} to get to {coming.name.lower()}, {WHERE[coming.room]}.")
         else:
             parts.append(f"{clock(self.remaining)} to get out of the front doors, all the way left.")
-        parts.append(f"{self.score} points, {self.cash} dollars, caught {self.strikes} of {STRIKES}.")
+        parts.append(f"{self.score} points on you, caught {self.strikes} of {STRIKES}.")
         if self.goose > 0:
             parts.append(f"The principal is looking for vapes {self.goose_at}.")
         if self.package:
@@ -200,5 +250,5 @@ class Day:
     def summary(self):
         hits = "1 hit" if self.hits == 1 else f"{self.hits} hits"
         parts = [f"{self.score} points from {hits}, the longest {self.longest:.1f} seconds."]
-        parts.append(f"{self.delivered} delivered, {self.cash} dollars, {self.fights} fights won, late {self.late}, skipped {self.skipped}, caught {self.strikes}.")
+        parts.append(f"{self.delivered} delivered, {self.fights} fights won, late {self.late}, skipped {self.skipped}, caught {self.strikes}.")
         return " ".join(parts)

@@ -11,20 +11,26 @@ from .outside import GIVE_UP, Chased
 from .phone import CONTACTS
 from .science import pick
 from .street import Stranger, Street
+from .defacto import DEFACTO, DeFacto
+from .strip_places import TONES, Places
 
 DEVIN = CONTACTS[0]
 ROAD = (16.0, 23.0)
 BENCH, CART = 34.0, 57.0
 REGISTER, REGISTER_KID = 6.0, 7
-FRIENDS = [4, 2]  # which of the kids are on the bench. Devin comes on Saturdays
-MENU = [("A chicken sandwich", 5), ("Waffle fries", 3), ("A milkshake", 4)]
+FRIENDS = [4, 6]  # which of the kids are on the bench (never 2: that's Jayden). Devin comes on Saturdays
+MENU = [("A chicken sandwich", 50), ("Waffle fries", 30), ("A milkshake", 40)]  # points
 BITE = 3.5  # seconds each thing takes to eat
 THANKED = 20  # points for each thank you, until they crack
 SAFE = 5.0  # metres of a lead on the police to get in the door unseen
 KEYS = [
-    "Left and Right walk. Hold Shift to run. The way back is all the way left",
+    "Left and Right walk. Hold Shift to run. The way back is all the way left. On a school day the bus home is there too, if you are done with school today",
     "At the road you stop at the curb. Listen for a car to go by, then cross in the gap",
-    "Enter uses what you're at: the bench with your friends, the shopping cart, Chick-fil-A",
+    "Enter uses what you're at: the bench with your friends, the shopping cart, Chick-fil-A, and past them a corner for busking, the smoke shop, the parking lot, the arcade, the car wash, and the De Facto at the end",
+    "In the arcade, and in the De Facto, Enter talks to the classmates you hear. On a Saturday half the school's there",
+    "In the De Facto: the vape bar, the dance floor (Space on every kick), the stage for a gig once a night, Big Mark, and the VIP rope. Hits on the dance floor get a crowd",
+    "In the arcade, Simon is Up, Right, Down and Left. Whack-a-mole is Left, Down and Right for the left, middle and right holes",
+    "In the car wash, get the manager's keys off his jacket while he's out on the lot, then open the equipment room",
     "On a school day the bells carry on. Devin texts you. Class still counts if you miss it",
     "In class time the police might wonder about you. Run, go back, or get into Chick-fil-A before they're close",
     "In Chick-fil-A, order at the counter and eat at a table. There's a slide",
@@ -36,12 +42,12 @@ KEYS = [
 ]
 
 
-class Strip(Chased, Street):
+class Strip(Chased, Street, Places, DeFacto):
     keys = KEYS
     level_name = "strip"
     road_spans = [ROAD]
     dog_at = -1000.0  # no dog here
-    far_end = 68.0
+    far_end = 148.0
 
     def __init__(self, parent, rng, reader):
         from .school import School
@@ -49,7 +55,7 @@ class Strip(Chased, Street):
         super().__init__(parent.life, parent.day, "", rng, reader)
         self.parent = parent
         self.school = parent if isinstance(parent, School) else None
-        self.levels = {"street": self.level, "chicken": world.load("chicken")}
+        self.levels = {"street": self.level, **{name: world.load(name) for name in ("chicken", "smoke", "arcade", "carwash", DEFACTO)}}
         self.her = None
         self.facing = 1
         self.not_hunted()
@@ -65,6 +71,8 @@ class Strip(Chased, Street):
         self.bag = []  # food
         self.sitting = False
         self.eating = self.bite = 0.0
+        self.places_init()
+        self.defacto_init()
 
     # ----------------------------------------------------------------- the scene
 
@@ -85,7 +93,7 @@ class Strip(Chased, Street):
         bag = f" You have {' and '.join(self.bag).lower()}." if self.bag else ""
         if self.school:
             return self.day.status() + bag
-        return f"{self.day.score} points and {self.day.cash} dollars on you.{bag} The bus home is all the way left."
+        return f"{self.day.score} points on you.{bag} The bus home is all the way left."
 
     def world(self, dt):
         if self.school:
@@ -101,6 +109,8 @@ class Strip(Chased, Street):
             self.dinner_time(dt)
         self.hang(dt)
         self.eat(dt)
+        self.places_world(dt)
+        self.defacto_world(dt)
         self.vaping_inside()
         if self.truant() and not self.wanted and self.room == "street":
             self.curious -= dt
@@ -129,7 +139,24 @@ class Strip(Chased, Street):
         if self.cop:
             self.app.say("Not with the police behind you. Lose them first.")
             return
-        self.back()
+        if not self.school:
+            self.back()
+            return
+        self.held.clear()
+        self.choose(
+            "The way back. The bus stop's right here too.",
+            ("Back through the bathroom window", lambda: self.back() or None),
+            ("Take the bus home", lambda: self.bus_home() or None),
+            ("Stay out", lambda: "You stay out. The strip's not going anywhere."),
+        )
+
+    def bus_home(self):
+        """Skip the rest of the day (the user, 2026-12-28). Your mom won't mind."""
+        self.clear_menus()
+        self.let_go_of_keys()
+        self.done = True
+        self.app.pop(sound=False)
+        self.school.bus_home()
 
     def back(self, news="", walked=False):
         self.clear_menus()
@@ -266,17 +293,67 @@ class Strip(Chased, Street):
         self.say_kid(pick(self.rng, talk.WELCOME), REGISTER_KID, REGISTER, 0.8)
         self.app.say("Chick-fil-A." + (" They didn't see you come in." if self.wanted else ""))
 
+    # ----------------------------------------------------------------- the kids at the arcade
+
+    def crowd_here(self):
+        return self.arcade if self.room == "arcade" else self.club_crowd if self.room == DEFACTO else None
+
+    def mate_here(self):
+        crowd = self.crowd_here()
+        return crowd.near(self.x) if crowd else None
+
+    def use(self):
+        m = self.mate_here()
+        if m:
+            self.crowd_here().talk_to(m)
+            return
+        super().use()
+
+    def leave(self, app):
+        self.stop_the_beat()
+        super().leave(app)
+
+    def breathed_out(self):
+        hit = self.pulled >= 0.3
+        blinker = hit and self.pulled >= self.engine.blinker_seconds()
+        super().breathed_out()
+        if hit and self.room == DEFACTO:
+            self.club_hit(blinker)
+
+    def notice(self):
+        m = self.mate_here()
+        if m:
+            if m is not self.near:
+                self.app.say(f"{self.crowd_here().name(m[0])}.")
+            self.near = m
+            return
+        if isinstance(self.near, list):
+            self.near = None
+        super().notice()
+
+    def others(self):
+        found = super().others()
+        crowd = self.crowd_here()
+        if crowd:
+            found += crowd.others()
+        return found
+
     def use_leave(self):
-        self.move_to("street", next(p.x for p in self.levels["street"].places if p.to == "chicken"))
+        self.move_to("street", next(p.x for p in self.levels["street"].places if p.to == self.room))
         self.app.say("The strip.")
+
+    @property
+    def tone(self):
+        return TONES.get(self.room) or super().tone
 
     def move_to(self, room, x):
         self.engine.door(**self.at(self.x, self.height))
         self.let_go()
         self.coming, self.chat = [], []
         self.sitting = False
-        if room == "chicken":
-            self.outdoors = self.roads, self.people
+        if room != "street":
+            if self.room == "street":
+                self.outdoors = self.roads, self.people
             self.roads, self.people = [], []
         else:
             self.roads, self.people = self.outdoors
@@ -309,13 +386,13 @@ class Strip(Chased, Street):
         def order(food, price):
             def fn():
                 if day.cash < price:
-                    self.app.say(f"It's {price} dollars, and you have {day.cash}.")
+                    self.app.say(f"It's {price} points, and you have {day.cash}.")
                 elif len(self.bag) >= 4:
                     self.app.say("That's a lot of chicken. Eat what you have.")
                 else:
                     day.cash -= price
                     self.bag.append(food)
-                    self.app.say(f"{food}. {day.cash} dollars left.")
+                    self.app.say(f"{food}. {day.cash} points left.")
 
             return fn
 
@@ -341,8 +418,8 @@ class Strip(Chased, Street):
             self.app.say("The whole place sings. It isn't your birthday. A free milkshake, and 120 points.")
 
         self.choose(
-            f"The counter. {day.cash} dollars.",
-            *[(f"{food}, {price} dollars", order(food, price)) for food, price in MENU],
+            f"The counter. {day.cash} points.",
+            *[(f"{food}, {price} points", order(food, price)) for food, price in MENU],
             ("Say thank you", thank),
             ("Ask for eleven sauces", sauce),
             *([("Say it's your birthday", sing)] if self.birthday else []),

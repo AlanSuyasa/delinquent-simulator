@@ -10,3 +10,4 @@ door: 1, 0, wood, hallway, school
 spot: 6, 0, wood, Coach, coach
 spot: 14, 0, wood, the free throw line, hoop
 door: 26, 0, ladder, the gap behind the bleachers, bleachers
+door: 33, 0, wood, the locker room, locker

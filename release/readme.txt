@@ -157,6 +157,9 @@ At school you've got a few minutes between classes, and then you have to be
 in class. A bell warns you twenty seconds before you're late. Press O to find
 out where you should be. Or skip class. It just costs you points.
 
+Points are your money too. Everything costs points, and press M anywhere to
+hear how many you have on you and saved at home.
+
 Every hit gets you points. Riskier hits get you more. Hitting it in the
 hallway with everybody around is worth a lot, and it's a terrible idea.
 
@@ -206,8 +209,8 @@ the Catholic one because the help for blind students is better there. You're
 an atheist.
 
 Your mom: smokes weed, and so does everybody in your house. Smoke in your room
-with the window shut, though, and she comes down the hall. She leaves you 20
-dollars on Saturday mornings, and cooks steaks on Sundays.
+with the window shut, though, and she comes down the hall. She leaves you 200
+points on Saturday mornings, and cooks steaks on Sundays.
 
 Your twin sister: goes to Catholic school, so you never see her at yours. On
 Sunday mornings she and your mom are at Mass, and the house is yours. She

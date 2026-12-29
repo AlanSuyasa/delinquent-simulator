@@ -6,9 +6,9 @@ import random
 
 from medbox_engine.menu import Action, Info
 
-from . import dreams, family, sounder, talk, world
+from . import career, dreams, family, sounder, talk, world
 from .day import Day
-from .life import LUNCH_MONEY, SHOP
+from .life import SHOP
 from .phone import SISTER, FaceToFace
 from .scene import Live, Scene
 from .science import Reader, pick
@@ -19,8 +19,10 @@ SNIFF, STORM = 0.55, 1.0  # how much your mom has to notice before she says some
 TURNS = 12  # of the grinder
 MASS = 150.0  # seconds of a Sunday before they're back from church, if you stay in
 THIEF = 0.35  # how likely your sister is to go through the shoebox at night
-ALLOWANCE = 20  # dollars, on a Saturday
+ALLOWANCE = 200  # points, on a Saturday
+MOM_GIVES = (200, 400, 500, 600, 1000)  # points she hands you, once a day: alimony
 
+GEAR_AT = 15.0  # your gear, in the corner of your room
 KEYS = [
     "Left and Right walk. Enter uses what you're at",
     "The kitchen is on the left. Your room is on the right",
@@ -32,7 +34,8 @@ KEYS = [
     "If your mom comes down the hall, stub it out and hide it in the shoebox before she gets there",
     "The shoebox keeps blunts for another day, too. One left out overnight belongs to your sister",
     "Your computer makes the news sounder. It plays to the whole school on the next school morning",
-    "The shoebox has your money, and things to spend it on",
+    "The shoebox has your saved points, and things to spend them on. Points are the money: what you buy anywhere comes out of the points on you, then your savings. M says how many you have",
+    "Your gear is by your desk, once you've bought some at Guitar Center. Practise there: it plays a phrase, you play it back on the home row",
     "The front door, all the way left, goes outside, to the neighborhood, and the bus to your friends, Chick-fil-A and Guitar Center",
     "P is your phone",
     "Your bed ends the day",
@@ -154,9 +157,9 @@ def morning(life, rng=random, reader=Reader, first="", asleep=0.0):
         life.save()
         first += "It's Sunday. Your mom and your sister are at Mass, and you've got the house to yourself."
         return House(life, None, first, rng, reader)
-    life.money += ALLOWANCE
+    life.points += ALLOWANCE
     life.save()
-    first += f"It's Saturday. No school. Your mom left you {ALLOWANCE} dollars. The front door is where you're standing."
+    first += f"It's Saturday. No school. Your mom left you {ALLOWANCE} points. The front door is where you're standing."
     return House(life, None, first, rng, reader)
 
 
@@ -168,13 +171,14 @@ class House(Scene):
         self.life = life
         super().__init__(world.load("house"), day or Day(rng, life), rng, reader)
         if not day:
-            self.day.score = self.day.cash = 0  # what you had is already in the shoebox
+            self.day.score = 0  # what you had is already in the shoebox
         self.day.left["blunt"] = 0.0
         self.room = "house"
         self.first = first
         self.song = dict(life.song) if sounder.fits(life.song) else sounder.new_song()
         self.song["notes"] = list(self.song["notes"])
         self.lit = False
+        self.early = False  # home in the middle of a school day: your sister's still there
         self.window = False
         self.alert = 0.0  # how much your mom has noticed
         self.warned_you = False
@@ -191,6 +195,9 @@ class House(Scene):
         self.begin(app)
         self.settle()
         app.say(f"{self.first} {self.to_do()} F1 for the keys.".strip())
+        if not self.alone and self.mom is None:  # she's home. She's always home
+            lines = talk.MOM_EARLY if self.early else talk.MOM_HOME
+            self.soon(2.5, lambda: self.talk("mom", pick(self.rng, lines), KITCHEN, 0.0))
 
     def to_do(self):
         """What there is to do tonight, or today. It depends on the day, and on what you've done."""
@@ -203,7 +210,7 @@ class House(Scene):
         if life.sunday and not cooked:
             return "Everybody's waiting on you to cook the steaks."
         if life.sunday and not passed:
-            return "Dinner's done. Everybody's in the living room, and the bong only comes out on Sundays."
+            return "Dinner's done. Everybody's in the living room for the big Sunday pass."
         if life.weekday == "Friday":
             return "It's Friday night, and there's no school tomorrow. Go out, or stay up. Nobody's checking."
         left = [] if self.ate or cooked else ["eat something"]
@@ -220,7 +227,7 @@ class House(Scene):
         return "for the morning" if self.life.school_tomorrow else "for Monday"
 
     def status(self):
-        parts = [f"Day {self.life.day}, {self.life.weekday}. {self.life.points + self.day.score} points and {self.life.money} dollars, safe at home.", self.life.standing()]
+        parts = [f"Day {self.life.day}, {self.life.weekday}. {self.life.points + self.day.score} points, safe at home.", self.life.standing()]
         parts.append(f"{self.life.jar} left in the paprika jar." if self.life.jar else "The paprika jar is empty." if self.life.met_jar else "")
         if self.life.stash:
             parts.append(f"{hidden(self.life)} in the shoebox.")
@@ -404,8 +411,6 @@ class House(Scene):
             return
         self.bank()
         self.life.save()  # so that closing the game while you're out costs you nothing
-        self.day.cash = min(LUNCH_MONEY, self.life.money)
-        self.life.money -= self.day.cash
         self.lit = False
         self.engine.door(**self.heard(self.x, 0.0, 0.8))
         self.app.push(Outside(self, self.rng, self.make_reader), sound=False)
@@ -415,10 +420,9 @@ class House(Scene):
         life, day = self.life, self.day
         life.points += day.score
         life.today += day.score
-        life.money += day.cash
         life.best_points = max(life.best_points, life.points)
         life.week_longest = max(life.week_longest, round(day.longest, 1))
-        day.score = day.cash = 0
+        day.score = 0
 
     def use_fridge(self):
         self.engine.door(**self.heard(self.x, 0.0, 0.4))
@@ -438,16 +442,59 @@ class House(Scene):
             self.app.say("She isn't in the kitchen.")
         elif self.alone:
             self.app.say("She's at Mass. Her chair is still warm.")
-        elif self.life.passed == self.life.day:
+        else:
+            self.held.clear()
+            self.choose(
+                "Your mom. She doesn't work. She's never going to work.",
+                ("What's up?", self.mom_talks),
+                ("Can we break out the bong?", self.mom_bong),
+                ("Can I have some money?", self.mom_money),
+                ("Never mind", lambda: "She goes back to her phone. She's looking at boats."),
+            )
+
+    def mom_talks(self):
+        if self.life.passed == self.life.day:
             self.talk("mom", pick(self.rng, talk.MOM_HIGH), KITCHEN, 0.0)
         elif self.app.high > 0.5:
-            self.talk("mom", "Look at me. You're high. You're high, and you didn't even knock.", KITCHEN, 0.0)
+            self.talk("mom", "Look at me. You're high. You're high, and you didn't even knock. Next time knock and I'll join you.", KITCHEN, 0.0)
         else:
             lines = talk.MOM_TALKS
             self.talk("mom", lines[self.asked % len(lines)], KITCHEN, 0.0)
             self.asked += 1
+        return None
+
+    def mom_bong(self):
+        life = self.life
+        if life.sunday:
+            self.talk("mom", talk.MOM_SUNDAY, KITCHEN, 0.0)
+            return None
+        if life.passed == life.day:
+            self.talk("mom", talk.MOM_DONE, KITCHEN, 0.0)
+            return None
+        if self.lit:
+            return "Put yours out first. She says one thing at a time, and it's her thing."
+        self.close_menus()
+        self.talk("mom", pick(self.rng, talk.MOM_BONG), KITCHEN, 0.0)
+        self.x = family.COUCH
+        self.app.push(family.AnyDay(self), sound=False)
+        return None
+
+    def mom_money(self):
+        life = self.life
+        if life.mom_money == life.day:
+            self.talk("mom", talk.MOM_NO_MONEY, KITCHEN, 0.0)
+            return None
+        life.mom_money = life.day
+        cash = self.rng.choice(MOM_GIVES)
+        life.points += cash
+        life.save()
+        self.talk("mom", pick(self.rng, talk.MOM_MONEY), KITCHEN, 0.0)
+        return f"She puts {cash} points in your shoebox without looking. {life.points} saved now."
 
     def use_sister(self):
+        if self.early:
+            self.app.say("Her door's open and her room's empty. She's still at school. Somebody in this family has to be.")
+            return
         if self.alone:
             self.app.say("She's at Mass. There's a note on her door. It's in print, so you'll never know.")
             return
@@ -467,7 +514,10 @@ class House(Scene):
 
     def use_couch(self):
         if not self.life.sunday:
-            self.app.say("The living room. The bong only comes out on Sunday nights. There are rules in this house.")
+            if self.alone or self.life.passed == self.life.day:
+                self.app.say("The living room. The couch still has the shape of your mom in it.")
+            else:
+                self.app.say("The living room. Your mom's bong is on the shelf. Ask her. She's been waiting for somebody to ask.")
         elif self.life.passed == self.life.day:
             self.app.say("It's been rinsed and put away until next Sunday.")
         elif self.life.cooked != self.life.day:
@@ -479,6 +529,21 @@ class House(Scene):
         super().threw_up()
         if not self.alone:
             self.soon(1.5, lambda: self.talk("mom", "In the toilet, please. I just did that floor in 2019.", KITCHEN, 0.0))
+
+    def use_gear(self):
+        """Practise. Your sister hears all of it."""
+        mine = career.owned(self.life)
+        if not mine:
+            self.app.say("A corner where your gear would go. Guitar Center has gear. The bus goes there.")
+            return
+        self.held.clear()
+
+        def practise(i):
+            if i == "electric" and "amp" in self.life.gear:
+                self.soon(4.0, lambda: self.app.say("Your sister bangs on the wall.", interrupt=False))
+            career.play(self, i, "practice", GEAR_AT)
+
+        self.app.push(career.pick_instrument(self, f"Your gear. {career.standing(self.life)} What do you play?", mine, practise, GEAR_AT), sound=False)
 
     def use_desk(self):
         if self.day.left["blunt"] > 0:
@@ -508,14 +573,14 @@ class House(Scene):
         def buy(thing):
             def fn(app):
                 name, price, _ = SHOP[thing]
-                if life.money < price:
+                if life.points < price:
                     app.ui("limit")
-                    app.say(f"You have {life.money} dollars. It's {price}.")
+                    app.say(f"You have {life.points} points saved. It's {price}.")
                     return
-                life.money -= price
+                life.points -= price
                 life.owned.append(thing)
                 life.save()
-                self.news = f"{name}. {life.money} dollars left."
+                self.news = f"{name}. {life.points} points left."
                 app.pop()
 
             return fn
@@ -539,15 +604,16 @@ class House(Scene):
 
             return fn
 
-        items = [Action("Hide the blunt in here", hide, sound=None)] if self.blunt() else []
+        items = []
+        items += [Action("Hide the blunt in here", hide, sound=None)] if self.blunt() else []
         items += [Action(f"Take out a blunt, {left} percent left, {how_good(quality)}", take(k), sound=None) for k, (left, quality) in enumerate(life.stash)]
-        items += [Action(f"{name}, {price} dollars. {what}", buy(thing), sound=None) for thing, (name, price, what) in SHOP.items() if not life.has(thing)]
+        items += [Action(f"{name}, {price} points. {what}", buy(thing), sound=None) for thing, (name, price, what) in SHOP.items() if not life.has(thing)]
         items += [Info(f"You have {SHOP[t][0].lower()}. {SHOP[t][2]}") for t in life.owned if t in SHOP]
         if life.ious:
             items.append(Info(f"{life.ious} IOU{'s' * (life.ious > 1)} from your sister, on the back of a church bulletin"))
         if life.kreteks:
             items.append(Info(f"{life.kreteks} kretek{'s' * (life.kreteks > 1)} from Bali. V gets to them, anywhere"))
-        return Live(self, f"{life.money} dollars. {life.standing()}", items)
+        return Live(self, f"{life.points} points saved. {life.standing()}", items)
 
     def use_bed(self):
         if self.lit:

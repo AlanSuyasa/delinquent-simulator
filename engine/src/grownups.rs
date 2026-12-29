@@ -9,7 +9,7 @@ use crate::SR;
 /// (id, Klattara's voice, pitch in Hz, head size, inflection, rate, roughness)
 type Grownup = (&'static str, &'static str, f64, f64, f64, f64, f64);
 
-const GROWNUPS: [Grownup; 15] = [
+const GROWNUPS: [Grownup; 21] = [
     // Big, tired, and has seen it all.
     ("principal", "Gary", 82.0, 112.0, 0.85, 0.95, 14.0),
     // Warm, quick, and up to something.
@@ -38,6 +38,18 @@ const GROWNUPS: [Grownup; 15] = [
     ("dealer", "Steve", 114.0, 104.0, 0.9, 0.84, 18.0),
     // Not a person: everything old that talks in the TVI's closet.
     ("machine", "David", 118.0, 96.0, 0.08, 0.88, 0.0),
+    // The strip. Behind the smoke shop's glass: has seen every fake ID there is.
+    ("clerk", "Gary", 96.0, 106.0, 0.7, 0.9, 28.0),
+    // Owns the arcade, lives in the arcade, smells like the arcade.
+    ("owner", "David", 128.0, 101.0, 1.25, 1.1, 16.0),
+    // Runs the car wash, and would like everybody to stop touching things.
+    ("manager", "Taylor", 150.0, 99.0, 1.1, 1.05, 10.0),
+    // Big Mark. Opened the De Facto so kids had somewhere to go. Huge, slow, and very kind.
+    ("bigmark", "Gary", 74.0, 120.0, 1.25, 0.9, 26.0),
+    // His man at the door, who has never once smiled on the clock.
+    ("bouncer", "Steve", 92.0, 114.0, 0.55, 0.95, 18.0),
+    // On the floor at Guitar Center, on commission, and so happy to see you.
+    ("salesman", "Taylor", 140.0, 101.0, 1.4, 1.12, 6.0),
 ];
 
 pub fn ids() -> impl Iterator<Item = &'static str> {

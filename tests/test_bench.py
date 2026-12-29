@@ -31,7 +31,11 @@ class School:
         return [("sneakers", "Sneakers")]
 
     def vapes(self):
-        return [("geekbar", "Geek Bar"), ("yart", "Yart")]
+        from delinquent_game import vapes  # the real engine's twelve, in its order (engine/src/vape.rs)
+
+        names = {"geekbar": "Geek Bar", "yart": "Yart"}
+        order = ["geekbar", "yart", "elfbar", "lostmary", "raz", "xros", "caliburn", "dragx", "boutiq", "ace", "muha", "stiiizy"]
+        return [(i, names.get(i) or vapes.VAPES[i]["about"].split(".")[0]) for i in order]
 
     def room(self, **settings):
         self.made.append(("room", settings))

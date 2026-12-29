@@ -132,7 +132,7 @@ class ScienceTest(unittest.TestCase):
         self.play.catch()
         self.run_for(10)
         self.assertTrue(self.play.over)
-        self.assertIn("Both your vapes are gone", self.app.speech.last)
+        self.assertIn("All your vapes are gone", self.app.speech.last)
 
     def test_riskier_hits_score_more(self):
         self.reach("staring")
