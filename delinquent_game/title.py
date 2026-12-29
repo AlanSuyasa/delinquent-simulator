@@ -2,7 +2,7 @@
 
 from medbox_engine.menu import Action, Choice, Menu, Number, Submenu, Toggle
 
-from . import school, science
+from . import downloads, school, science
 from .life import Life
 from .bench import bench_menu
 from .math_class import Math
