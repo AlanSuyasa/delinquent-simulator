@@ -1,5 +1,5 @@
 {
-  "version": "0.8.1",
-  "download": "https://github.com/AlanSuyasa/delinquent-simulator/releases/download/v0.8.1/Delinquent-Simulator.zip",
-  "notes": "Version 0.8.1. Download Cerence voices in Options no longer crashes the game."
+  "version": "0.9",
+  "download": "https://github.com/AlanSuyasa/delinquent-simulator/releases/download/v0.9/Delinquent-Simulator.zip",
+  "notes": "Version 0.9. Got the CerenceTTS add-on for NVDA? Options, Cerence from your add-on file: pick it from your Downloads, paste where it is, or drop it on the game's window, and the game takes only what it needs. The SSI 263 in the TVI's closet, a Braille Lite 2000 from tgeczy's ssi263-speech, is built into the game now, shipped with permission, so it talks without NVDA. Ladders and stairs ding on the cane again, and the stairs still sound like stairs when you climb them. Also the Download Cerence voices crash fix from 0.8.1."
 }
