@@ -24,6 +24,7 @@ pub mod steps;
 pub mod street;
 pub mod strip;
 pub mod synth;
+pub mod tube;
 pub mod vape;
 
 #[cfg(test)]

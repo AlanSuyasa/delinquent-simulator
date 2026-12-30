@@ -345,6 +345,9 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
     if let Some(x) = crate::club::looped(name, rng) {
         return Some(x);
     }
+    if let Some(x) = crate::tube::fx(name, rng) {
+        return Some(x);  // loops and all: not trimmed
+    }
     let mut x = match name {
         "car" => crate::cars::passby(2.0 * CAR_PASS, rng),
         "horn" => horn(rng),

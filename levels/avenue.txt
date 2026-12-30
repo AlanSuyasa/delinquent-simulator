@@ -1,0 +1,21 @@
+# First Avenue, up the stairs from the train. Shots and shots, all the time.
+name: First Avenue
+room: Outside
+start: 2, 0
+goal: The corner store behind its glass, a road, the corner, an old man on a milk crate, a burned out car, a dog behind a fence, another road, the laundromat, the alley, and the vacant lot where the Ave boys stand. The stairs down to the train are where you came up.
+
+wall: 0, 0, concrete, the station wall
+floor: 0, 20, 0, concrete
+floor: 20, 27, 0, asphalt
+floor: 27, 74, 0, concrete
+floor: 74, 81, 0, asphalt
+floor: 81, 120, 0, concrete
+wall: 120, 0, ladder, a chain-link fence
+spot: 1, 0, concrete, the stairs down to the train, stairs
+spot: 9, 0, glass, the corner store behind bulletproof glass, store
+spot: 33, 0, concrete, the corner, corner
+spot: 44, 0, wood, an old man on a milk crate, og
+spot: 55, 0, locker, a burned out car, wreck
+spot: 88, 0, glass, the laundromat, laundry
+spot: 100, 0, concrete, the alley, alley
+spot: 112, 0, concrete, the vacant lot, lot

@@ -43,7 +43,8 @@ KEYS = [
     "When she sits down to grade, she says do your work, and time goes by, or you may walk around. Then Left and Right get you up, and Enter talks to whoever's desk you're at. Who's in class is different every time. Don't be too loud",
     "S says your score, the time left and how suspicious she is",
     "R repeats what's on the board. W says what was last whispered to you",
-    "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    "Y tells the time",
+    "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     "Escape pauses",
 ]

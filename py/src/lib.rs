@@ -144,6 +144,37 @@ fn made(py: Python<'_>, name: &str, seed: u32) -> PyResult<Sound> {
     Ok(Sound { media: media(x.ok_or_else(|| PyKeyError::new_err(format!("no sound {name:?}")))?) })
 }
 
+/// A sound file (your own music for the De Facto), read on any thread. Use a thread: a song
+/// takes a moment.
+#[pyfunction]
+fn from_file(py: Python<'_>, path: &str) -> PyResult<Sound> {
+    let p = PathBuf::from(path);
+    let m = py.detach(move || load(&p)).map_err(|e| PyValueError::new_err(format!("{path}: {e}")))?;
+    Ok(Sound { media: Arc::new(m) })
+}
+
+/// The same sound through a wall: the lows only, quieter. Use a thread.
+#[pyfunction]
+fn muffle(py: Python<'_>, sound: &Sound, hz: f64) -> Sound {
+    let m = sound.media.clone();
+    Sound {
+        media: py.detach(move || {
+            let sr = m.rate as f64;
+            let mut f = [Biquad::new_lowpass(sr, hz, 0.7), Biquad::new_lowpass(sr, hz, 0.7), Biquad::new_lowpass(sr, hz, 0.7), Biquad::new_lowpass(sr, hz, 0.7)];
+            let mut out = m.samples.clone();
+            for frame in out.chunks_exact_mut(2) {
+                for c in 0..2 {
+                    let x = frame[c] as f32 / 32768.0;
+                    let once = f[c].process(x);
+                    let y = f[2 + c].process(once);
+                    frame[c] = (y.clamp(-1.0, 1.0) * 32767.0) as i16;
+                }
+            }
+            Arc::new(Media { name: m.name.clone(), rate: m.rate, samples: out, truncated: m.truncated })
+        }),
+    }
+}
+
 /// Eight bars in the style of the "west" or "east" coast. Use a thread.
 #[pyfunction]
 fn beat(py: Python<'_>, kind: &str, seed: u32) -> PyResult<Sound> {
@@ -724,7 +755,7 @@ impl Engine {
     }
     /// (name, what it is)
     fn fx_names(&self) -> Vec<(&'static str, &'static str)> {
-        street::FX.iter().chain(kitchen::FX.iter()).chain(gym::FX.iter()).chain(delinquent::strip::FX.iter()).chain(delinquent::club::FX.iter()).copied().collect()
+        street::FX.iter().chain(kitchen::FX.iter()).chain(gym::FX.iter()).chain(delinquent::strip::FX.iter()).chain(delinquent::club::FX.iter()).chain(delinquent::tube::FX.iter()).copied().collect()
     }
     /// Seconds from the start of the "car" sound until it's in front of you.
     fn car_pass(&self) -> f32 {
@@ -786,6 +817,8 @@ fn delinquent_engine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(beat, m)?)?;
     m.add_function(wrap_pyfunction!(classmate, m)?)?;
     m.add_function(wrap_pyfunction!(from_pcm, m)?)?;
+    m.add_function(wrap_pyfunction!(from_file, m)?)?;
+    m.add_function(wrap_pyfunction!(muffle, m)?)?;
     m.add_function(wrap_pyfunction!(pa, m)?)?;
     Ok(())
 }

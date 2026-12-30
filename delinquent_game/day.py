@@ -40,6 +40,22 @@ def schedule():
 WHERE = {"science": "upstairs", "math": "upstairs, right of science", "club": "upstairs, left of science", "office": "at the far right end, past the hole in the floor"}
 WARNING = 20.0  # seconds before the late bell
 
+# The clock (the user, 2026-12-29: "The y key tell time"). At school it's the bells: each period
+# starts at its time and the minutes go by evenly till the next one. Out of school it runs on
+# its own, a minute every MINUTE seconds.
+BELLS = [7 * 60 + 30, 8 * 60, 9 * 60 + 30, 9 * 60 + 40, 11 * 60 + 10, 12 * 60, 13 * 60 + 30, 13 * 60 + 40, 15 * 60 + 10, 15 * 60 + 20]
+MINUTE = 1.5  # real seconds to a minute out of school
+WEEKEND_MORNING = 9 * 60 + 30
+HOME_AT_NIGHT = 18 * 60  # a day picked up at home, from the save
+
+
+def time_of_day(minutes):
+    """Like 3:47 PM."""
+    m = int(minutes) % (24 * 60)
+    hour, minute = divmod(m, 60)
+    half = "AM" if hour < 12 else "PM"
+    return f"{hour % 12 or 12}:{minute:02d} {half}"
+
 
 def clock(seconds):
     s = max(0, int(seconds))
@@ -92,6 +108,7 @@ class Day:
         self.given = set()  # who you've given a vape today
         self.let_go = 0  # times the principal looked the other way today
         self.tvi_hits = 0  # hits in her office that counted for rep
+        self.minute = None  # minutes since midnight once you're out of school; None: the bells say
 
     # ----------------------------------------------------------------- the clock
 
@@ -102,6 +119,28 @@ class Day:
     @property
     def remaining(self):
         return self.period.seconds - self.t
+
+    def clock(self):
+        """Minutes since midnight."""
+        if self.minute is not None:
+            return self.minute
+        now = min(self.now, len(BELLS) - 2)
+        start, end = BELLS[now], BELLS[now + 1]
+        if self.why_over and self.now + 1 == len(self.periods):
+            return end
+        return start + (end - start) * min(1.0, max(0.0, self.t / self.period.seconds))
+
+    def out_of_school(self, at=None):
+        """The clock runs by itself from here: from the bells, or from `at`."""
+        if self.minute is None:
+            self.minute = float(self.clock() if at is None else at)
+
+    def pass_time(self, dt):
+        if self.minute is not None:
+            self.minute += dt / MINUTE
+
+    def time(self):
+        return time_of_day(self.clock())
 
     def next_class(self):
         """The next class after this period, or None."""

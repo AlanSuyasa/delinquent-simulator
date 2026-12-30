@@ -37,7 +37,8 @@ KEYS = [
     "Hold Backspace to pull, let go to breathe out. V changes vape. Nobody out here cares",
     "P is your phone",
     "L says what's around you. O says what you're carrying. R repeats what was last said to you",
-    "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    "Y tells the time",
+    "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     tracking.HELP,
     "Escape pauses",
@@ -92,6 +93,7 @@ class Street(Scene):
 
     def __init__(self, life, day, first="", rng=random, reader=Reader):
         super().__init__(world.load(self.level_name), day, rng, reader)
+        self.day.out_of_school()  # the clock runs by itself from the last bell
         self.life = life
         self.room = "street"
         self.first = first

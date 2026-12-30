@@ -1,0 +1,15 @@
+# Galway's: an Irish pub, wood and brass, a DJ upstairs from ten, and a cover that's pretty damn high.
+name: Galway's
+room: Cafeteria
+start: 1, 0
+goal: The bar, the dartboard, an old man on his stool, the dance floor, and the kitchen at the back.
+
+wall: 0, 0, wood, the front door
+floor: 0, 30, 0, wood
+wall: 30, 0, concrete, the kitchen wall
+spot: 1, 0, wood, the front door, leave
+spot: 6, 0, wood, the bar, pub_bar
+spot: 11, 0, wood, the dartboard, darts
+spot: 15, 0, wood, an old man on a stool, regular
+spot: 21, 0, wood, the dance floor, pub_floor
+spot: 29, 0, locker, the kitchen, pub_kitchen

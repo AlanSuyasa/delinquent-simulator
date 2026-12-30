@@ -61,6 +61,10 @@ pub fn room(name: &str) -> Room {
         // Carpet, a drop ceiling, a desk: hardly anything.
         "principal" | "office" | "club" => r([5.0, 7.0, 2.7], [2.5, 3.5, 2.5], [2.0, 2.0, 1.6], [0.35, 0.3, 0.2], 0.45, 0.4, 0.1, 0x0ff1),
         "bleachers" => r([3.0, 20.0, 2.5], [1.5, 5.0, 2.3], [1.5, 12.0, 1.0], [0.6, 0.5, 0.3], 0.5, 0.6, 0.15, 0xb1ea),
+        // A train car: long, narrow, low, all steel and plastic seats.
+        "train" => r([2.8, 20.0, 2.2], [1.4, 10.0, 2.1], [1.4, 12.0, 1.4], [0.5, 0.45, 0.3], 0.6, 0.6, 0.18, 0x7a1e),
+        // A platform: open to the sky, a roof and a wall behind you.
+        "platform" => r([6.0, 40.0, 5.0], [3.0, 20.0, 4.6], [2.0, 22.0, 1.6], [0.6, 0.5, 0.3], 0.4, 0.8, 0.12, 0x91a7),
         // A classroom: block walls, tile floor, rows of desks.
         _ => r([8.0, 9.0, 3.0], [4.0, 4.5, 2.8], [3.0, 6.0, 1.6], [0.75, 0.65, 0.4], 0.62, 0.8, 0.22, 0xc1a5),
     }

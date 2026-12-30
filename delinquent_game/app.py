@@ -74,6 +74,8 @@ class DelinquentApp(App):
     puff = None  # fn(vape, seconds, seed) -> somebody in a stall hitting one
     combo = None  # fn(seed) -> Dr. McMillan's band, to loop
     made = None  # fn(fx name, seed) -> that sound, to loop
+    song_file = None  # fn(path) -> a sound file as a sound
+    muffle = None  # fn(sound, hz) -> it through a wall
     pa = None  # fn(sound, room, [(metres, side, through a wall)], seed) -> it, over the school's speakers
     classmate = None  # fn(text, who, breath, speed, seed) -> a sound, or None if ReLoq C wasn't built in
     has_synths = False  # whether any of synths.CAST's NVDA synths were found
@@ -114,7 +116,7 @@ class DelinquentApp(App):
         from . import life
 
         life.slot[0] = max(1, min(life.SLOTS, int(self.settings.get("slot", 1))))
-        self.global_keys = {**self.global_keys, "delete": DelinquentApp.debug, "f3": DelinquentApp.flip_text_mode, "f5": DelinquentApp.flip_speech, "ctrl+y": DelinquentApp.stop_the_world}
+        self.global_keys = {**self.global_keys, "delete": DelinquentApp.debug, "f3": DelinquentApp.flip_text_mode, "f5": DelinquentApp.flip_speech, "ctrl+u": DelinquentApp.stop_the_world, "ctrl+y": DelinquentApp.tell_time}
 
     def say(self, text, interrupt=True, buffer="Game"):
         """buffer: which message buffer it's kept in, when it's news (not interrupt): Game, Phone or Dialog."""
@@ -177,11 +179,21 @@ class DelinquentApp(App):
         for key in self.let_go:
             self.key_up(key)
 
-    def typing(self):
-        """Whether Y is a letter, or a note, to whatever you're doing."""
+    def tell_time(self):
+        """Y: what time it is, by whatever day you're in."""
+        day = next((s.day for s in reversed(self.stack) if getattr(s, "day", None) is not None), None)
+        if day is None:
+            self.say("No clock here.")
+            return
+        life = getattr(day, "life", None)
+        when = f"{life.weekday}, " if life is not None and getattr(life, "weekday", "") else ""
+        self.say(f"{when}{day.time()}.")
+
+    def typing(self, letter="y"):
+        """Whether Y (or U) is a letter, or a note, to whatever you're doing."""
         top = self.stack[-1] if self.stack else None
         if isinstance(top, Menu):
-            return any(item.label.lower().startswith("y") for item in top.items) or "y" in (top.hotkeys or {})
+            return any(item.label.lower().startswith(letter) for item in top.items) or letter in (top.hotkeys or {})
         return isinstance(top, TextEntry) or getattr(top, "types", False)
 
     def dropped(self, path):
@@ -199,8 +211,10 @@ class DelinquentApp(App):
                 super().key_down(key)
             else:
                 self.stack[-1].key(self, key)
-        elif key.name == "y" and not (key.ctrl or key.alt or key.repeat or self.typing()):
+        elif key.name == "u" and not (key.ctrl or key.alt or key.repeat or self.typing("u")):
             self.stop_the_world()
+        elif key.name == "y" and not (key.ctrl or key.alt or key.repeat or self.typing()):
+            self.tell_time()
         elif not (key.ctrl or key.alt or self.typing()) and buffers.key(self, key):
             pass
         else:

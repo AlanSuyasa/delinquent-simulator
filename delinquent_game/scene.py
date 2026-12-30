@@ -24,6 +24,8 @@ NAMES = {
     "principal": "The principal", "tvi": "Mama Johnson", "math": "The teacher", "lunch": "The lunch lady", "mom": "Your mom", "cart": "The crackhead", "seller": "The cane salesman",
     "wise": "The wise man", "robber": "The robber", "cop": "The police", "mcmillan": "Dr. McMillan", "coach": "Coach", "state": "The state guy", "dealer": "The guy in the back", "machine": "The machine", "clerk": "The clerk", "owner": "The arcade guy", "manager": "The car wash manager",
     "bigmark": "Big Mark", "bouncer": "The bouncer", "salesman": "The salesman", "colton": "Colton",
+    "conductor": "The conductor", "preacher": "The preacher", "auntie": "The auntie", "og": "The OG", "ave": "The Ave boys",
+    "host": "The host", "dj": "The DJ", "budtender": "The budtender", "bartender": "The bartender", "regular": "The old man at the bar", "cook": "The cook",
 }
 
 
@@ -231,6 +233,8 @@ class Scene(play.Play):
 
     def tick(self, dt):
         self.now += dt
+        if getattr(self, "day", None) is not None:
+            self.day.pass_time(dt)
         self.cq(dt)
         due = [c for c in self.coming if c[0] <= dt]
         self.coming = [(s - dt, fn) for s, fn in self.coming if s > dt]

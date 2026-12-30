@@ -1,0 +1,11 @@
+# The train's bathroom: a steel box with a lock that works most of the time.
+name: The train bathroom
+room: Bathroom
+start: 1, 0
+goal: The door, the sink, and the toilet. The lock works most of the time.
+
+wall: 0, 0, locker, the door
+floor: 0, 4, 0, linoleum
+wall: 4, 0, locker, the wall
+spot: 1, 0, locker, the door, leave
+spot: 2.5, 0, locker, the sink, sink

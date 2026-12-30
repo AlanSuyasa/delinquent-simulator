@@ -1,0 +1,12 @@
+# Green to Go: a Delta-8 shop, glass cases, a fan in the window, a sign with a weed leaf on it.
+name: Green to Go
+room: Classroom
+start: 1, 0
+goal: The counter, and the glass case of everything.
+
+wall: 0, 0, glass, the window
+floor: 0, 10, 0, tile
+wall: 10, 0, concrete, the back wall
+spot: 1, 0, glass, the door out, leave
+spot: 5, 0, glass, the counter, budtender
+spot: 8, 0, glass, the glass case, case

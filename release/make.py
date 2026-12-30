@@ -94,6 +94,7 @@ def licenses(to):
 
 
 YOURS = re.compile(r"save\d*\.json|settings\.json")  # every save slot, and your settings
+MUSIC, MUSIC_NOTE = GAME / "music", "Put your music here.txt"  # the folder goes with the game, not what's in it
 
 
 def source(path):
@@ -106,6 +107,8 @@ def source(path):
                 if YOURS.fullmatch(name):
                     continue  # save2.json and the other save slots too
                 f = Path(folder) / name
+                if MUSIC in f.parents and f != MUSIC / MUSIC_NOTE:
+                    continue  # your own music stays yours
                 z.write(f, f.relative_to(GAME))
 
 
@@ -133,6 +136,8 @@ def main():
     shutil.rmtree(folder, ignore_errors=True)
     OUT.mkdir(exist_ok=True)
     shutil.copytree(WORK / "dist/Delinquent", folder)
+    (folder / "music").mkdir(exist_ok=True)
+    shutil.copy(MUSIC / MUSIC_NOTE, folder / "music" / MUSIC_NOTE)
     words = (GAME / "release/readme.txt").read_text(encoding="utf-8")
     (folder / "readme.txt").write_text(words, encoding="utf-8", newline="\r\n")
     sys.path.insert(0, str(GAME))

@@ -1,0 +1,15 @@
+# Savory: low lights, sushi and Thai, a DJ in the corner, and after ten a lounge.
+name: Savory
+room: Classroom
+start: 1, 0
+goal: The host stand, the bar, the tables, the DJ booth, and the bathroom at the back.
+
+wall: 0, 0, glass, the front window
+floor: 0, 24, 0, wood
+wall: 24, 0, concrete, the back wall
+spot: 1, 0, glass, the door out, leave
+spot: 4, 0, wood, the host stand, host
+spot: 9, 0, glass, the bar, bar
+spot: 14, 0, wood, a table, table
+spot: 19, 0, wood, the DJ booth, dj
+spot: 23, 0, tile, the bathroom, washroom

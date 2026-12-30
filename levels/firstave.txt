@@ -1,0 +1,13 @@
+# First Avenue station.
+name: First Avenue
+room: Outside
+start: 14, 0
+goal: The yellow line where the doors open, a bench, the board, and the stairs up to First Avenue.
+
+wall: 0, 0, concrete, the wall
+floor: 0, 22, 0, concrete
+wall: 22, 0, ladder, the railing at the end of the platform
+spot: 2, 0, concrete, the stairs up to First Avenue, gate
+spot: 7, 0, glass, the board with the next train, board
+spot: 10, 0, wood, a bench, wait
+spot: 14, 0, concrete, the yellow line where the doors open, board_train

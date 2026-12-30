@@ -1,0 +1,15 @@
+# The train station at the end of the strip: one platform, up a flight of stairs.
+name: The station
+room: Outside
+start: 1, 0
+goal: The ticket machine, the board with the next train, a bench, a vending machine, and the yellow line where the doors open. Every train from here goes toward Riversight.
+
+wall: 0, 0, concrete, the wall at the top of the stairs
+floor: 0, 30, 0, concrete
+wall: 30, 0, ladder, the railing at the end of the platform
+spot: 1, 0, concrete, the stairs down to the strip, leave
+spot: 5, 0, glass, the ticket machine, ticket
+spot: 9, 0, glass, the board with the next train, board
+spot: 13, 0, wood, a bench, wait
+spot: 17, 0, locker, a vending machine, vending
+spot: 22, 0, concrete, the yellow line where the doors open, board_train

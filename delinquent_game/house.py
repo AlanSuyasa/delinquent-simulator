@@ -7,6 +7,7 @@ import random
 from medbox_engine.menu import Action, Info
 
 from . import buffers, career, dreams, family, sounder, story, talk, tracking, world
+from . import day as dy
 from .day import Day
 from .life import SHOP
 from .phone import SISTER, FaceToFace
@@ -40,7 +41,8 @@ KEYS = [
     "P is your phone",
     "Your bed ends the day",
     "L says what's around you. O says how you're doing",
-    "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    "Y tells the time",
+    "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     tracking.HELP,
     "Escape pauses",
@@ -174,6 +176,9 @@ class House(Scene):
         super().__init__(world.load("house"), day or Day(rng, life), rng, reader)
         if not day:
             self.day.score = 0  # what you had is already in the shoebox
+            self.day.out_of_school(dy.WEEKEND_MORNING if life.weekend else dy.HOME_AT_NIGHT)
+        else:
+            self.day.out_of_school()
         self.day.left["blunt"] = 0.0
         self.room = "house"
         self.first = first

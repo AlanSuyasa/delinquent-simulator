@@ -1,0 +1,34 @@
+# The train: four cars, front to back. You walk between them through the doors at the ends.
+name: The train
+room: House
+start: 27, 0
+goal: Four cars. The front one has the preacher, the second the man selling things and the auntie, the third the snack bar, and the last one the bathroom and two kids rolling dice. Every car has doors.
+
+wall: 0, 0, glass, the door to the driver's cab
+floor: 0, 19.5, 0, linoleum
+floor: 19.5, 20.5, 0, locker
+floor: 20.5, 39.5, 0, linoleum
+floor: 39.5, 40.5, 0, locker
+floor: 40.5, 59.5, 0, linoleum
+floor: 59.5, 60.5, 0, locker
+floor: 60.5, 80, 0, linoleum
+wall: 80, 0, glass, the back window
+spot: 1, 0, glass, the driver's door, cab
+spot: 7, 0, glass, the doors, doors
+spot: 11, 0, wood, a window seat, seat
+spot: 15, 0, wood, the preacher, preacher
+spot: 20, 0, locker, the door to the next car, gangway
+spot: 24, 0, wood, a seat, seat
+spot: 27, 0, glass, the doors, doors
+spot: 31, 0, wood, a man selling things, hustle
+spot: 35, 0, wood, an auntie with a bag of snacks, auntie
+spot: 40, 0, locker, the door to the next car, gangway
+spot: 44, 0, glass, the snack bar, snacks
+spot: 48, 0, glass, the doors, doors
+spot: 52, 0, wood, a booth, booth
+spot: 56, 0, wood, a seat, seat
+spot: 60, 0, locker, the door to the next car, gangway
+spot: 63, 0, glass, the doors, doors
+spot: 67, 0, locker, the bathroom, trainbath
+spot: 72, 0, wood, two kids rolling dice on the floor, dice
+spot: 79, 0, glass, the back window, backwindow

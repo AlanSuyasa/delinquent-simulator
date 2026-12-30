@@ -13,6 +13,8 @@ from .science import pick
 from .street import Stranger, Street
 from .defacto import DEFACTO, DeFacto
 from .strip_places import TONES, Places
+from . import train as rails
+from .train import Rails
 
 DEVIN = CONTACTS[0]
 ROAD = (16.0, 23.0)
@@ -31,20 +33,23 @@ KEYS = [
     "In the De Facto: the vape bar, the dance floor (Space on every kick), the stage for a gig once a night, Big Mark, and the VIP rope. Hits on the dance floor get a crowd",
     "In the arcade, Simon is Up, Right, Down and Left. Whack-a-mole is Left, Down and Right for the left, middle and right holes",
     "In the car wash, get the manager's keys off his jacket while he's out on the lot, then open the equipment room",
+    "Up the stairs at the end is the train station. Buy a ticket at the machine, and get on at the yellow line when the doors open. The board says when the next train comes",
+    "On the train, walk through the four cars: the preacher, the man selling things, the auntie, the snack bar and its booth, the bathroom, and two kids rolling dice. The conductor comes through for tickets. To get off, go to any doors when they're open",
     "On a school day the bells carry on. Devin texts you. Class still counts if you miss it",
     "In class time the police might wonder about you. Run, go back, or get into Chick-fil-A before they're close",
     "In Chick-fil-A, order at the counter and eat at a table. There's a slide",
     "Hold Backspace to pull, let go to breathe out. V changes vape. Not in Chick-fil-A",
     "P is your phone",
     "L says what's around you. O says how you're doing. R repeats what was last said to you",
-    "Y stops everything and lets you read the last 50 things anybody said. Y again carries on",
+    "Y tells the time",
+    "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     tracking.HELP,
     "Escape pauses",
 ]
 
 
-class Strip(Chased, Street, Places, DeFacto):
+class Strip(Chased, Street, Places, DeFacto, Rails):
     keys = KEYS
     level_name = "strip"
     road_spans = [ROAD]
@@ -57,7 +62,7 @@ class Strip(Chased, Street, Places, DeFacto):
         super().__init__(parent.life, parent.day, "", rng, reader)
         self.parent = parent
         self.school = parent if isinstance(parent, School) else None
-        self.levels = {"street": self.level, **{name: world.load(name) for name in ("chicken", "smoke", "arcade", "carwash", DEFACTO)}}
+        self.levels = {"street": self.level, **{name: world.load(name) for name in ("chicken", "smoke", "arcade", "carwash", DEFACTO, *rails.ROOMS)}}
         self.her = None
         self.facing = 1
         self.not_hunted()
@@ -75,6 +80,7 @@ class Strip(Chased, Street, Places, DeFacto):
         self.eating = self.bite = 0.0
         self.places_init()
         self.defacto_init()
+        self.rails_init()
 
     # ----------------------------------------------------------------- the scene
 
@@ -95,6 +101,9 @@ class Strip(Chased, Street, Places, DeFacto):
 
     def status(self):
         bag = f" You have {' and '.join(self.bag).lower()}." if self.bag else ""
+        if self.room in rails.ROOMS:
+            first = self.day.status() if self.school else f"{self.day.score} points on you."
+            return f"{first}{bag} {self.rail_status()}"
         if self.school:
             return self.day.status() + bag
         return f"{self.day.score} points on you.{bag} The bus home is all the way left."
@@ -115,6 +124,7 @@ class Strip(Chased, Street, Places, DeFacto):
         self.eat(dt)
         self.places_world(dt)
         self.defacto_world(dt)
+        self.rails_world(dt)
         self.vaping_inside()
         if self.truant() and not self.wanted and self.room == "street":
             self.curious -= dt
@@ -325,6 +335,7 @@ class Strip(Chased, Street, Places, DeFacto):
 
     def leave(self, app):
         self.stop_the_beat()
+        self.leave_rails()
         super().leave(app)
 
     def breathed_out(self):
@@ -333,6 +344,8 @@ class Strip(Chased, Street, Places, DeFacto):
         super().breathed_out()
         if hit and self.room == DEFACTO:
             self.club_hit(blinker)
+        if hit and self.room in rails.ROOMS:
+            self.train_hit(blinker)
 
     def notice(self):
         who = story.person_at(self, self.x, self.height, 1.3)
@@ -361,12 +374,15 @@ class Strip(Chased, Street, Places, DeFacto):
         return found
 
     def use_leave(self):
+        if self.room in rails.ROOMS:
+            self.train_leave()
+            return
         self.move_to("street", next(p.x for p in self.levels["street"].places if p.to == self.room))
         self.app.say("The strip.")
 
     @property
     def tone(self):
-        return TONES.get(self.room) or super().tone
+        return TONES.get(self.room) or rails.TONES.get(self.room) or super().tone
 
     def move_to(self, room, x):
         self.engine.door(**self.at(self.x, self.height))

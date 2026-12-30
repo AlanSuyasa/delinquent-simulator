@@ -9,7 +9,7 @@ use crate::SR;
 /// (id, Klattara's voice, pitch in Hz, head size, inflection, rate, roughness)
 type Grownup = (&'static str, &'static str, f64, f64, f64, f64, f64);
 
-const GROWNUPS: [Grownup; 22] = [
+const GROWNUPS: [Grownup; 33] = [
     // Big, tired, and has seen it all.
     ("principal", "Gary", 82.0, 112.0, 0.85, 0.95, 14.0),
     // Warm, quick, and up to something.
@@ -53,6 +53,28 @@ const GROWNUPS: [Grownup; 22] = [
     // Colton: Jackson's big brother, nineteen, and sure he's going to own the strip. Quick, loud,
     // and a little too pleased with himself.
     ("colton", "David", 112.0, 102.0, 1.35, 1.16, 11.0),
+    // The train. The conductor has said "tickets please" ten thousand times and means it less every time.
+    ("conductor", "Steve", 110.0, 105.0, 0.75, 1.0, 16.0),
+    // Preaches up and down the front car every day, louder at every stop.
+    ("preacher", "Gary", 100.0, 110.0, 1.7, 1.05, 24.0),
+    // Somebody's auntie, on her way home from work, with a bag of snacks for everybody.
+    ("auntie", "Brittany", 172.0, 106.0, 1.35, 1.02, 14.0),
+    // First Avenue. The OG on his milk crate: seen it all from right there, and slow about it.
+    ("og", "Steve", 88.0, 112.0, 0.9, 0.82, 30.0),
+    // The Ave boys' big homie, at the vacant lot. Quick, low, and not playing.
+    ("ave", "David", 104.0, 106.0, 0.95, 1.18, 20.0),
+    // Riversight. Savory's host: bright, polite, and already looking at your hoodie.
+    ("host", "Brittany", 205.0, 98.0, 1.25, 1.08, 3.0),
+    // Savory's DJ, in the corner: easy, low, talks like he's still mixing.
+    ("dj", "David", 98.0, 108.0, 1.1, 0.92, 12.0),
+    // Behind Green to Go's counter: slow, friendly, very sure about terpenes.
+    ("budtender", "Taylor", 128.0, 103.0, 1.3, 0.86, 16.0),
+    // Galway's bartender: twenty years of last call.
+    ("bartender", "Steve", 120.0, 108.0, 0.9, 1.05, 18.0),
+    // The old man on the same stool at Galway's every night.
+    ("regular", "Gary", 92.0, 110.0, 1.05, 0.84, 34.0),
+    // Galway's cook, out the side door on his smoke break.
+    ("cook", "David", 116.0, 104.0, 1.2, 1.1, 24.0),
 ];
 
 pub fn ids() -> impl Iterator<Item = &'static str> {

@@ -63,7 +63,7 @@ class StopTest(SchoolCase):
         press(self.app, "right")
         x, now, clock = self.s.x, self.day.remaining, self.app.clock
         stack = list(self.app.stack)
-        press(self.app, "y")
+        press(self.app, "u")
         self.assertIsInstance(self.app.stack[-1], Log)
         self.assertTrue(self.engine.frozen)
         self.assertIn("line 59", self.app.speech.last)
@@ -77,7 +77,7 @@ class StopTest(SchoolCase):
         release(self.app, "right")
         press(self.app, "delete")
         self.assertIsInstance(self.app.stack[-1], Log, "nothing opens over it")
-        press(self.app, "y")
+        press(self.app, "u")
         self.assertEqual(self.app.stack, stack)
         self.assertFalse(self.engine.frozen)
         self.assertNotIn("right", self.s.held, "you let go while it was stopped")
@@ -87,7 +87,7 @@ class StopTest(SchoolCase):
         self.assertLess(self.day.remaining, now)
 
     def test_escape_carries_on_and_it_opens_with_nothing_to_read(self):
-        press(self.app, "y")
+        press(self.app, "u")
         self.assertIn("Nobody has said anything", self.app.speech.last)
         press(self.app, "down")
         press(self.app, "escape")
@@ -96,23 +96,23 @@ class StopTest(SchoolCase):
     def test_it_is_still_a_note_on_the_piano(self):
         self.app.combo = Band
         self.app.push(music_room.Piano(self.s))
-        press(self.app, "y", "y")
+        press(self.app, "u", "u")
         self.assertIsNone(self.app.stopped)
-        press(self.app, "y", ctrl=True)
+        press(self.app, "u", ctrl=True)
         self.assertIsNotNone(self.app.stopped)
-        press(self.app, "y", ctrl=True)
+        press(self.app, "u", ctrl=True)
         self.assertIsInstance(self.app.stack[-1], music_room.Piano)
 
-    def test_it_is_still_a_letter_when_you_type_and_for_yes(self):
+    def test_it_is_still_a_letter_when_you_type_and_in_a_menu(self):
         entry = TextEntry("Say what?", lambda app, text: None)
         self.app.push(entry)
-        press(self.app, "y", "y")
-        self.assertEqual(entry.text, "y")
-        self.app.push(Menu("Sure?", [Action("No", None), Action("Yes", None)]))
-        press(self.app, "y", "y")
+        press(self.app, "u", "u")
+        self.assertEqual(entry.text, "u")
+        self.app.push(Menu("Sure?", [Action("No", None), Action("Up", None)]))
+        press(self.app, "u", "u")
         self.assertEqual(self.app.stack[-1].pos, 1)
         self.app.push(Menu("Else", [Action("No", None)]))
-        press(self.app, "y", "y")
+        press(self.app, "u", "u")
         self.assertIsNotNone(self.app.stopped)
 
     def test_being_caught_is_kept_and_walking_past_doors_is_not(self):

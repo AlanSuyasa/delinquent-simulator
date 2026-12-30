@@ -2,7 +2,7 @@
 name: The strip
 room: Outside
 start: 1, 0
-goal: Your friends are on the bench, Chick-fil-A is past them, then a corner for busking, the smoke shop, the parking lot, the arcade, the car wash, and the De Facto, Big Mark's club.
+goal: Your friends are on the bench, Chick-fil-A is past them, then a corner for busking, the smoke shop, the parking lot, the arcade, the car wash, the De Facto, Big Mark's club, and the stairs up to the train station.
 
 wall: 0, 0, concrete, a brick wall
 floor: 0, 16, 0, concrete
@@ -24,3 +24,4 @@ spot: 101, 0, locker, another parked car, parked
 spot: 112, 0, glass, the arcade, arcade
 spot: 128, 0, concrete, the car wash, carwash
 spot: 140, 0, glass, the De Facto with a line out front, defacto
+spot: 146, 0, concrete, the stairs up to the train station, station

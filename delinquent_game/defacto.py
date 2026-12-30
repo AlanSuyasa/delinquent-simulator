@@ -8,7 +8,7 @@ stage, for a gig once a night once you've got something to play; Big Mark himsel
 rope for the VIP couch, which is a rep perk.
 """
 
-from . import arcade_crowd, career, paige, rep, story, vapes
+from . import arcade_crowd, career, paige, places, rep, story, vapes
 from .closet import Gadget
 from .science import pick
 
@@ -26,6 +26,13 @@ MUSIC, UNDER = 0.55, 0.15  # how loud the beat is, and under a gig
 OUTSIDE = 0.5  # the beat through the wall, out on the strip
 HEARD_FROM = 45.0  # metres up the strip you start to hear it
 DANCE_KICKS, ON_BEAT = 16, 0.11  # kicks to a dance, and how close counts
+# Your own music (the user, 2026-12-29: "id rather have my own music, i have some turntablism
+# stuff"; "a music folder inside the game that I can put stuff in"): any sound files in the music
+# folder in the game's folder play in the De Facto in place of the made beat, shuffled, one after
+# another, and on Savory's decks. Through the wall on the strip you hear them muffled. With them
+# on there's no beat to keep, so the dance floor is just dancing.
+SONGS = [places.music()]
+THROUGH_THE_WALL = 380.0  # Hz
 DANCE_POINTS = 8  # for each kick you hit
 CLUB_HITS, CLUB_HIT_REP = 25, 2  # points and rep for a hit in here
 HIT_REP_A_DAY = 10
@@ -198,6 +205,17 @@ class Dance(Gadget):
         self.scene.danced(self.good, max(self.kicks, 1))
 
 
+def songs():
+    """Your own music, if you've put any in."""
+    from medbox_engine.sounds import EXTENSIONS
+
+    found = []
+    for folder in dict.fromkeys(SONGS):
+        if folder.is_dir():
+            found += sorted(p for p in folder.rglob("*") if p.suffix.lower() in EXTENSIONS)
+    return found
+
+
 class DeFacto:
     """The club, a mixin of the Strip."""
 
@@ -211,7 +229,13 @@ class DeFacto:
         self.best_dance = 0
         self.club_hits = 0
         self.gary_said = False
+        self.playlist = songs()
+        self.rng.shuffle(self.playlist)
+        self.song = None  # {"path", "made" (inside, through the wall), "ids", "until"} of the one going
+        self.song_next = 0
 
+    def own_music(self):
+        return bool(self.playlist) and bool(getattr(self.app, "song_file", None))
     # ----------------------------------------------------------------- the beat
 
     def kick_after(self, t):
@@ -231,8 +255,62 @@ class DeFacto:
             return dict(gain=UNDER if self.app.stack and isinstance(self.app.stack[-1], career.Jam) else MUSIC, pos=None)
         return self.heard(DOOR_AT, 0.0, OUTSIDE)
 
+    def songs_world(self, want):
+        """Your music: both ways of hearing it start together, so walking in or out it doesn't
+        jump. When the song's over, the next."""
+        song = self.song
+        if not want:
+            if song:
+                self.stop_song()
+            return
+        if song is None:
+            path = self.playlist[self.song_next % len(self.playlist)]
+            self.song_next += 1
+            app = self.app
+
+            def load(path=str(path)):
+                inside = app.song_file(path)
+                return inside, app.muffle(inside, THROUGH_THE_WALL) if app.muffle else inside
+
+            self.song = song = {"path": path, "made": self.reader.slow(load), "ids": None, "until": 0.0}
+        if song["ids"] is None:
+            if not song["made"].done():
+                return
+            try:
+                inside, outside = song["made"].result()
+            except Exception as e:
+                print(f"could not play {song['path']}: {e}")
+                self.playlist.remove(song["path"])
+                self.song = None
+                return
+            song["ids"] = (self.engine.play_made(inside, 0.0, None, looping=False), self.engine.play_made(outside, 0.0, None, looping=False))
+            song["until"] = self.now + inside.seconds
+            self.club_started = self.now
+        if self.now >= song["until"]:
+            self.stop_song()
+            return
+        inside_id, outside_id = song["ids"]
+        if want == "defacto":
+            self.engine.sound_gain(inside_id, self.club_loudness(want)["gain"])
+            self.engine.sound_gain(outside_id, 0.0)
+        else:
+            heard = self.club_loudness(want)
+            self.engine.sound_gain(inside_id, 0.0)
+            self.engine.move_sound(outside_id, heard["gain"], heard["pos"])
+
+    def stop_song(self):
+        if self.song and self.song["ids"]:
+            for i in self.song["ids"]:
+                self.engine.stop(i)
+        self.song = None
+
     def defacto_world(self, dt):
         want = self.beat_wanted()
+        if self.own_music():
+            self.songs_world(want)
+            if self.room == DEFACTO and self.club_crowd:
+                self.club_crowd.world(dt)
+            return
         if self.club and self.club[1] != want:
             self.engine.stop(self.club[0])
             self.club = None
@@ -255,6 +333,7 @@ class DeFacto:
         if self.club:
             self.engine.stop(self.club[0])
             self.club = None
+        self.stop_song()
 
     # ----------------------------------------------------------------- the door
 
@@ -325,7 +404,25 @@ class DeFacto:
     def use_dance(self):
         self.held.clear()
         self.engine.vape_release()
+        if self.own_music():
+            self.free_dance()
+            return
         self.app.push(Dance(self), sound=False)
+
+    def free_dance(self):
+        """To your music there's no kick to keep: you just dance."""
+        self.engine.step("concrete", "boots", 0.5, **self.heard(self.x, 0.0, 0.6))
+        x = FLOOR_AT + self.rng.uniform(-3.0, 3.0)
+        self.talk(self.rng.choice(arcade_crowd.stranger_voices()), pick(self.rng, DANCED), x, 0.0, 0.8, name="Somebody")
+        story.event(self, "dance", good=DANCE_KICKS, out_of=DANCE_KICKS)
+        if self.best_dance >= DANCE_KICKS:
+            self.app.say("You dance. The floor's yours.")
+            return
+        self.best_dance = DANCE_KICKS
+        points = DANCE_KICKS * DANCE_POINTS
+        self.day.score += points
+        rep.gain(self, 5)
+        self.app.say(f"You get in the middle and go. Whatever the DJ throws on you're with it. {points} points.")
 
     def danced(self, good, out_of):
         crowd = self.club_crowd

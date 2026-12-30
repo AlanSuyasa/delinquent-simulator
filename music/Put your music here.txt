@@ -1,0 +1,3 @@
+Put your own music in this folder: wav, ogg, mp3 or flac.
+The DJ at the De Facto plays it, shuffled, instead of the made beat, and so does the DJ at Savory in Riversight.
+Folders inside this one work too. Nothing here goes into the game's GitHub or its downloads.

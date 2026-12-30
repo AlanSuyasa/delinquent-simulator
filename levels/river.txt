@@ -1,0 +1,19 @@
+# Riversight, up the stairs from the end of the line. Savory and Green to Go on this side, Galway's across the road, the river at the end.
+name: Riversight
+room: Outside
+start: 2, 0
+goal: Green to Go with the weed leaf in the window, Savory next door, the road, Galway's across it with its back door down the side, and the railing over the river at the end. The stairs down to the train are where you came up.
+
+wall: 0, 0, concrete, the station wall
+floor: 0, 30, 0, concrete
+floor: 30, 37, 0, asphalt
+floor: 37, 80, 0, concrete
+wall: 80, 0, ladder, the railing over the river
+spot: 1, 0, concrete, the stairs down to the train, stairs
+spot: 10, 0, glass, Green to Go with a weed leaf in the window, greentogo
+spot: 18, 0, glass, Savory, savory
+spot: 24, 0, concrete, Savory's patio, patio
+spot: 44, 0, wood, Galway's with a line out front, galways
+spot: 50, 0, locker, the side door of Galway's kitchen, kitchen_door
+spot: 64, 0, wood, a bench, bench
+spot: 78, 0, ladder, the railing over the river, river

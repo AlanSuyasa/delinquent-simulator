@@ -50,7 +50,7 @@ class Log(Menu):
         app.carry_on()
 
     def key(self, app, key):
-        if key.name in ("y", "escape"):
+        if key.name in ("u", "escape"):
             if not key.repeat:
                 app.carry_on()
         else:

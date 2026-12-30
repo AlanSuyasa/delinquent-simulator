@@ -21,3 +21,7 @@ __pycache__/
 
 # What NVDA synth drivers keep, run outside NVDA by tools/nvda_host.py
 /tools/nvda_config/
+
+# Your own music, for the De Facto: the folder comes with the game, what you put in it is yours
+/music/*
+!/music/Put your music here.txt
