@@ -38,6 +38,7 @@ KEYS = [
     "P is your phone",
     "L says what's around you. O says what you're carrying. R repeats what was last said to you",
     "Y tells the time",
+    "I has all your stuff: Enter on something holds it, or says what it's for",
     "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     tracking.HELP,

@@ -503,6 +503,9 @@ class Science:
 
     def pause(self):
         self.stop_for_menu()
+        from .scene import saving_school
+
+        school = saving_school(self.app) if self.day else None
 
         def leave(app):
             app.stack.pop()
@@ -515,6 +518,7 @@ class Science:
                     Action("Carry on", lambda app: app.pop(), sound=None),
                     Submenu("Keys", lambda: Menu("Keys", [Info(k) for k in self.KEYS])),
                     Action("Walk out of class" if self.day else "Leave class", leave, sound=None),
+                    *([Action("Save and stop here", school.save_and_stop, sound=None)] if school else []),
                 ],
             )
         )
@@ -895,7 +899,7 @@ class Science:
     def heard(self, x, height, loud):
         return dict(gain=loud * BACK**1.1, pos=(x, 0.0, 1.2))
 
-    def talk(self, who, text, x, height, loud=0.6, name="Your phone"):
+    def talk(self, who, text, x, height, loud=0.6, name="Your phone", phone=True):
         """Somebody on FaceTime. In class. Out loud."""
         self.last_said = text
         grown = isinstance(who, str)
@@ -904,6 +908,10 @@ class Science:
         if not make:
             self.app.say(text, interrupt=False)
             return
+        from .scene import on_the_phone
+
+        if phone is not None and phone is not False:
+            make = on_the_phone(self.app, make, phone)  # a call: G.722, and the line
         seed = self.rng.randrange(1 << 32)
         sound = self.reader.ahead(make, text, who, seed) if grown else self.reader.kid(make, text, who, 0, 70, seed)
         self.asides.append((said_by(sound, name, text), None, loud))

@@ -42,6 +42,7 @@ KEYS = [
     "Your bed ends the day",
     "L says what's around you. O says how you're doing",
     "Y tells the time",
+    "I has all your stuff: Enter on something holds it, or says what it's for",
     "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     tracking.HELP,
@@ -350,11 +351,17 @@ class House(Scene):
 
     def rolled_one(self, quality):
         self.life.jar -= 1
+        how = "It's perfect." if quality > 0.85 else "It's pretty good." if quality > 0.6 else "It's lumpy, but it's yours."
+        if self.blunt():  # you've one out already: this one goes in your pocket (the user: "it only lets you hold one")
+            self.life.stash.append([100, round(quality, 2)])
+            self.life.save()
+            n = len(self.life.stash)
+            self.news = f"{how} In your pocket. {n} blunt{'s' * (n != 1)} on you, and {self.life.jar} left in the jar. I has all your stuff."
+            return
         self.life.save()
         self.day.quality = quality
         self.day.holding = "blunt"
         self.day.left["blunt"] = 100.0
-        how = "It's perfect." if quality > 0.85 else "It's pretty good." if quality > 0.6 else "It's lumpy, but it's yours."
         self.news = f"{how} {self.life.jar} left in the jar. Backspace lights it. {'The window is open.' if self.window else 'The window is shut.'}"
 
     def pull(self):
@@ -429,10 +436,10 @@ class House(Scene):
         """Everything on you goes in the shoebox."""
         life, day = self.life, self.day
         life.points += day.score
-        life.today += day.score
+        life.today += day.earned()
         life.best_points = max(life.best_points, life.points)
         life.week_longest = max(life.week_longest, round(day.longest, 1))
-        day.score = 0
+        day.score = day.moved = life.out = 0
 
     def use_fridge(self):
         self.engine.door(**self.heard(self.x, 0.0, 0.4))
@@ -509,8 +516,7 @@ class House(Scene):
         if self.alone:
             self.app.say("She's at Mass. There's a note on her door. It's in print, so you'll never know.")
             return
-        step = story.step_of(self.life)
-        if step and step.event == "talk" and step.match.get("who") == "sister":
+        if story.waiting_for(self.life, "talk", who="sister"):
             story.event(self, "talk", who="sister")
             return
         self.app.push(FaceToFace(self, self.x, lambda: None, SISTER), sound=False)
@@ -561,9 +567,7 @@ class House(Scene):
         self.app.push(career.pick_instrument(self, f"Your gear. {career.standing(self.life)} What do you play?", mine, practise, GEAR_AT), sound=False)
 
     def use_desk(self):
-        if self.day.left["blunt"] > 0:
-            self.app.say("You have one rolled already. The shoebox will hold it, if you want another.")
-        elif not self.life.jar:
+        if not self.life.jar:
             self.app.say("There's nothing to roll. Your TVI has more paprika." if self.life.met_jar else "There's nothing to roll yet. Look for your TVI on the way home.")
         else:
             self.app.push(Roll(self), sound=False)

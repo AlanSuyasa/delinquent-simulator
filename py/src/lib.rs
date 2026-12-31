@@ -175,6 +175,50 @@ fn muffle(py: Python<'_>, sound: &Sound, hz: f64) -> Sound {
     }
 }
 
+/// The same sound as a call hears it (the user, 2026-12-29: FaceTime "like g.722"): down to 16 kHz,
+/// through G.722 at 64 kbit/s and back, 50 Hz to 7 kHz. Use a thread.
+/// rough (0 to 1, or below 0 for none): the network too, lag, lost packets, stutter and all.
+#[pyfunction]
+#[pyo3(signature = (sound, rough=-1.0, seed=1))]
+fn g722(py: Python<'_>, sound: &Sound, rough: f32, seed: u32) -> Sound {
+    let m = sound.media.clone();
+    Sound {
+        media: py.detach(move || {
+            let sr = m.rate as f64;
+            let edge = |sr| [Biquad::new_lowpass(sr, 7000.0, 0.54), Biquad::new_lowpass(sr, 7000.0, 1.31)];
+            let (mut down, mut low) = (edge(sr), Biquad::new_highpass(sr, 50.0, 0.7));
+            let mono: Vec<f32> = m.samples.chunks_exact(2).map(|f| {
+                let x = 0.5 * (f[0] as f32 + f[1] as f32) / 32768.0;
+                down.iter_mut().fold(low.process(x), |y, b| b.process(y))
+            }).collect();
+            let step = sr / delinquent::g722::RATE;
+            let n = (mono.len() as f64 / step) as usize;
+            let at = |v: &[f32], t: f64| {
+                let i = t as usize;
+                let f = (t - i as f64) as f32;
+                let a = v.get(i).copied().unwrap_or(0.0);
+                a + (v.get(i + 1).copied().unwrap_or(0.0) - a) * f
+            };
+            let wide: Vec<i16> = (0..n).map(|k| (at(&mono, k as f64 * step) * 0.9 * 32767.0).clamp(-32768.0, 32767.0) as i16).collect();
+            let mut coded = delinquent::g722::round_trip(&wide);
+            if rough >= 0.0 {
+                coded = delinquent::g722::network(&coded, rough, &mut Rng::new(seed));
+            }
+            let heard: Vec<f32> = coded.iter().map(|&v| v as f32 / 32768.0 / 0.9).collect();
+            let mut up = edge(sr);
+            let long = (heard.len() as f64 * step) as usize;
+            let mut out = Vec::with_capacity(2 * long);
+            for k in 0..long {
+                let y = up.iter_mut().fold(at(&heard, k as f64 / step), |y, b| b.process(y));
+                let v = (y.clamp(-1.0, 1.0) * 32767.0) as i16;
+                out.push(v);
+                out.push(v);
+            }
+            Arc::new(Media { name: m.name.clone(), rate: m.rate, samples: out, truncated: m.truncated })
+        }),
+    }
+}
+
 /// Eight bars in the style of the "west" or "east" coast. Use a thread.
 #[pyfunction]
 fn beat(py: Python<'_>, kind: &str, seed: u32) -> PyResult<Sound> {
@@ -819,6 +863,7 @@ fn delinquent_engine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(from_pcm, m)?)?;
     m.add_function(wrap_pyfunction!(from_file, m)?)?;
     m.add_function(wrap_pyfunction!(muffle, m)?)?;
+    m.add_function(wrap_pyfunction!(g722, m)?)?;
     m.add_function(wrap_pyfunction!(pa, m)?)?;
     Ok(())
 }

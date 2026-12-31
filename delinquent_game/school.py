@@ -99,6 +99,7 @@ KEYS = [
     "Tyler, in your phone, is the principal. Tell him where the vapes are, and he runs off to look. He only falls for each place once a day",
     "L says what's around you. R repeats what was last said to you. F folds the cane",
     "Y tells the time. At the piano, or anywhere you type, it's Control Y",
+    "I has all your stuff: Enter on something holds it, or says what it's for",
     "U stops everything, halfway through a word if it has to, and lets you read the last 50 things anybody said. U again carries on. At the piano, or anywhere you type, it's Control U",
     buffers.HELP,
     "F3 turns text mode on or off: what your screen reader says, and what people say to you, as subtitles. F5 turns speech on or off",
@@ -176,14 +177,23 @@ class School(Scene):
         self.levels = {name: world.load(name) for name in ROOMS}
         self.life = life or Life()
         super().__init__(self.levels["school"], Day(rng, self.life), rng, reader)
-        self.life.points += self.life.pocket()  # lunch money: it spends like the rest
+        self.resumed = self.life.paused  # a day saved in the middle: where you were (save_and_stop)
+        if self.resumed:
+            self.life.paused = None
+            self.life.save()
+        else:
+            self.life.points += self.life.pocket()  # lunch money: it spends like the rest
         self.day.t = asleep  # how much of the morning you slept through
         self.first = first
         self.day.event = events.today(self.life)
+        if self.resumed:
+            self.day.keep_on(self.resumed.get("day", {}))
         self.gone_before = set(self.day.gone)  # so the news knows which vape he took today
         self.puked = False
         self.headlines = events.news(self.life, self.day.event, rng)
         self.news_in = NEWS_AT if self.life.song or self.headlines else None  # seconds until the morning news
+        if self.resumed and (self.day.now or self.day.t >= NEWS_AT):
+            self.news_in = None  # you heard it before you saved
         self.drill = None  # seconds into lunch the fire alarm goes, on a fire drill day
         if self.day.event == "fire_drill":
             self.drill = rng.uniform(25.0, 60.0)
@@ -226,6 +236,7 @@ class School(Scene):
         self.caller = None  # who's ringing her phone, once you've been in there
         self.called = False
         self.ringing = 6.0  # seconds until it rings again
+        self.rings = 0  # how many times it's rung for this caller
         self.iep = ""  # what you've added to it today
         self.alena = None  # (room, x, height), when Alena is here
         self.heard_shoes = False  # whether Jayden's said anything about the principal this period
@@ -258,10 +269,41 @@ class School(Scene):
         self.begin(app)
         app.start_babble()
         self.settle()
+        if self.resumed:
+            self.back_where_you_were(app)
+            return
         self.new_period()
         empty = "" if self.current() or not story.ring_yet(self.life) else "You don't have any vapes. Your TVI's office is open before school. "
         app.say(f"{self.first}You're at school, by the front doors. {empty}{self.day.status()} F1 for the keys.")
         story.begin_day(self)
+
+    # ----------------------------------------------------------------- saved in the middle of the day
+
+    def save_and_stop(self, app):
+        """Save today where you are, then the main menu. Out the window, you're saved by the window;
+        in class, you're back in class (it starts over)."""
+        self.life.paused = {"day": self.day.kept(), "room": self.room, "x": self.x, "height": self.height,
+                            "class": bool(self.lesson) or any(isinstance(s, Science) for s in app.stack)}
+        self.life.save()
+        while app.stack and app.stack[-1] is not self:
+            app.pop(sound=False)
+        self.done = True
+        app.sober_up()
+        app.pop()
+
+    def back_where_you_were(self, app):
+        """Continue, after save_and_stop."""
+        kept, self.resumed = self.resumed, None
+        self.new_period(quiet=True)
+        room = kept.get("room", "school")
+        if room in self.levels and room != "school":
+            self.through(room)
+        self.x, self.height, self.near = kept.get("x", self.x), kept.get("height", 0.0), None
+        self.settle()
+        self.app.say(f"Back where you saved. {self.level.name}. {self.day.status()} F1 for the keys.")
+        story.begin_day(self)
+        if kept.get("class") and self.day.period.room and not self.day.why_over:
+            self.go_to_class("Back in class. It's starting over. ")
 
     def resume(self, app):
         self.held.clear()
@@ -357,26 +399,28 @@ class School(Scene):
         elif not self.lesson:
             self.ping()
 
-    def new_period(self):
-        """The bell has gone: everybody moves. Returns any news about you."""
+    def new_period(self, quiet=False):
+        """The bell has gone: everybody moves. Returns any news about you. quiet: no bell, it's a
+        day you saved being picked up again (nothing a bell does happens twice)."""
         day = self.day
         self.asked = False
-        if day.period.room:
+        if day.period.room and not quiet:
             self.flutes.bell()
         self.friend = self.bully = None
         self.crowd.scatter()
         self.stalls.fill()
-        story.bell(self)
+        if not quiet:
+            story.bell(self)
         self.alena = None
         self.heard_shoes = self.saw_paige = False
         if day.period.room == "office" or day.period.lunch:
-            if day.period.room == "office":  # she's only here for this and lunch: she sees your TVI too
+            if day.period.room == "office" and not quiet:  # she's only here for this and lunch: she sees your TVI too
                 self.engine.fx("subs", **self.heard(self.x + 12.0, self.height, 0.35))
                 self.app.say("That's Alena's brother's car.", interrupt=False)
             self.alena = ("cafeteria", 22.4, 0.0) if day.period.lunch else ("office", 9.4, 0.0)
-        elif day.period.room and self.room == "school":
+        elif day.period.room and self.room == "school" and not quiet:
             self.quip("late", 0.5, later=1.5)
-        if self.iep == "snacks":
+        if self.iep == "snacks" and not quiet:
             day.score += 40
             self.engine.munch(**self.heard(self.x, self.height, 0.6))
             self.app.say("Snack time. It's the law. 40 points.", interrupt=False)
@@ -1354,8 +1398,7 @@ class School(Scene):
         self.pa.update(dt)
 
     def use_vending(self):
-        step = story.step_of(self.life)
-        if step and step.event == "vending":
+        if story.waiting_for(self.life, "vending"):
             def fill():
                 vape = self.current()
                 if not vape:
@@ -1464,8 +1507,7 @@ class School(Scene):
             )
 
     def use_table(self):
-        step = story.step_of(self.life)
-        if self.tray and step and step.event == "throw":
+        if self.tray and story.waiting_for(self.life, "throw"):
             self.tray, self.sitting = None, False
             self.engine.crash(**self.at(self.x + 3.0, self.height))
             self.chorus("Ohhh!")
@@ -1520,7 +1562,12 @@ class School(Scene):
         if not self.called and self.app.stack[-1] is self:
             self.ringing -= dt
             if self.ringing <= 0:
+                if self.caller and self.rings >= closet.RINGS:  # nobody picked up: they hang up, and try again later
+                    self.caller, self.rings = None, 0
+                    self.ringing = self.rng.uniform(*closet.CALL_BACK)
+                    return
                 self.caller = self.caller or closet.who_is_calling(self)
+                self.rings += 1
                 self.ringing = 4.0
                 self.engine.fx("ring", **self.heard(closet.PHONE, 0.0, 0.5))
         if self.embossing > 0:
@@ -1551,8 +1598,7 @@ class School(Scene):
         if not story.ring_yet(self.life):
             self.held.clear()
             self.engine.vape_release()
-            step = story.step_of(self.life)
-            asking = step and step.event == ("asked",)
+            asking = story.waiting_for(self.life, "asked")
             self.choose(
                 "Mama Johnson's desk",
                 *([("Can I vape in here?", lambda: story.event(self, "asked") or "")] if asking else []),
@@ -1618,7 +1664,7 @@ class School(Scene):
                 Action(f"A full {names['yart']}, {price['yart']} points", buy("yart"), sound=None),
                 *more,
                 *([Action("What's braille club?", lambda app: (app.pop(), story.event(self, "asked_club")), sound=None)]
-                  if story.step_of(self.life) and story.step_of(self.life).event == "asked_club" else []),
+                  if story.waiting_for(self.life, "asked_club") else []),
                 Action("How am I doing?", lambda app: app.say(f"For your IEP: {day.summary()} {self.life.standing()} {rep.standing(self.life, day)}"), sound=None),
                 Action("That's all", lambda app: app.pop(), sound=None),
             ],
@@ -1806,8 +1852,7 @@ class School(Scene):
     def use_shelf(self):
         day = self.day
         self.engine.page(**self.at(7.8, 0.0))
-        step = story.step_of(self.life)
-        if step and step.event == "swap":
+        if story.waiting_for(self.life, "swap"):
             self.app.say("You slide volume 23 behind the radiator and put the real one on the shelf. The real one is fractions.")
             story.event(self, "swap")
             return

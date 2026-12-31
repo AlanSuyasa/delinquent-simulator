@@ -283,6 +283,34 @@ CART = Contact(
 )
 
 
+TRANSFERS = [50, 100, 200, 500, 1000]
+
+
+def bank(scene):
+    """The phone's Bank transfer (the user, 2026-12-29: "a simple transfer"): savings onto you."""
+    day, life = scene.day, scene.life
+
+    def move(n):
+        def go(app):
+            got = day.transfer(n or life.points)
+            if not got:
+                return "Nothing in your savings to move."
+            return f"Moved {got}. {day.wallet()}"
+
+        return Action(f"Move {n}" if n else "Move all of it", go, sound=None)
+
+    amounts = [n for n in TRANSFERS if n <= life.points]
+    return Live(
+        scene,
+        "Bank transfer",
+        [
+            Info(f"{life.points} in your savings, {day.score} on you. What you move is on you: a robber or the cops can take it, and you can bet it."),
+            *[move(n) for n in amounts],
+            *([move(0)] if life.points else []),
+        ],
+    )
+
+
 def story_topics(scene, cid):
     from . import story
 
@@ -428,6 +456,8 @@ class Phone:
         from . import achievements, story
 
         top = [standing, Submenu("Achievements", lambda: achievements.menu(self.app, scene), hint=None)]
+        if getattr(scene, "life", None) and getattr(scene, "day", None):
+            top.insert(1, Submenu("Bank transfer", lambda: bank(scene), hint=None))
         if story.on(getattr(scene, "life", None)) and hasattr(scene, "choose"):
             top.insert(0, Submenu("Missions", lambda: story.menu(scene), hint=None))
             theirs = story.phone_of(scene)
@@ -436,10 +466,21 @@ class Phone:
         return Live(scene, "Phone", [*top, *[chat(c) for c in self.contacts()]])
 
 
+SIGNAL = [(0.1, 5), (0.35, 3), (0.7, 2)]  # how rough a call's line is, and how often (the user, 2026-12-29: "lag and stuff")
+NO_SIGNAL = ("train", "trainbath", "station", "boiler")  # rooms the signal's worse in
+BAD_LINE = 0.6
+
+
+def connection(rng, room=""):
+    rough = rng.choices([r for r, _ in SIGNAL], [w for _, w in SIGNAL])[0]
+    return min(1.0, rough + (0.3 if room in NO_SIGNAL else 0.0))
+
+
 class Call(Live):
     """FaceTime. You pick what to say, and they answer out loud."""
 
     leaving = "Hang up"
+    on_the_phone = True  # their voice comes through G.722 (scene.on_the_phone)
 
     def __init__(self, phone, scene, contact):
         super().__init__(scene, contact.short, self.said(scene, contact))
@@ -447,6 +488,7 @@ class Call(Live):
         self.ringing = phone.rng.uniform(2.2, 4.5)
         self.ring = 0.0
         self.last = ""
+        self.rough = connection(phone.rng, getattr(scene, "room", ""))  # how bad this call's line is
 
     def said(self, scene, contact):
         said = items(contact.topics, lambda topic: Action(topic[0], lambda app: self.ask(topic), sound=None), lambda title, i: Live(scene, title, i))
@@ -476,18 +518,21 @@ class Call(Live):
             app.engine.fx("phone", **self.scene.heard(self.scene.x, self.scene.height, 0.3))
 
     def pick_up(self):
+        if self.on_the_phone and self.rough >= BAD_LINE:
+            self.app.say("The connection's bad.", interrupt=False)
         self.speak(self.phone.rng.choice(self.contact.hello))
         self.app.say(f"Up and Down for what to say, and Enter to say it. Tab repeats them. {self.items[self.pos].text()}", interrupt=False)
 
     def speak(self, text):
         self.last = text
         self.phone.log(self.contact, "them", text)
+        call = {"phone": self.rough if self.on_the_phone else None}
         if hasattr(self.scene, "qso") and jayden.mode(self.scene.app) >= jayden.CONVERSATIONS:  # a QSO: they wait for Jayden's over
-            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, qso=True)
+            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, qso=True, **call)
         elif hasattr(self.scene, "add_voice"):  # they finish one line before the next, and answers are never dropped
-            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, keep=True)
+            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, keep=True, **call)
         else:  # in class, on FaceTime under the desk
-            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short)
+            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, **call)
 
     def place(self):
         """Where their voice comes from: your hand."""
@@ -510,6 +555,7 @@ class Call(Live):
 class FaceToFace(Call):
     """The same, but they're standing right there."""
 
+    on_the_phone = False  # their own voice, not a call's
     leaving = "Say goodbye"
 
     def __init__(self, scene, x, met, contact=CART):

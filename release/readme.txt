@@ -137,6 +137,8 @@ The fun part:
   V: switch vapes.
   X: fight somebody.
   P: your phone.
+  I: your stuff. Vapes, blunts, kreteks and the rest. Enter holds it, or says
+     what it's for. Blunts you roll at your desk stack up in your pocket.
 
 If you're lost:
   F1: all the keys for wherever you are, plus tips.
@@ -152,7 +154,8 @@ If you're lost:
   T: track something, like a door or a spot, in any room.
   J: track a person, like Devin, Alena, Paige or the principal.
   W: where's the thing you're tracking? Both menus end with Stop tracking.
-  Escape: pause.
+  Escape: pause. At school, "Save and stop here" keeps your day just as it
+     is, and Continue picks it up there.
 
 
 HOW THE CANE WORKS
@@ -180,7 +183,9 @@ in class. A bell warns you twenty seconds before you're late. Press O to find
 out where you should be. Or skip class. It just costs you points.
 
 Points are your money too. Everything costs points, and press M anywhere to
-hear how many you have on you and saved at home.
+hear how many you have on you and saved at home. To bet your savings, put
+them on you with Bank transfer on your phone. Then a robber or the cops can
+take them too.
 
 Every hit gets you points. Riskier hits get you more. Hitting it in the
 hallway with everybody around is worth a lot, and it's a terrible idea.

@@ -493,7 +493,7 @@ def forge(scene):
             set_flag(scene.life, flag)
             mark(scene, flag)
             S.event(scene, "forged", what=flag)
-            if S.step_of(scene.life) is S.FORGERY.steps[0]:
+            if S.FORGERY.steps[0] in S.steps_now(scene.life):
                 scene.soon(1.5, lambda: forge(scene))
             return f"You write: {text}"
         return fn
@@ -711,6 +711,8 @@ def colton_soaked(scene):
 
 
 def mic(scene):
+    if not scene.app.stack:
+        return  # the game's gone
     if scene.app.stack[-1] is not scene:
         scene.soon(1.0, lambda: mic(scene))
         return
@@ -849,7 +851,7 @@ MISSIONS = [
             Way("The smoke shop", "smoke_bought", then=gary_no_ban),
             Way("The hustler", "cart_bought", then=hustler_no_ban),
         ]),
-    ], done="There's no blind ban. There never was.", after=["supply_chain"], badge="No blind ban",
+    ], done="There's no blind ban. There never was.", after=["middleman"], badge="No blind ban",
         bonus=[same_day("Fact check", "Do it on the day she texts")]),
     Mission("trust_fall", 3, "Trust fall", "Mama Johnson", "Baby. Don't never let him know you know. Make him love you. Then we take every damn thing.", [
         Step("Make Henley trust you. He's in the bathroom, or the cafeteria at lunch. Tell him what he wants to hear.", "talk", who="henley", then=sweet_talk),
@@ -857,7 +859,7 @@ MISSIONS = [
         Step("Now your points. Start the embosser in Mama Johnson's office. She'll put braille on every one.", "embosser", then=embossed),
         Step("Give Henley six hundred marked points.", "talk", who="henley", then=give_marked),
         Step("Hand them over.", "paid"),
-    ], done="He has six hundred of your points. Every one says Jayden's.", after=["blind_ban"], badge="Trust fall",
+    ], done="He has six hundred of your points. Every one says Jayden's.", after=["supply_chain", "blind_ban"], badge="Trust fall",
         bonus=[flagged("Smooth talker", "smooth", "Win him over without one wrong word")]),
     Mission("follow_money", 3, "Follow the money", "Jayden", "He spending them today. I can feel it. Literally.", [
         henley_moves(None),
@@ -880,7 +882,7 @@ MISSIONS = [
         Step("Tell three classmates something about Henley. Talk to them between classes.", "rumor", count=3, about="henley"),
         Step("Let it go round. Two bells.", "bell", count=2),
         Step("Henley's in the bathroom, losing it. Go listen.", "room", room="bathroom", then=henley_unravels),
-    ], done="The whole school knows who Henley is. And he still trusts you.", after=["his_phone"], badge="Word gets around",
+    ], done="The whole school knows who Henley is. And he still trusts you.", after=["follow_money"], badge="Word gets around",
         bonus=[flagged("Stephanie", "He calls his vape his girlfriend", "Tell them about Stephanie", True), same_day("Patient zero", "Get it round in one day")]),
     Mission("tip_line", 3, "Tip line", "Mama Johnson", "Jackson want a dealer so bad baby. Give him one.", [
         Step("At lunch, Henley's backpack is under his table while he's in line. Put something in it.", ways=[
@@ -889,7 +891,7 @@ MISSIONS = [
         ]),
         Step("Tip off Jackson. He's in the hallway.", "tipped"),
         Step("Wait for the bell.", "bell", then=henley_called),
-    ], done="Henley sat in Tyler's office for an hour. Tyler talked about being a teen the whole time.", after=["word"], badge="Tip line",
+    ], done="Henley sat in Tyler's office for an hour. Tyler talked about being a teen the whole time.", after=["his_phone"], badge="Tip line",
         bonus=[flagged("Honest", "honest", "Tell Jackson it was you", True), how("Property of the ring", "A note", "Plant the note")]),
     Mission("wired", 3, "Wired", "Jayden", "Henley texting me questions all day. Normal questions. Jackson put a wire on him.", [
         Step("Henley's in the cafeteria at lunch. Talk to him, and feed him nonsense.", "talk", who="henley", then=lambda s: S.wired(s)),
@@ -902,7 +904,7 @@ MISSIONS = [
     Mission("on_air", 3, "On the air", "Mama Johnson", "Play it baby. For the whole damn school.", [
         Step("Get into the principal's office while he's out. The tape's long: roll his vending machine in front of the door, then play it on the PA.", "pa", tape="henley",
              then=henley_destroyed),
-    ], done="Henley has no plug, no friends and no points.", points=400, gain=30, after=["wired"], badge="Broadcast",
+    ], done="Henley has no plug, no friends and no points.", points=400, gain=30, after=["wired", "word"], badge="Broadcast",
         bonus=[flagged("Prime time", "goose", "Play it while Tyler's on a goose chase"), clean("Untouchable")]),
     # Act 4: Jackson
     Mission("notebook", 4, "The notebook", "Mama Johnson", "Somebody told the hall monitor bout you. And that boy write everything down.", [
@@ -934,15 +936,15 @@ MISSIONS = [
     ], after=["bad_signal"], badge="He's blind Jackson", bonus=[Bonus("First try", "Do it the first time", lambda life, r: not r.get("failed"))]),
     Mission("colton", 4, "Colton", "Jayden", "Somebody asking for the blind kid at the De Facto door. Somebody big.", [
         Step("Colton's at the De Facto's door on the strip. Talk to him.", "answered"),
-    ], done="Saturday. Inside. Real business. He doesn't know Big Mark already knows.", after=["swap"], badge="Real business",
+    ], done="Saturday. Inside. Real business. He doesn't know Big Mark already knows.", after=["bad_signal"], badge="Real business",
         bonus=[flagged("The tuba player", "tuba", "Tell him it's the tuba player", True)]),
     Mission("triangle", 4, "Triangle", "Mama Johnson", "Dr. McMillan want Jackson in band. Go play that piano till the flutes come baby.", [
         Step("Play the piano in the music room till the flutes come.", "flutes", then=the_triangle),
-    ], points=300, gain=30, after=["colton"], badge="Ding"),
+    ], points=300, gain=30, after=["chain_of_command"], badge="Ding"),
     # Act 5: the De Facto, the second ring
     Mission("second_ring", 5, "The other business", "Mama Johnson", "Big Mark want you baby. For real this time. The De Facto.", [
         Step("Talk to Big Mark at the De Facto.", "bigmark", then=mark_reveal),
-    ], done="Two rings. The school by day. The De Facto by night.", after=["triangle"], badge="The second ring"),
+    ], done="Two rings. The school by day. The De Facto by night.", after=["swap", "colton", "triangle"], badge="The second ring"),
     Mission("counterfeit", 5, "Counterfeit", "Big Mark", "Colton on my dance floor selling wristbands. Buy one.", [
         Step("Colton's on the De Facto's dance floor. Buy a wristband off him.", "bought_fake"),
         Step("Show it to the bouncer, inside the door.", "talk", who="bouncer", then=bouncer_checks),
@@ -951,23 +953,23 @@ MISSIONS = [
         bonus=[same_day("One night only")]),
     Mission("behind_bar", 5, "Behind the bar", "Big Mark", "Gary off tonight. You on the bar little man.", [
         Step("Serve five kids at the bar. Listen to what they ask for, and hand it over.", "served", count=5),
-    ], done="Five served. You're a bartender now. At a bar with no alcohol. Run by a man named Big Mark.", after=["counterfeit"], badge="Bartender",
+    ], done="Five served. You're a bartender now. At a bar with no alcohol. Run by a man named Big Mark.", after=["second_ring"], badge="Bartender",
         bonus=[Bonus("Perfect pour", "Get every order right", lambda life, r: "wrong" not in r.get("flags", [])), no_snag("Nobody tried anything")],
         snags=[fake_customer]),
     Mission("the_door", 5, "The door", "Big Mark", "Colton still sending his people in. They say his name. Find them.", [
         Step("Stand with the bouncer. Listen to each kid at the door, and let them in or turn them away. Four right.", "door_right", count=4),
-    ], done="Colton's people are out on the strip. Telling each other Colton sent them.", after=["behind_bar"], badge="Clipboard",
+    ], done="Colton's people are out on the strip. Telling each other Colton sent them.", after=["counterfeit"], badge="Clipboard",
         bonus=[Bonus("Perfect door", "Don't get one wrong", lambda life, r: "door_wrong" not in r.get("flags", []))]),
     Mission("full_service", 5, "Full service", "Big Mark", "Colton drive a white car. He love that car. He leave it at the car wash with the windows down.", [
         Step("Go to the car wash on the strip.", "carwash"),
         Step("Get the manager's keys off his jacket while he's out.", "keys"),
         Step("Colton's car's in the tunnel with the windows down. Run it.", "tunnel", then=colton_soaked),
-    ], done="Colton has a brush in his car. That's two.", after=["the_door"], badge="Full service",
+    ], done="Colton has a brush in his car. That's two.", after=["counterfeit"], badge="Full service",
         bonus=[flagged("Blow dry", "dryers", "Run the dryers on him too"), same_day("Express wash")]),
     Mission("headliner", 5, "Headliner", "Big Mark", "Colton on my floor with everybody he ever lied to. You on stage.", [
         Step("Play a gig on the De Facto's stage.", "gig"),
         Step("Big Mark hands you the mic.", "mic", start=mic),
-    ], done="Colton's gone. Out of the De Facto, out of the strip. That's all of them.", after=["full_service"], badge="Headliner",
+    ], done="Colton's gone. Out of the De Facto, out of the strip. That's all of them.", after=["behind_bar", "the_door", "full_service"], badge="Headliner",
         bonus=[flagged("Little brother", "brother", "Bring up his little brother")]),
     Mission("two_rings", 5, "Two rings", "Mama Johnson", "Me and Big Mark. You the go-between baby. A box each way.", [
         Step("Get her box out of volume 23, on the shelf in her office.", "volume_23"),

@@ -92,11 +92,11 @@ class ShoeboxTest(HouseCase):
         self.h.alert = 2.0
         self.run_for(12)
         self.assertEqual(self.h.day.left["blunt"], 60.0, "she had some")
-        self.h.rolled_one(0.9)
+        self.h.rolled_one(0.9)  # goes in your pocket: you're holding the one she had some of
         self.h.put_away()
         self.h.alert = 2.0
         self.run_for(20)
-        self.assertEqual(len(self.life.stash), 1)
+        self.assertEqual(len(self.life.stash), 2, "both hidden, and she finds neither")
 
     def test_overnight(self):
         self.h.rolled_one(0.9)

@@ -91,6 +91,7 @@ class Day:
         self.jobs = 0  # done for the clique
         self.jar = 0  # blunts' worth of paprika you're carrying
         self.score = self.hits = 0
+        self.moved = 0  # points moved onto you from your savings today (the phone's Bank transfer)
         self.longest = 0.0
         self.holding = "blunt"  # or "kretek", or "" for a vape
         self.out = 0.0  # seconds you've been out of the house on a Sunday
@@ -109,6 +110,29 @@ class Day:
         self.let_go = 0  # times the principal looked the other way today
         self.tvi_hits = 0  # hits in her office that counted for rep
         self.minute = None  # minutes since midnight once you're out of school; None: the bells say
+
+    # ----------------------------------------------------------------- saved in the middle of it
+    # (the user, 2026-12-29: "a save option which actually saves you instead of restarting your day")
+
+    KEPT = ("now", "t", "warned", "here", "hall_pass", "left", "gone", "juice", "tanks", "dial", "strikes",
+            "caught_today", "jobs", "jar", "score", "hits", "moved", "longest", "holding", "quality", "volume_23",
+            "package", "delivered", "late", "skipped", "fights", "goose", "goose_at", "searched", "event", "rep",
+            "given", "let_go", "tvi_hits")
+
+    def kept(self):
+        """Today so far, for the save."""
+        out = {}
+        for k in self.KEPT:
+            v = getattr(self, k)
+            out[k] = sorted(v) if isinstance(v, set) else v
+        return out
+
+    def keep_on(self, kept):
+        """Today, as it was saved."""
+        for k in self.KEPT:
+            if k in kept:
+                v = kept[k]
+                setattr(self, k, set(v) if isinstance(getattr(self, k), set) else v)
 
     # ----------------------------------------------------------------- the clock
 
@@ -208,8 +232,26 @@ class Day:
         """Pay: out of what's on you first, then out of your savings."""
         here = min(self.score, n)
         self.score -= here
+        self.moved = max(0, self.moved - here)  # you spent the moved points first
         if self.life and n > here:
             self.life.points = max(0, self.life.points - (n - here))
+
+    def earned(self):
+        """What's on you that you got today, not what you moved over from your savings."""
+        return max(0, self.score - min(self.moved, self.score))
+
+    def transfer(self, n):
+        """The phone's Bank transfer (the user, 2026-12-29): savings onto you, so you can bet them.
+        They're out of the shoebox now: a robber or the police can take them."""
+        n = min(int(n), self.life.points if self.life else 0)
+        if n <= 0:
+            return 0
+        self.life.points -= n
+        self.score += n
+        self.moved += n
+        self.life.out += n
+        self.life.save()
+        return n
 
     def wallet(self):
         """What M says."""

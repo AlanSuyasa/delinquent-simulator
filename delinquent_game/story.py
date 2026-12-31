@@ -15,6 +15,7 @@ The game tells the story what happens with event(scene, name, **what): "room", "
 """
 
 import random
+from contextlib import contextmanager
 
 from medbox_engine.menu import Action, Info, Submenu
 
@@ -190,6 +191,110 @@ def step_of(life):
     return m.steps[k] if k < len(m.steps) else None
 
 
+# Several at once (the user, 2026-12-29: "a way to do multiple missions at the same time so that
+# whenever a player accidentally misses or something they could go on head to the next one"): the one
+# you're on is in the story's own keys, as before; the others wait in "also", each with its own step.
+# Whatever you do counts for all of them, and when one's done the next one you had going comes back.
+MINE = ("now", "step", "count", "replay", "m", "detour")  # what each mission keeps for itself
+
+
+def parked(life):
+    """The missions you've got going besides the one you're on: {id: its own keys}."""
+    return life.story.setdefault("also", {}) if on(life) else {}
+
+
+def going(life):
+    """Every mission you've got going, the one you're on first."""
+    if not on(life):
+        return []
+    m = current(life)
+    return [*([m] if m else []), *[BY_ID[k] for k in parked(life) if k in BY_ID]]
+
+
+def park(life):
+    """Put the one you're on aside, where it is. Nothing's on after."""
+    s = life.story
+    if s.get("now"):
+        parked(life)[s["now"]] = {k: s.get(k) for k in MINE if k in s}
+    s["now"], s["step"], s["count"], s["replay"] = "", 0, 0, False
+    s.pop("detour", None)
+
+
+def unpark(life, mid):
+    """Back on that one, where you left it."""
+    kept = parked(life).pop(mid, None)
+    if kept is None:
+        return False
+    s = life.story
+    for k in MINE:
+        s.pop(k, None)
+    s.update(kept)
+    s.setdefault("count", 0)
+    s.setdefault("replay", False)
+    return True
+
+
+@contextmanager
+def as_on(life, mid):
+    """For a while, as if you were on that parked one: its step gets what happens too."""
+    s = life.story
+    mine = {k: s[k] for k in MINE if k in s}
+    unpark(life, mid)
+    try:
+        yield
+    finally:
+        if s.get("now") == mid:  # still going: back where it waits
+            parked(life)[mid] = {k: s.get(k) for k in MINE if k in s}
+        for k in MINE:
+            s.pop(k, None)
+        s.update(mine)
+
+
+def steps_now(life):
+    """The step each mission you've got going is on."""
+    out = []
+    for m in going(life):
+        if m is current(life):
+            k = life.story.get("step", 0)
+        else:
+            k = parked(life)[m.id].get("step", 0)
+        if k < len(m.steps):
+            out.append(m.steps[k])
+    return out
+
+
+def waiting_for(life, event, **match):
+    """A step of any mission you've got going that waits for this, or None: for what to offer."""
+    for step in steps_now(life):
+        names = step.event if isinstance(step.event, tuple) else (step.event,)
+        if event in names and all(step.match.get(k) == v for k, v in match.items()):
+            return step
+    return None
+
+
+def come_back(scene):
+    """The one you were on is over: the next one you had going comes back. Returns what to say."""
+    life = scene.life
+    if current(life) or not parked(life):
+        return ""
+    mid = next(iter(parked(life)))
+    unpark(life, mid)
+    m, step = current(life), step_of(life)
+    begin_step(scene)
+    return f"Back on {titled(m)} {step.goal if step else ''}".strip()
+
+
+def switch_to(scene, mid):
+    """The Missions app: on to that one, and the one you were on waits."""
+    life = scene.life
+    park(life)
+    unpark(life, mid)
+    life.save()
+    begin_step(scene)
+    m = current(life)
+    return f"On {titled(m)} {goal(life)}".strip()
+
+
 def available(life):
     """The missions you could start now, in order."""
     if not on(life):
@@ -197,7 +302,7 @@ def available(life):
     s = life.story
     out = []
     for m in MISSIONS:
-        if m.id in s.get("done", []) or m.id == s.get("now"):
+        if m.id in s.get("done", []) or m.id == s.get("now") or m.id in parked(life):
             continue
         if m.side and not s.get("finished"):
             continue
@@ -211,6 +316,8 @@ def progress(life):
     n = sum(m.id in life.story.get("done", []) for m in main)
     now = current(life)
     on_it = f", on {now.title}" if now else ""
+    if len(parked(life)):
+        on_it += f" and {len(parked(life))} more"
     return f"the story, {n} of {len(main)} missions{on_it}"
 
 
@@ -248,6 +355,9 @@ def start(scene, m, replay=False):
     life = scene.life
     s = life.story
     s.setdefault("last_day", life.day)
+    if s.get("now") and s.get("now") != m.id:
+        park(life)  # it waits in Missions, where you left it
+    parked(life).pop(m.id, None)
     s["now"], s["step"], s["count"], s["replay"] = m.id, 0, 0, replay
     s["m"] = {"day": life.day, "hits": 0, "seen": 0, "busted": 0, "seconds": 0.0, "flags": [], "how": ""}
     s.pop("detour", None)
@@ -290,10 +400,39 @@ def telling(life, m, replay=False, scrolled=False):
     return " ".join(parts)
 
 
+ALREADY_THERE = 1.5  # seconds after the goal is said, a room you're already in counts
+
+
 def begin_step(scene):
     step = step_of(scene.life)
     if step and step.start:
         step.start(scene)
+    already_there(scene, step)
+
+
+def already_there(scene, step):
+    """A step that waits for you to walk into the room you're standing in: you're there, it's done
+    (without going out the door and back in)."""
+    life = scene.life
+    if not step or step.event != "room" or step.count != 1 or step.ways or life.story.get("_aside"):
+        return
+    room = getattr(scene, "room", None)
+    if not room or step.match.get("room") != room:
+        return
+    what = {"room": room}
+    if step.test and not step.test(scene, what):
+        return
+    mid = current(life).id
+
+    def go():
+        m = current(life)
+        if m and m.id == mid and step_of(life) is step and getattr(scene, "room", None) == room:
+            on_step(scene, "room", what)
+
+    if hasattr(scene, "soon"):
+        scene.soon(ALREADY_THERE, go)
+    else:
+        go()
 
 
 def advance(scene):
@@ -308,7 +447,8 @@ def advance(scene):
         finish(scene, m)
         return
     life.save()
-    after_talk(scene, m.steps[s["step"]].goal)
+    aside = f"For {titled(m)} " if s.get("_aside") else ""  # a mission you'd parked: say which
+    after_talk(scene, aside + m.steps[s["step"]].goal)
     begin_step(scene)
 
 
@@ -393,6 +533,10 @@ def finish(scene, m):
         if not replay:
             offer_soon(scene)
 
+    if not life.story.get("_aside"):  # done while it was parked: what you're on stays on
+        back = come_back(scene)
+        if back:
+            said = f"{said} {back}"
     after_talk(scene, said, then=then)  # the last step's talk is queued by now: after it
 
 
@@ -401,8 +545,11 @@ def give_up(scene):
     m = current(scene.life)
     s["now"], s["step"], s["count"], s["replay"] = "", 0, 0, False
     s.pop("detour", None)
+    back = come_back(scene)
     scene.life.save()
-    return f"You let {m.title} go. It's in Missions whenever." if m else "You're not on one."
+    if not m:
+        return "You're not on one."
+    return f"You let {m.title} go. It's in Missions whenever. {back}".strip()
 
 
 def back_a_step(scene, to=None, why=""):
@@ -454,6 +601,24 @@ def event(scene, name, **what):
         scene.soon(4.0, lambda: scene.app.say("He pulled the tape before the end. It's long: roll his vending machine in front of the door first.", interrupt=False))
     if name == "talk" and what.get("who") == "paige" and step_of(life) is NOTEBOOK.steps[0]:
         paige_calls_him(scene)
+    on_step(scene, name, what)
+    for mid in list(parked(life)):
+        if mid not in parked(life):
+            continue
+        life.story["_aside"] = True
+        try:
+            with as_on(life, mid):
+                keep_track(scene, name, what)
+                on_step(scene, name, what)
+        finally:
+            life.story.pop("_aside", None)
+
+
+def on_step(scene, name, what):
+    """What happened, for the mission you're on (or a parked one, for a while)."""
+    from . import achievements
+
+    life = scene.life
     if detour(scene, name, what):
         return
     step = step_of(life)
@@ -490,6 +655,9 @@ def event(scene, name, **what):
 
 def start_quietly(scene, m, at_step):
     s = scene.life.story
+    if s.get("now") and s.get("now") != m.id:
+        park(scene.life)
+    parked(scene.life).pop(m.id, None)
     s["now"], s["step"], s["count"], s["replay"] = m.id, at_step, 0, m.id in s.get("done", [])
     s.setdefault("m", {"day": scene.life.day, "hits": 0, "seen": 0, "busted": 0, "seconds": 0.0, "flags": [], "how": ""})
 
@@ -572,13 +740,24 @@ def menu(scene):
         if story_lines.INTRO.get(m.id):
             items.append(Info(f"What's going on: {story_lines.INTRO[m.id]}"))
         items.append(Action(f"Give up on {m.title}", lambda app: app.say(give_up(scene)), sound=None))
+    for mid, kept in list(parked(life).items()):
+        other = BY_ID.get(mid)
+        if not other:
+            continue
+        k = kept.get("step", 0)
+        then = other.steps[k].goal if k < len(other.steps) else ""
+
+        def switch(app, mid=mid):
+            app.pop(sound=False)
+            app.pop(sound=False)
+            app.say(switch_to(scene, mid))
+
+        items.append(Action(f"Switch to {other.title}: {then}", switch, sound=None))
     for n in available(life):
         def go(app, n=n):
             app.pop(sound=False)
             app.pop(sound=False)
-            if current(life):
-                give_up(scene)
-            start(scene, n)
+            start(scene, n)  # the one you're on waits in Missions
 
         who = f", from {n.giver}" if n.giver else ""
         items.append(Action(f"New: {n.title}{who}", go, sound=None))
@@ -613,16 +792,20 @@ def tell(scene, who, text):
             app.say(f"You think: {text}", interrupt=False)
         return
     phone = getattr(app, "phone", None)
-    contact = contact_for(who)
+    contact = contact_for(who, getattr(scene, "life", None))
     if phone and contact:
         phone.arrive(contact, text)
     else:
         app.say(f"{who}: {text}", interrupt=False)
 
 
-def contact_for(who):
+def contact_for(who, life=None):
     from . import phone
 
+    if "unknown henley" not in STORY_CONTACTS:
+        ensure_contacts()
+    if who == "Henley" and life is not None and not knows_henley(life):
+        return STORY_CONTACTS["unknown henley"]
     if who == "Mama Johnson":
         return next(c for c in phone.CONTACTS if c.cid == "tvi")
     if who == "Tyler":
@@ -643,20 +826,21 @@ def offer_soon(scene):
 def offer(scene):
     """Whoever has a new mission for you texts about it, once."""
     life = getattr(scene, "life", None)
-    if not on(life) or current(life):
+    if not on(life):
         return
     s = life.story
     offered = s.setdefault("offered", [])
     for m in available(life):
+        if m.auto and current(life):
+            continue  # it starts once you're free
         if m.auto:
             start(scene, m)
             return
-        if m.id not in offered:
+        if m.id not in offered:  # every one that's opened up: the acts branch now
             offered.append(m.id)
             life.save()
             tell(scene, m.giver, m.offer)
             scene.app.say(f"New in Missions: {titled(m)}", interrupt=False)
-            return
 
 
 # ----------------------------------------------------------------- going on around you
@@ -723,10 +907,35 @@ def people(scene):
     t = getattr(scene, "_tail", None)
     if t and m and t["mission"] == m.id:
         out.append(t["person"])
+    if not life.story.get("_aside"):
+        for mid, kept in list(parked(life).items()):
+            if not (PEOPLE.get((mid, kept.get("step", 0))) or PEOPLE.get((mid, "*")) or kept.get("detour")):
+                continue  # nobody of theirs is about: no need to look
+            with as_on(life, mid):
+                life.story["_aside"] = True
+                try:
+                    out += [p for p in people(scene) if all(p["id"] != q["id"] for q in out)]
+                finally:
+                    life.story.pop("_aside", None)
     return out
 
 
+TICKED = ("notebook", "forgery", "swap", "kiara_customs")  # missions with clocks of their own (tick_one, TICKS)
+
+
 def tick_people(scene, dt):
+    life = scene.life
+    tick_one(scene, dt)
+    for mid, kept in list(parked(life).items()):
+        m = BY_ID.get(mid)
+        k = kept.get("step", 0)
+        if mid not in TICKED and not (m and k < len(m.steps) and isinstance(m.steps[k], Tail)):
+            continue  # nothing of theirs keeps time
+        with as_on(life, mid):
+            tick_one(scene, dt)
+
+
+def tick_one(scene, dt):
     m = current(scene.life)
     if m is NOTEBOOK or m is FORGERY:
         notebook_tick(scene, dt)
@@ -1269,7 +1478,14 @@ def volume_23_open(scene):
     set_flag(scene.life, "yart")
 
 
+def knows_henley(life):
+    """Whether you've met him (the user, 2026-12-29: "henley appears in the phone and i dont even know
+    him"): till then his texts are from a number you don't know."""
+    return flag(life, "met_henley") or done(life, "henley")
+
+
 def henley_hits(scene):
+    set_flag(scene.life, "met_henley")  # "I'm Henley"
     lines(scene, [
         (HENLEY, "You the blind kid with the geek? I'm Henley. Let me hit it. Just once bro. I'll pay."),
     ], 6.0, 0.0)
@@ -1615,15 +1831,15 @@ MISSIONS = [
         Step("Go out the bathroom window.", "strip"),
         Step("Get something at Chick-fil-A.", "food"),
         Step("Get back in through the window, or take the bus home.", ("back", "bus_home")),
-    ], after=["old_business"]),
+    ], after=["tactile"]),
     Mission("henley", 2, "Henley", "Henley", "yo you the blind kid with the geek? bathroom. now. its henley", [
         Step("Meet Henley in the bathroom. You'll need something to hit.", "talk", who="henley", then=henley_hits),
         Step("Henley wants to hit it.", None),
-    ], done="That dude talks too much.", after=["out_window"]),
+    ], done="That dude talks too much.", after=["tactile"]),
     Mission("restock", 2, "Restock", "Mama Johnson", "Baby I'm low. Big Mark at the De Facto got a box for me. After school or on the weekend.", [
         Step("Go to the De Facto on the strip and talk to Big Mark.", "bigmark", then=big_mark_box),
         Step("Bring the box to her office on a school day.", "room", room="office", then=mama_gets_box),
-    ], after=["henley"]),
+    ], after=["out_window"]),
     Mission("clean_money", 2, "Clean money", "Mama Johnson", "The car wash on the strip. The manager know me. Run the tunnel for me baby.", [
         Step("Go to the car wash on the strip.", "carwash"),
         Step("Run the tunnel from the equipment room. The manager's keys are on his jacket when he's out.", "tunnel"),
@@ -1631,7 +1847,7 @@ MISSIONS = [
     Mission("goose", 2, "Goose chase", "Tyler", "Greetings fellow teen. A freshman says the blind kid is involved in vapes. Where are the vapes. From, Tyler", [
         Step("Text Tyler where the vapes are. Somewhere far.", "goose"),
         Step("While he's gone, hit it in the hallway.", "hit", room="school", then=goose_gone),
-    ], after=["clean_money"]),
+    ], after=["old_business", "henley", "clean_money"]),
     # Your four friends: three each, once they've pulled you aside.
     Mission("dre_machine", 0, "Passive income", "Dre", "Yo. The principal vending machine. Fill that shit with vapes. That's passive income.", [
         Step("Get into the principal's office while he's out, and fill his vending machine.", "vending", then=dre_stocks),
@@ -1758,13 +1974,19 @@ def contacts(life):
                                           ["the mango came in", "canada says hi", "dont tell mama johnson i said this but shes my idol"],
                                           [("Tell me about Canada", ["It's cold and everybody says sorry. I lived there two years.", "Moose. Mango guys. Snow."]),
                                            ("Is the mango in?", ["Always.", "Ask Mama Johnson. She's got it in braille now."])])
+    if "unknown henley" not in STORY_CONTACTS:  # the same thread as his, just no name on it yet
+        STORY_CONTACTS["unknown henley"] = Contact("henley", "Unknown number", HENLEY, ["Yo. Yo. Bathroom bro. Bathroom."],
+                                                   ["yo", "bathroom", "u coming or what"],
+                                                   [("Who is this?", ["Bathroom bro. You'll see.", "Somebody who got your number. Don't worry about who."])])
     if "Big Mark" not in STORY_CONTACTS:
         STORY_CONTACTS.update(story_acts.contacts())
     out = []
     if done(life, "second_ring"):
         out.append(STORY_CONTACTS["Big Mark"])
-    if "henley" in life.story.get("offered", []) or done(life, "henley"):
+    if knows_henley(life):
         out.append(STORY_CONTACTS["Henley"])
+    elif "henley" in life.story.get("offered", []):
+        out.append(STORY_CONTACTS["unknown henley"])  # his texts, from a number you don't know
     for key, name in (("dre", "Dre"), ("mike", "Lil Mike"), ("quan", "Quan"), ("kiara", "Kiara")):
         if key in life.met:
             out.append(STORY_CONTACTS[name])

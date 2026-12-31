@@ -76,6 +76,7 @@ class DelinquentApp(App):
     made = None  # fn(fx name, seed) -> that sound, to loop
     song_file = None  # fn(path) -> a sound file as a sound
     muffle = None  # fn(sound, hz) -> it through a wall
+    g722 = None  # fn(sound) -> it as a call hears it, through G.722 (FaceTime)
     pa = None  # fn(sound, room, [(metres, side, through a wall)], seed) -> it, over the school's speakers
     classmate = None  # fn(text, who, breath, speed, seed) -> a sound, or None if ReLoq C wasn't built in
     has_synths = False  # whether any of synths.CAST's NVDA synths were found

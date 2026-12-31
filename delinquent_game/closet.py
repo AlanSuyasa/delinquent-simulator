@@ -13,6 +13,8 @@ from .sounder import LiveEntry
 
 HER = 5.4  # where she sits
 COMPUTER, CLOSET, TYPEWRITER, PHONE = 11.0, 14.0, 17.5, 19.6
+RINGS = 6  # her desk phone rings this many times, then they hang up
+CALL_BACK = (90.0, 180.0)  # seconds till they try again
 FIXED, PAY, BLAME = 50, 100, 30  # points for fixing something, her pay in points, and what each wrong try costs
 
 # What she says is wrong, then (what you try, what happens). The first one is what fixes it.

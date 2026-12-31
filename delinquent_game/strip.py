@@ -42,6 +42,7 @@ KEYS = [
     "P is your phone",
     "L says what's around you. O says how you're doing. R repeats what was last said to you",
     "Y tells the time",
+    "I has all your stuff: Enter on something holds it, or says what it's for",
     "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     tracking.HELP,
@@ -62,6 +63,8 @@ class Strip(Chased, Street, Places, DeFacto, Rails):
         super().__init__(parent.life, parent.day, "", rng, reader)
         self.parent = parent
         self.school = parent if isinstance(parent, School) else None
+        if self.school and not self.day.why_over:
+            self.day.minute = None  # out the window, the bells keep the time (the user: 4:05 in club)
         self.levels = {"street": self.level, **{name: world.load(name) for name in ("chicken", "smoke", "arcade", "carwash", DEFACTO, *rails.ROOMS)}}
         self.her = None
         self.facing = 1

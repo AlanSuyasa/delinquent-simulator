@@ -123,7 +123,7 @@ class Scene(play.Play):
 
     def key(self, app, key):
         n = key.name
-        if n not in ("backspace", "v", "o", "r", "p", "m", "t", "j", "w"):
+        if n not in ("backspace", "v", "o", "r", "p", "m", "t", "j", "w", "i"):
             super().key(app, key)
             return
         if key.repeat or self.done:
@@ -136,6 +136,10 @@ class Scene(play.Play):
             else:
                 self.let_go_of_keys()
                 app.push(tracking.menu(self, "thing" if n == "t" else "person"))
+            return
+        if n == "i":  # your stuff (the user, 2026-12-29: "what we have rn only really works for vape")
+            self.let_go_of_keys()
+            self.inventory()
             return
         if n == "m":  # how many points you have: they're the money (the user, 2026-12-28)
             app.say(self.day.wallet() if getattr(self, "day", None) else "No points here.")
@@ -164,6 +168,8 @@ class Scene(play.Play):
 
     def pause_menu(self, *more):
         self.let_go_of_keys()
+        school = saving_school(self.app)
+        saving = [Action("Save and stop here", school.save_and_stop, sound=None)] if school else []
         self.app.push(
             Menu(
                 "Paused",
@@ -171,7 +177,8 @@ class Scene(play.Play):
                     Action("Carry on", lambda app: app.pop(), sound=None),
                     Submenu("Keys", lambda: play.keys_menu(self.keys)),
                     *more,
-                    Action("Stop here, to the main menu", self.quit_level, sound=None),
+                    *saving,
+                    Action("Stop here without saving" if school else "Stop here, to the main menu", self.quit_level, sound=None),
                 ],
             )
         )
@@ -261,17 +268,20 @@ class Scene(play.Play):
         """What to call whoever this is."""
         return NAMES[who] if isinstance(who, str) else "A flute player" if 8 <= who <= 10 else self.KNOWN.get(who, "A kid")
 
-    def talk(self, who, text, x, height, loud=0.6, name=None, qso=False, keep=False):
+    def talk(self, who, text, x, height, loud=0.6, name=None, qso=False, keep=False, phone=False):
         """Someone says something out loud: an adult by name, or a kid by number. Without
         their voices, your screen reader says it. qso: it's part of a QSO, a conversation, so it
         waits till whatever was said before it is over, Jayden's lines included. keep: it waits
-        for them however long, and is never dropped as stale."""
+        for them however long, and is never dropped as stale. phone: it comes through a call (FaceTime),
+        G.722 and all."""
         self.last_said = text
         grown = isinstance(who, str)
         make = self.app.grownup if grown else self.app.classmate
         if not make:
             self.app.say(text, interrupt=False, buffer="Dialog")
             return
+        if phone is not None and phone is not False:
+            make = on_the_phone(self.app, make, phone)
         seed = self.rng.randrange(1 << 32)
         sound = self.reader.ahead(make, text, who, seed) if grown else self.reader.kid(make, text, who, 0, TALKING, seed)
         loud *= self.app.setting("adults" if grown else "kids")
@@ -579,6 +589,93 @@ class Scene(play.Play):
         bottles = [(f"{vapes.JUICE[b]['about']} {round(ml, 1)} milliliters left.", lambda b=b, ml=ml: f"{round(ml, 1)} milliliters of {vapes.JUICE[b]['about'].split('.')[0]}.") for b, ml in day.juice.items() if ml > 0]
         self.choose("Your vapes", *[(f"{name}, {left(i)}", one(i)) for i, name in mine], *bottles, ("Done", lambda: ""))
 
+    # ----------------------------------------------------------------- I: everything you've got
+
+    def inventory(self):
+        """Everything on you, what's in your hand first. Enter holds it, or says what it's for."""
+        from .house import how_good
+        from .life import SHOP
+
+        day, life = self.day, getattr(self, "life", None)
+        names = dict(self.engine.vapes())
+        now = self.current()
+        rows = []
+        hand = names.get(now) or dict(self.papers()).get(now) if now else None
+        rows.append((f"In your hand: {hand}" if hand else "Nothing in your hand", lambda: f"{hand[0].upper()}{hand[1:]}." if hand else "Nothing."))
+        if self.blunt():
+            rows.append((f"The blunt you're holding, {round(day.left['blunt'])} percent, {how_good(day.quality)}. Put it in your pocket", self.pocket_blunt))
+        for vape, name in vapes.owned(self.engine, day):
+            if vape == now and not day.holding:
+                rows.append((f"{name}, {round(day.left.get(vape, 0))} percent, in your hand", lambda v=vape: vapes.describe(day, v)))
+            else:
+                rows.append((f"{name}, {round(day.left.get(vape, 0))} percent. Hold it", lambda v=vape: self.hold_vape(v)))
+        if life:
+            for k, (left, quality) in enumerate(life.stash):
+                rows.append((f"A blunt in your pocket, {left} percent, {how_good(quality)}. Hold it", lambda k=k: self.hold_blunt(k)))
+            if life.kreteks or day.left.get("kretek", 0) > 0:
+                n = life.kreteks + (day.left.get("kretek", 0) > 0)
+                rows.append((f"Kreteks from Bali, {n}. Hold one", self.hold_kretek))
+        for bottle, ml in day.juice.items():
+            if ml > 0:
+                about = vapes.JUICE[bottle]["about"].split(".")[0]
+                rows.append((f"{about}, {round(ml, 1)} milliliters", lambda: "Control V fills a pod with it."))
+        if day.jar:
+            rows.append(("A jar of paprika from your TVI", lambda: "It isn't paprika. Get it home in one piece and roll it at your desk."))
+        if day.package:
+            rows.append(("A braille book with a delivery in it", lambda: "It goes to whoever's knocking on a locker for it."))
+        if life:
+            if life.jar:
+                rows.append((f"The paprika jar at home, {life.jar} left to roll", lambda: "Roll them at your desk at home. They stack up in your pocket."))
+            if life.gun:
+                rows.append((f"The gun, {life.rounds} in it", lambda: "It's in your jacket. It only comes out at night, never at school."))
+            for thing in life.owned:
+                if thing in SHOP:
+                    rows.append((SHOP[thing][0], lambda t=thing: f"{SHOP[t][2]}."))
+            if life.cables:
+                rows.append((f"Guitar cables, {life.cables}", lambda: "From Guitar Center."))
+            if life.ious:
+                rows.append((f"IOUs from your sister, {life.ious}", lambda: "On the back of a church bulletin."))
+        strip = getattr(self, "strip", None) or self
+        if getattr(strip, "fake_id", False):
+            rows.append(("A fake ID", lambda: "Off the hustler in the arcade. Says you're twenty two. You're not."))
+        if getattr(strip, "day_pass", False):
+            rows.append(("A day pass for the train", lambda: "Good for every ride today."))
+        elif getattr(strip, "ticket", 0):
+            rows.append((f"Train tickets, {strip.ticket}", lambda: "One for each ride."))
+        rows.append((day.wallet(), lambda: day.wallet()))
+        self.choose("Your stuff", *rows, ("Done", lambda: ""))
+
+    def pocket_blunt(self):
+        """The one in your hand goes in your pocket with the others."""
+        first = self.put_down()
+        life = getattr(self, "life", None)
+        if not self.blunt() or not life:
+            return f"{first}You don't have one out."
+        life.stash.append([max(1, round(self.day.left["blunt"])), round(self.day.quality, 2)])
+        self.day.left["blunt"] = 0.0
+        self.day.holding = ""
+        life.save()
+        n = len(life.stash)
+        return f"{first}In your pocket. {n} blunt{'s' * (n != 1)} on you."
+
+    def hold_blunt(self, k):
+        life, day = self.life, self.day
+        if k >= len(life.stash):
+            return ""
+        first = self.put_down()
+        if self.blunt():  # the one you had goes in your pocket
+            life.stash.append([max(1, round(day.left["blunt"])), round(day.quality, 2)])
+        left, quality = life.stash.pop(k)
+        day.left["blunt"], day.quality = float(left), float(quality)
+        day.holding = "blunt"
+        life.save()
+        return f"{first}You take one out. Backspace lights it."
+
+    def hold_kretek(self):
+        first = self.put_down() if self.current() == "blunt" else ""
+        self.day.holding = "kretek"
+        return f"{first}A kretek, from Bali. Backspace lights it."
+
     def refilled(self, said):
         if "file a complaint" in said or "breathing near a candle" in said:
             from . import story
@@ -742,3 +839,25 @@ class Scene(play.Play):
             where = "right here" if abs(off) <= world.AT else f"{metres(abs(off))} {'right' if off > 0 else 'left'}"
             said += f" {name[0].upper()}{name[1:]}, {where}."
         return said
+
+
+def saving_school(app):
+    """The school day you're in the middle of, if it can be saved there (the user, 2026-12-29: "a save
+    option which actually saves you instead of restarting your day"). Out the window, it's the school
+    you climbed out of, and you're back in by the window."""
+    school = next((s for s in getattr(app, "stack", []) if type(s).__name__ == "School"), None)
+    if school is None or school.done or school.day.why_over:
+        return None
+    return school
+
+
+def on_the_phone(app, make, rough=True):
+    """A voice the way a call carries it (the user, 2026-12-29: FaceTime "like g.722"): made as ever,
+    then through the engine's G.722 and back. rough, 0 to 1: the line's lag, lost packets and
+    stutter too ("can we add some FaceTime artifacts like lag and stuff?"); True for the codec alone."""
+    codec = getattr(app, "g722", None)
+    if not codec:
+        return make
+    if rough is True or rough is None:
+        return lambda *args: codec(make(*args))
+    return lambda *args: codec(make(*args), float(rough), random.randrange(1 << 32))

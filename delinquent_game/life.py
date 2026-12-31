@@ -43,6 +43,7 @@ class Life:
     began: int = 0  # which day of the week day 1 was: a Monday now, but a Saturday in older saves
     points: int = 0
     today: int = 0  # points brought home today
+    out: int = 0  # savings moved onto you today (Bank transfer): back in the shoebox if the game was quit
     best_points: int = 0
     jobs: int = 0
     jar: int = 0  # blunts left in the paprika
@@ -82,6 +83,7 @@ class Life:
     chicken: int = 0  # how many you've beaten, lung for lung
     braille: float = 0.0  # your best time on the braille typewriter
     home: bool = False  # whether you've got in from school today
+    paused: dict = None  # a school day saved in the middle (School.save_and_stop): the day, and where you were
     friends: dict = field(default_factory=dict)  # classmate id: {"talks", "last" (day), "number", "favor" (day)}
     news: list = field(default_factory=list)  # what you did at school last time, for the morning news (events.DEEDS)
     story: dict = field(default_factory=dict)  # the story (story.py): {} is a sandbox life, from before there was one
@@ -109,6 +111,8 @@ class Life:
                     setattr(life, k, v)
             if isinstance(saved.get("money"), int):  # dollars, from before points were the money
                 life.points += saved["money"] * DOLLAR
+            if not life.paused:  # quit with them on you, not saved: back in the shoebox
+                life.points, life.out = life.points + life.out, 0
         except (OSError, ValueError, AttributeError):
             pass
         return life
@@ -167,7 +171,7 @@ class Life:
         """Everything you got in with is safe now. Returns what to say about it."""
         before = self.rank
         self.week_longest = max(self.week_longest, round(day.longest, 1))
-        self.today = day.score
+        self.today = day.earned()
         self.points += day.score
         self.jobs += day.jobs
         self.jar += day.jar
@@ -181,7 +185,7 @@ class Life:
             said += " And one jar of paprika."
         if self.rank > before:
             said += f" You've moved up. To the clique you're {RANKS[self.rank][1]} now."
-        day.score = day.jobs = day.jar = 0
+        day.score = day.jobs = day.jar = day.moved = self.out = 0
         self.best_points = max(self.best_points, self.points)
         self.save()
         return said
@@ -189,7 +193,8 @@ class Life:
     def sleep(self, day):
         """On to tomorrow."""
         self.points += day.score
-        self.today += day.score
+        self.today += day.earned()
+        self.out = 0
         self.left = {k: v for k, v in day.left.items() if k not in ("blunt", "kretek")}
         self.juice, self.tanks, self.dial = dict(day.juice), dict(day.tanks), day.dial
         self.rep += day.rep

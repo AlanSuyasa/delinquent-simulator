@@ -49,6 +49,12 @@ class Continue(Action):
 
     def text(self):
         life = Life.load()
+        if life.paused:  # saved in the middle of a school day
+            from .day import schedule
+
+            periods = schedule()
+            now = min(int(life.paused.get("day", {}).get("now", 0)), len(periods) - 1)
+            return f"Back to school where you saved, day {life.day}, {life.weekday}, {periods[now].name.lower()}"
         if life.home:
             return f"Go home, day {life.day}, {life.weekday}"
         if life.weekend:

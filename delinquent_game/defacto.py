@@ -486,8 +486,7 @@ class DeFacto:
 
     def use_bigmark(self):
         self.held.clear()
-        step = story.step_of(self.life)
-        if step and step.event == "bigmark":
+        if story.waiting_for(self.life, "bigmark"):
             story.event(self, "bigmark")
             return
         self.choose(
