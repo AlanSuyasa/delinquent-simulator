@@ -10,8 +10,8 @@ from . import arcade_crowd, pa, rep, story, vapes
 from .science import pick
 
 SMOKE, LOT, ARCADE, CARWASH = "smoke", "lot", "arcade", "carwash"
-INSIDE = ("chicken", SMOKE, ARCADE, CARWASH, "defacto")
-TONES = {SMOKE: "office", ARCADE: "cafeteria", CARWASH: "gym", "defacto": "gym"}  # the air in each, from the room hums
+INSIDE = ("chicken", "flowers", SMOKE, ARCADE, CARWASH, "defacto")
+TONES = {"flowers": "office", "vip": "office", SMOKE: "office", ARCADE: "cafeteria", CARWASH: "gym", "defacto": "gym"}  # the air in each, from the room hums
 
 # ----------------------------------------------------------------- the smoke shop
 

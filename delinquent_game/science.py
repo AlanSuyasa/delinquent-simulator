@@ -52,7 +52,7 @@ KEYS = [
     "To get out of class, text Tyler where the vapes are. The principal runs off to look. Then press Escape, and walk out",
     "S says your score, the time left and how suspicious he is",
     "R says what he last said. W says what was last whispered to you",
-    "Y tells the time",
+    "Y tells the day, the date and the time",
     "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
     "Escape pauses",

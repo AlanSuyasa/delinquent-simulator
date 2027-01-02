@@ -9,7 +9,7 @@ use crate::SR;
 /// (id, Klattara's voice, pitch in Hz, head size, inflection, rate, roughness)
 type Grownup = (&'static str, &'static str, f64, f64, f64, f64, f64);
 
-const GROWNUPS: [Grownup; 33] = [
+const GROWNUPS: [Grownup; 36] = [
     // Big, tired, and has seen it all.
     ("principal", "Gary", 82.0, 112.0, 0.85, 0.95, 14.0),
     // Warm, quick, and up to something.
@@ -75,6 +75,12 @@ const GROWNUPS: [Grownup; 33] = [
     ("regular", "Gary", 92.0, 110.0, 1.05, 0.84, 34.0),
     // Galway's cook, out the side door on his smoke break.
     ("cook", "David", 116.0, 104.0, 1.2, 1.1, 24.0),
+    // Your father, the president of Hammer: even, clipped, and somewhere else in his head.
+    ("dad", "Steve", 102.0, 106.0, 0.55, 1.06, 4.0),
+    // Paige's dad: sold insurance for twenty years, means every word, a little too loud.
+    ("paige_dad", "Gary", 112.0, 108.0, 1.45, 1.02, 10.0),
+    // Paige's mom: bright, quick, and already cutting up your food.
+    ("paige_mom", "Brittany", 214.0, 97.0, 1.5, 1.12, 3.0),
 ];
 
 pub fn ids() -> impl Iterator<Item = &'static str> {

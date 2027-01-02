@@ -585,6 +585,9 @@ def event(scene, name, **what):
     from . import achievements
 
     achievements.notice(scene, name, what)
+    from . import moments
+
+    moments.notice(scene, name, what)  # today's plans, on a day off
     life = getattr(scene, "life", None)
     if not on(life):
         return
@@ -884,7 +887,9 @@ def update(scene, dt):
         t = scene.rng.uniform(3.0, 6.0) if t is None else t - dt
         if t <= 0:
             t = scene.rng.uniform(6.0, 10.0)
-            if abs(p["x"] - scene.x) < 40.0:
+            if abs(p["x"] - scene.x) < 40.0 and isinstance(p["voice"], str):  # a grown-up: Tyler, the school board
+                scene.talk(p["voice"], scene.rng.choice(p["calls"]), p["x"], p["height"], 0.6, name=p["name"])
+            elif abs(p["x"] - scene.x) < 40.0:
                 scene.say_kid(scene.rng.choice(p["calls"]), p["voice"], p["x"], 0.6, name=p["name"])
         setattr(scene, key, t)
     tick_people(scene, dt)

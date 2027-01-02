@@ -413,11 +413,16 @@ class School(Scene):
             story.bell(self)
         self.alena = None
         self.heard_shoes = self.saw_paige = False
+        from . import moments
+
         if day.period.room == "office" or day.period.lunch:
-            if day.period.room == "office" and not quiet:  # she's only here for this and lunch: she sees your TVI too
+            if moments.alena_gone(self.life):
+                pass  # she's at college now: FaceTime her
+            elif day.period.room == "office" and not quiet:  # she's only here for this and lunch: she sees your TVI too
                 self.engine.fx("subs", **self.heard(self.x + 12.0, self.height, 0.35))
                 self.app.say("That's Alena's brother's car.", interrupt=False)
-            self.alena = ("cafeteria", 22.4, 0.0) if day.period.lunch else ("office", 9.4, 0.0)
+            if not moments.alena_gone(self.life):
+                self.alena = ("cafeteria", 22.4, 0.0) if day.period.lunch else ("office", 9.4, 0.0)
         elif day.period.room and self.room == "school" and not quiet:
             self.quip("late", 0.5, later=1.5)
         if self.iep == "snacks" and not quiet:
@@ -618,6 +623,9 @@ class School(Scene):
             return
         self.done = True
         self.life.news = events.deeds(self, self.gone_before)  # for tomorrow morning
+        from . import moments
+
+        moments.school_over(self)  # Alena's last day
         if self.day.strikes < STRIKES:
             self.close_menus()
             self.let_go_of_keys()
@@ -1131,6 +1139,10 @@ class School(Scene):
         if room == "bathroom" and story.current(self.life) is story.FIRST_HIT:
             self.fiend = None  # he's only there to piss
         story.event(self, "room", room=room)
+        if room == "office":
+            from . import moments
+
+            moments.in_office(self)  # a card on your birthday, the season, Alena's chair
         return news
 
     def through(self, room):
@@ -1615,6 +1627,8 @@ class School(Scene):
         self.app.push(self.dealing)
 
     def deals(self):
+        from . import moments
+
         day = self.day
         names = dict(self.engine.vapes())
         off = rep.DISCOUNT if rep.has(self, 2) else 0
@@ -1666,6 +1680,7 @@ class School(Scene):
                 *([Action("What's braille club?", lambda app: (app.pop(), story.event(self, "asked_club")), sound=None)]
                   if story.waiting_for(self.life, "asked_club") else []),
                 Action("How am I doing?", lambda app: app.say(f"For your IEP: {day.summary()} {self.life.standing()} {rep.standing(self.life, day)}"), sound=None),
+                *[Action(label, fn, sound=None) for label, fn in moments.desk(self)],  # how the ring started
                 Action("That's all", lambda app: app.pop(), sound=None),
             ],
         )

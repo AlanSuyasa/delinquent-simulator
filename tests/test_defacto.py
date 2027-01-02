@@ -156,6 +156,7 @@ class InsideTest(StripCase):
         self.life.rep = rep.LEVELS[defacto.VIP_LEVEL][0]
         self.at(defacto.VIP_AT)
         self.assertTrue(self.s.vip)
+        self.at(__import__("delinquent_game.vip", fromlist=["COUCH_AT"]).COUCH_AT)
         choose(self.app, "Sit on the couch")
         self.assertEqual(self.s.day.score, defacto.COUCH)
 

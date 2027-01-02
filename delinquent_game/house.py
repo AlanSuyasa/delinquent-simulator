@@ -41,7 +41,7 @@ KEYS = [
     "P is your phone",
     "Your bed ends the day",
     "L says what's around you. O says how you're doing",
-    "Y tells the time",
+    "Y tells the day, the date and the time",
     "I has all your stuff: Enter on something holds it, or says what it's for",
     "U stops everything and lets you read the last 50 things anybody said. U again carries on",
     buffers.HELP,
@@ -158,13 +158,22 @@ def morning(life, rng=random, reader=Reader, first="", asleep=0.0):
 
         return School(rng, reader, life, first, asleep)
     life.home, life.today = True, 0
+    from . import moments
+
     if life.sunday:
         life.save()
         first += "It's Sunday. Your mom and your sister are at Mass, and you've got the house to yourself."
-        return House(life, None, first, rng, reader)
+        plans = moments.make_plans(life, rng)  # something to do with the day
+        return House(life, None, f"{first} {plans}".strip(), rng, reader)
+
     life.points += ALLOWANCE
     life.save()
-    first += f"It's Saturday. No school. Your mom left you {ALLOWANCE} points. The front door is where you're standing."
+    off = moments.morning(life, ALLOWANCE) if life.weekday != "Saturday" else ""  # Thanksgiving, winter break
+    off = off or f"It's Saturday. No school. Your mom left you {ALLOWANCE} points."
+    first += f"{off} The front door is where you're standing."
+    plans = moments.make_plans(life, rng)  # something to do with the day
+    if plans:
+        first += f" {plans}"
     return House(life, None, first, rng, reader)
 
 
@@ -206,8 +215,12 @@ class House(Scene):
         from . import story
 
         story.begin_day(self)
+        from . import moments
+
+        if moments.at_home(self):  # the party, or Christmas morning
+            return
         if not self.alone and self.mom is None:  # she's home. She's always home
-            lines = talk.MOM_EARLY if self.early else talk.MOM_HOME
+            lines = talk.MOM_EARLY if self.early else (moments.mom_home(self.life) or talk.MOM_HOME)
             self.soon(2.5, lambda: self.talk("mom", pick(self.rng, lines), KITCHEN, 0.0))
 
     def to_do(self):
@@ -421,11 +434,26 @@ class House(Scene):
 
     def use_outside(self):
         """Out into the night. What you've done at home is safe first."""
-        from .outside import Outside
-
         if self.mom is not None:
             self.app.say("Not with your mom in the hall.")
             return
+        from . import moments
+
+        tonight = moments.front_door(self)  # dinner at Paige's, prom, the Fourth
+        if tonight:
+            title, going = tonight
+            self.choose(
+                title,
+                *[(words, (lambda fn: lambda: (self.close_menus(), fn()) and None)(fn)) for words, fn in going],
+                ("Go out on your own", lambda: (self.close_menus(), self.go_out()) and None),
+                ("Not yet", lambda: "You stay in a minute."),
+            )
+            return
+        self.go_out()
+
+    def go_out(self):
+        from .outside import Outside
+
         self.bank()
         self.life.save()  # so that closing the game while you're out costs you nothing
         self.lit = False
@@ -522,6 +550,10 @@ class House(Scene):
         self.app.push(FaceToFace(self, self.x, lambda: None, SISTER), sound=False)
 
     def use_stove(self):
+        from . import moments
+
+        if not self.alone and self.mom is None and moments.thanksgiving_dinner(self):
+            return
         if not self.life.sunday:
             self.app.say("The stove. It's for steaks, and steaks are for Sunday. There's food in the fridge.")
         elif self.life.cooked == self.life.day:
@@ -660,7 +692,10 @@ class House(Scene):
         record = today > int(app.setting("best_day"))
         if record:
             app.set_setting("best_day", today)
-        first = f"{today} points today{', your best day' if record else ''}. {self.life.points} in all. Day {self.life.day}. "
+        from . import moments
+
+        ahead = moments.flash_forward(self.life, app)  # a Sunday night with nothing coming up: to the week before it
+        first = f"{today} points today{', your best day' if record else ''}. {ahead}{self.life.points} in all. Day {self.life.day}. "
         if found:
             self.life.ious += 1
             first += "You left the blunt on your nightstand, and your sister found it. She left an IOU. "

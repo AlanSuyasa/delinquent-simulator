@@ -312,6 +312,28 @@ fn from_pcm(py: Python<'_>, pcm: Vec<u8>, rate: u32, peak: f32) -> Sound {
 /// Say a line over the school's PA (engine/src/pa.rs, the car wash simulator's loudspeakers):
 /// `voice` is the line, `room` the room you're in, `speakers` each (metres away, side -1 to 1,
 /// through a wall). Stereo, to play unplaced.
+/// The record under the needle (delinquent::dj::scratch): `sound` is the record, `start` where
+/// the needle is in seconds, `moves` (seconds, speed from, speed to), `open` when the crossfader
+/// lets it through.
+#[pyfunction]
+fn scratch(py: Python<'_>, sound: &Sound, start: f32, moves: Vec<(f32, f32, f32)>, open: Vec<(f32, f32)>, seed: u32) -> Sound {
+    let src = sound.media.clone();
+    Sound {
+        media: py.detach(move || {
+            let step = src.rate as f32 / SR;
+            let frames = src.samples.len() / 2;
+            let n = (frames as f32 / step) as usize;
+            let mono: Vec<f32> = (0..n)
+                .map(|k| {
+                    let j = ((k as f32 * step) as usize).min(frames.saturating_sub(1));
+                    (src.samples[2 * j] as f32 + src.samples[2 * j + 1] as f32) / 65536.0
+                })
+                .collect();
+            media(delinquent::dj::scratch(&mono, start, &moves, &open, &mut Rng::new(seed)))
+        }),
+    }
+}
+
 #[pyfunction]
 fn pa(py: Python<'_>, voice: &Sound, room: &str, speakers: Vec<(f32, f32, bool)>, seed: u32) -> Sound {
     let (src, name) = (voice.media.clone(), room.to_string());
@@ -799,7 +821,7 @@ impl Engine {
     }
     /// (name, what it is)
     fn fx_names(&self) -> Vec<(&'static str, &'static str)> {
-        street::FX.iter().chain(kitchen::FX.iter()).chain(gym::FX.iter()).chain(delinquent::strip::FX.iter()).chain(delinquent::club::FX.iter()).chain(delinquent::tube::FX.iter()).copied().collect()
+        street::FX.iter().chain(kitchen::FX.iter()).chain(gym::FX.iter()).chain(delinquent::strip::FX.iter()).chain(delinquent::club::FX.iter()).chain(delinquent::dj::FX.iter()).chain(delinquent::tube::FX.iter()).copied().collect()
     }
     /// Seconds from the start of the "car" sound until it's in front of you.
     fn car_pass(&self) -> f32 {
@@ -865,5 +887,6 @@ fn delinquent_engine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(muffle, m)?)?;
     m.add_function(wrap_pyfunction!(g722, m)?)?;
     m.add_function(wrap_pyfunction!(pa, m)?)?;
+    m.add_function(wrap_pyfunction!(scratch, m)?)?;
     Ok(())
 }

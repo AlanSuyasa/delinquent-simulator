@@ -183,6 +183,7 @@ def options(app):
             Submenu("Download Cerence voices", lambda: downloads.menu(app)),
             Submenu("Cerence from your add-on file", lambda: addons.menu(app)),
             Toggle("Story scrolls, the story's text a line at a time between acts", lambda: app.setting("crawls"), lambda on: app.set_setting("crawls", int(on))),
+            Toggle("Skip the quiet weeks, to the week before a birthday or a holiday", lambda: app.setting("skip_weeks"), lambda on: app.set_setting("skip_weeks", int(on))),
             Toggle("Stick figures on the screen", lambda: app.setting("graphics"), lambda on: app.set_setting("graphics", int(on))),
             Toggle("Text mode, what the screen reader says and what people say to you, as subtitles", lambda: app.setting("text_mode"), lambda on: app.set_setting("text_mode", int(on))),
             Toggle("Speech", lambda: app.setting("screen_reader"), app.set_speech),

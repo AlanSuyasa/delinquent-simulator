@@ -371,4 +371,10 @@ SCENES = {
         "She says sorry a lot. She's very nice.",
         "She's going to be so disappointed by the pizza.",
     ],
+    "tyler_board": [
+        "The school board is coming to walk the hallway.",
+        "Tyler has been wearing the same suit all week. He irons it at lunch.",
+        "If they find problems he's done. He says so to anybody who stands still.",
+        "And out of the whole building he picked the one kid nobody would ever suspect of anything. You.",
+    ],
 }

@@ -174,6 +174,12 @@ class Crowd:
         rumors = story.gossip(s)
         if rumors and self.rng.random() < 0.55:
             about = rumors  # what's going round
+        else:
+            from . import moments
+
+            season = moments.chats(getattr(s, "life", None))
+            if season and self.rng.random() < 0.4:
+                about = season  # Halloween, birthdays and the rest
         chats = s.app.fresh(about)
         if not chats:
             self.until_chat = 2.0  # they've run out of things to say

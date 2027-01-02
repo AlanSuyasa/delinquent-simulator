@@ -143,7 +143,7 @@ The fun part:
 If you're lost:
   F1: all the keys for wherever you are, plus tips.
   R: what did they just say?
-  Y: what time is it?
+  Y: what day and time is it? The date too: school starts Monday, August 25.
   U: freeze everything and read back the last 50 things people said. Up and
      Down move through them. U again to carry on.
   Left and Right brackets: change the message buffer. All, Dialog (who said

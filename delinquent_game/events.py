@@ -124,6 +124,9 @@ def news(life, event, rng=random):
         when = "on Friday" if life.weekday == "Monday" else "yesterday"
         lines.append(f"Some news from {when}." if len(said) > 1 else f"One thing from {when}.")
         lines += [rng.choice(DEEDS[d]) for d in said]
+    from . import moments
+
+    lines += moments.news(life, rng)  # birthdays and holidays
     if event:
         lines.append(rng.choice(EVENTS[event]))
     return lines

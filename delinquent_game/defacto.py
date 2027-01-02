@@ -8,13 +8,22 @@ stage, for a gig once a night once you've got something to play; Big Mark himsel
 rope for the VIP couch, which is a rep perk.
 """
 
-from . import arcade_crowd, career, paige, places, rep, story, vapes
+from . import arcade_crowd, career, places, rep, story, vapes
 from .closet import Gadget
 from .science import pick
 
 DEFACTO = "defacto"
 DOOR_AT = 140.0  # on the strip
 BAR_AT, FLOOR_AT, STAGE_AT, MARK_AT, VIP_AT = 6.0, 12.0, 18.0, 22.0, 26.0
+DECKS_AT = 16.0  # Big Mark's decks, beside the stage
+DECKS_LEVEL = 1  # rep level to get on them (or VIP)
+DECKS_REP = 8
+DECKS_GO = ["Aight little man. The decks is yours. Eight bars. Don't break my needle.",
+            "Y'all! The cane kid on the decks! Give him room! Eight bars!",
+            "You wanna cut? Go head. I'ma hold the beat. Don't embarrass me."]
+DECKS_AGAIN = ["You already cut tonight. Let somebody else get they eight bars.", "One set a night. House rules. I made the rules."]
+DECKS_NO = "The decks? Nah. People gotta know your name first. Get your rep up."
+
 BUSK_AT = 64.0  # the corner on the strip, past the shopping cart
 COVER = 100  # points at the door, unless you're somebody
 VIP = 500  # points for the rope
@@ -152,7 +161,7 @@ def vip_did(life, thing):
 
 class DanceCrowd(arcade_crowd.Crowd):
     kids, mate_lines, machines = KIDS, MATES, []
-    spots = [3.0, 9.0, 15.0, 24.0, 28.0]
+    spots = [3.0, 9.0, 13.5, 24.0, 28.0]  # not at the decks (16)
     span = (2.0, 28.0)
 
     def paige_lines(self, mine):
@@ -244,7 +253,7 @@ class DeFacto:
         return self.club_started + k * BEAT
 
     def beat_wanted(self):
-        if self.room == DEFACTO:
+        if self.room in (DEFACTO, "vip"):
             return "defacto"
         if self.room == "street" and abs(self.x - DOOR_AT) < HEARD_FROM:
             return "defacto_out"
@@ -252,7 +261,10 @@ class DeFacto:
 
     def club_loudness(self, which):
         if which == "defacto":
-            return dict(gain=UNDER if self.app.stack and isinstance(self.app.stack[-1], career.Jam) else MUSIC, pos=None)
+            from . import dj
+
+            music = 0.0 if dj.playing(self.app) else UNDER if self.app.stack and isinstance(self.app.stack[-1], career.Jam) else MUSIC
+            return dict(gain=self.vip_gain(music) if self.room == "vip" else music, pos=None)
         return self.heard(DOOR_AT, 0.0, OUTSIDE)
 
     def songs_world(self, want):
@@ -305,6 +317,7 @@ class DeFacto:
         self.song = None
 
     def defacto_world(self, dt):
+        self.vip_world(dt)
         want = self.beat_wanted()
         if self.own_music():
             self.songs_world(want)
@@ -358,6 +371,11 @@ class DeFacto:
             busy = "packed, wall to wall" if self.club_crowd.saturday else "full of kids" if self.club_crowd.mates else "half full, and nobody here should be"
             self.app.say(f"The De Facto. It's dark, the bass is in your chest, and it's {busy}. The vape bar, the dance floor, "
                          "the stage, Big Mark, and the rope at the back.", interrupt=False)
+            from . import dates, moments
+
+            if moments.mine(life) and dates.the_day(life, "new_year") and not dates.done_this_year(life, "countdown"):
+                self.app.say("It's New Year's Eve. Big Mark keeps looking at his watch.", interrupt=False)
+                self.soon(moments.COUNTDOWN_AFTER, lambda: moments.countdown(self))
 
     # ----------------------------------------------------------------- inside
 
@@ -443,6 +461,33 @@ class DeFacto:
         self.app.say(words, interrupt=False)
         return crowd
 
+    def use_decks(self):
+        """Big Mark's decks, once a night."""
+        from . import dj
+
+        self.held.clear()
+        if getattr(self, "decked", False):
+            self.talk("bigmark", pick(self.rng, DECKS_AGAIN), DECKS_AT, 0.0, 0.8)
+            return
+        if not rep.has(self, DECKS_LEVEL) and not self.vip:
+            self.talk("bigmark", DECKS_NO, DECKS_AT, 0.0, 0.8)
+            return
+        self.decked = True
+        self.talk("bigmark", pick(self.rng, DECKS_GO), DECKS_AT, 0.0, 0.9, keep=True)
+
+        def done(points, good, cuts, kinds, words):
+            self.day.score += points
+            if cuts and good / cuts >= 0.6:
+                rep.gain(self, DECKS_REP)
+            self.talk(self.rng.choice(arcade_crowd.stranger_voices()), pick(self.rng, DANCED if cuts and good / cuts >= 0.6 else OFF_BEAT), FLOOR_AT, 0.0, 0.8, name="Somebody")
+            self.app.say(f"{words} {good} of {cuts} cuts on the beat, {kinds} kinds of scratch. {points} points.", interrupt=False)
+            story.event(self, "decks")
+
+        def hot(line):
+            self.talk(self.rng.choice(arcade_crowd.stranger_voices()), line, FLOOR_AT + self.rng.uniform(-3.0, 3.0), 0.0, 0.8, name="Somebody")
+
+        self.app.push(dj.DjSet(self, DECKS_AT, done, hot), sound=False)
+
     def use_stage(self):
         self.held.clear()
         life = self.life
@@ -523,80 +568,7 @@ class DeFacto:
                             (f"Pay {VIP} points", pay),
                             ("Step away", lambda: "Big Mark says get your rep up little man. People have to know your name."))
                 return
-        self.choose(f"VIP. Quieter, a couch, a tower of chargers, and Trent. {day.cash} points.", *self.vip_things(),
-                    ("Step away", lambda: "Back into the noise."))
-
-    def vip_things(self):
-        day, life = self.day, self.life
-
-        def once(thing, fn, again):
-            def go():
-                if vip_done(life, thing):
-                    return again
-                vip_did(life, thing)
-                said = fn()
-                if thing != "bottles" or day.cash >= 0 and "points, and you have" not in said:
-                    story.event(self, "vip_thing", thing=thing)
-                return said
-
-            return go
-
-        def couch():
-            day.score += COUCH
-            return f"The VIP couch. It's leather, or something like it. You've never felt so important. {COUCH} points."
-
-        def tower():
-            v = self.current()
-            if v not in vapes.VAPES or not day.owns(v):
-                return "The tower's got chargers for everything, but you're not holding a vape."
-            if vapes.refillable(v):
-                day.tanks[v] = "nkdsalt" if vapes.VAPES[v].get("salt") else "lavaflow"
-                day.left[v] = 100.0
-                return "The tower has a little bar of house juice. Somebody fills your pod with the right one and wipes it down."
-            if day.left.get(v, 0) >= 95:
-                return "It's already full. The tower blinks at you anyway."
-            day.left[v] = 100.0
-            return "The tower has a charger for everything. It's full. Even the ones that aren't meant to charge."
-
-        def bottles():
-            if day.cash < BOTTLES:
-                return f"Bottle service is {BOTTLES} points, and you have {day.cash}."
-            day.cash -= BOTTLES
-            day.score += BOTTLE_POINTS
-            rep.gain(self, BOTTLE_REP)
-            self.talk(self.rng.choice(arcade_crowd.stranger_voices()), pick(self.rng, BOTTLE_CROWD), FLOOR_AT, 0.0, 0.8, name="Somebody")
-            return (f"Gary walks a tray of mocktails through the whole club with sparklers on it, so everybody sees it's for you. "
-                    f"{BOTTLE_POINTS} points.")
-
-        def shout():
-            self.talk("bigmark", pick(self.rng, SHOUT_OUTS), STAGE_AT, 0.0, 0.9, keep=True)
-            day.score += SHOUT_POINTS
-            rep.gain(self, SHOUT_REP)
-            self.soon(4.0, lambda: self.talk(self.rng.choice(arcade_crowd.stranger_voices()), pick(self.rng, DANCED), FLOOR_AT, 0.0, 0.8, name="Somebody"))
-            return f"The whole club turns around and looks at you. {SHOUT_POINTS} points."
-
-        def trent():
-            cash = 10 * self.rng.randint(TRENT_GIVES[0] // 10, TRENT_GIVES[1] // 10)
-            day.score += cash
-            self.talk(TRENT_VOICE, pick(self.rng, TRENT), VIP_AT + 2.0, 0.0, 0.8, name="Trent")
-            return f"Trent peels {cash} points off a roll and doesn't look at it. You have {day.cash}."
-
-        things = [
-            ("Sit on the couch", once("couch", couch, "You're already on it. You've sunk in. You live here now.")),
-            ("Put the vape in your hand on the tower", tower),
-            (f"Bottle service. A tray of mocktails with sparklers. {BOTTLES} points", once("bottles", bottles, "Gary says one tray a night. The sparklers are a fire code thing.")),
-            ("Ask Big Mark for a shout out", once("shout", shout, "He already did. He says twice and it's weird.")),
-            ("Talk to Trent", once("trent", trent, "Trent's on the phone with his dad's accountant. He gives you a thumbs up.")),
-        ]
-        if paige.dating(life):
-            def date():
-                paige.like(life, 2, "vip")
-                life.save()
-                return "You bring Paige past the rope. She sits on the couch like it might bite her, then puts her head on your shoulder."
-
-            things.append(("Bring Paige in", once("paige", date, "She's right here. She's not leaving this couch.")))
-        things.append(("Wave at everybody who isn't VIP", lambda: "You wave. A kid waves back and walks into a pole."))
-        return things
+        self.vip_up()
 
     # ----------------------------------------------------------------- on the strip
 
@@ -611,7 +583,7 @@ class DeFacto:
     def club_hit(self, blinker):
         """A hit on the dance floor: they love it."""
         x = self.x + self.rng.uniform(-3.0, 3.0)
-        in_vip = self.vip and self.x >= VIP_AT - 1.0
+        in_vip = self.room == "vip"
         self.talk(self.rng.choice(arcade_crowd.stranger_voices()), pick(self.rng, VIP_HIT_LINES if in_vip else HIT_LINES), x, 0.0, 0.8, name="Somebody")
         prize = CLUB_HITS * (2 if blinker else 1) * (VIP_HITS if in_vip else 1)
         self.day.score += prize

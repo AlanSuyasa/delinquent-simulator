@@ -26,6 +26,7 @@ NAMES = {
     "bigmark": "Big Mark", "bouncer": "The bouncer", "salesman": "The salesman", "colton": "Colton",
     "conductor": "The conductor", "preacher": "The preacher", "auntie": "The auntie", "og": "The OG", "ave": "The Ave boys",
     "host": "The host", "dj": "The DJ", "budtender": "The budtender", "bartender": "The bartender", "regular": "The old man at the bar", "cook": "The cook",
+    "dad": "Your father", "paige_dad": "Paige's dad", "paige_mom": "Paige's mom",
 }
 
 
@@ -635,6 +636,11 @@ class Scene(play.Play):
                 rows.append((f"Guitar cables, {life.cables}", lambda: "From Guitar Center."))
             if life.ious:
                 rows.append((f"IOUs from your sister, {life.ious}", lambda: "On the back of a church bulletin."))
+        from . import flowers
+
+        bouquet = flowers.describe(life) if life is not None else None
+        if bouquet:
+            rows.append((bouquet, lambda: "For Paige. Take them by her house, out your own front door."))
         strip = getattr(self, "strip", None) or self
         if getattr(strip, "fake_id", False):
             rows.append(("A fake ID", lambda: "Off the hustler in the arcade. Says you're twenty two. You're not."))

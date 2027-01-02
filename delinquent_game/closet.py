@@ -327,11 +327,34 @@ class Feeler(Gadget):
             self.wait = 1.2
 
 
+BEGIN_PAIGE = "Begin Paige? Already did. We been together. Why the machine all in my business."
+BEGIN_PAIGE_AFTER = 1.2  # seconds after the machine's done
+
+
+def begin_paige(school, text):
+    """The first time it says "Begin page" after you start dating Paige (the user, 2027-01-01)."""
+    from . import paige
+
+    life = school.life
+    moments = getattr(life, "moments", None)
+    if not isinstance(moments, dict) or moments.get("begin_paige") or not paige.dating(life):
+        return
+    moments["begin_paige"] = True
+    wait = 2.3 + 0.075 * len(text) + BEGIN_PAIGE_AFTER  # about as long as the machine takes to read it
+
+    def say():
+        if not school.jay(BEGIN_PAIGE):
+            school.app.say("Begin page, it says. Begin Paige. You already did.", interrupt=False)
+
+    school.soon(wait, say)
+
+
 def reading_machine(school):
     def feed(text):
         def fn(app):
             school.engine.fx("scan", **school.heard(CLOSET, 0.0, 0.7))
             school.soon(2.3, lambda: school.talk("machine", text, CLOSET, 0.0, 0.8))
+            begin_paige(school, text)
 
         return fn
 

@@ -6,6 +6,7 @@ import json
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
+from . import dates
 from .places import yours
 
 SAVE_FILE = yours() / "save.json"  # slot 1: the one save there was before slots
@@ -87,6 +88,7 @@ class Life:
     friends: dict = field(default_factory=dict)  # classmate id: {"talks", "last" (day), "number", "favor" (day)}
     news: list = field(default_factory=list)  # what you did at school last time, for the morning news (events.DEEDS)
     story: dict = field(default_factory=dict)  # the story (story.py): {} is a sandbox life, from before there was one
+    moments: dict = field(default_factory=dict)  # birthdays, holidays, Alena leaving, Paige's parents (moments.py): what's happened, by year
     met: dict = field(default_factory=dict)  # the story's people you know: Dre, Lil Mike, Quan, Kiara (story.FRIENDS): the day you met
     path: Path = None  # where it's kept, or None not to
 
@@ -138,7 +140,8 @@ class Life:
 
     @property
     def saturday(self):
-        return self.weekday == "Saturday"
+        """A Saturday, or a weekday with no school (Thanksgiving, winter break: dates.py), which is the same to you."""
+        return self.weekday == "Saturday" or (self.weekday != "Sunday" and dates.no_school(self))
 
     @property
     def sunday(self):
@@ -150,7 +153,13 @@ class Life:
 
     @property
     def school_tomorrow(self):
-        return self.weekday not in ("Friday", "Saturday")
+        tomorrow = WEEK[(self.day + self.began) % len(WEEK)]
+        return tomorrow not in ("Saturday", "Sunday") and not dates.no_school(self, self.day + 1)
+
+    @property
+    def date(self):
+        """Today's date (dates.py): day 1 is Monday, August 25."""
+        return dates.of(self)
 
     @property
     def rank(self):

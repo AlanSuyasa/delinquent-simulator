@@ -8,6 +8,7 @@ pub mod body;
 pub mod cane;
 pub mod cars;
 pub mod club;
+pub mod dj;
 pub mod grownups;
 pub mod gun;
 pub mod gym;

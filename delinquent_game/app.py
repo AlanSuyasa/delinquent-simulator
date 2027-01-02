@@ -39,6 +39,7 @@ DEFAULT_SETTINGS = {
     "jayden": 2,  # how much you say out loud, as Jayden: 0 nothing, 1 only in conversations, 2 a lot
     "slot": 1,  # the save slot you're playing (life.SLOTS)
     "crawls": 1,  # the story's scrolling text between acts (crawl.py)
+    "skip_weeks": 1,  # Sunday night skips ahead to the week before the next birthday or holiday (moments.flash_forward)
     "story_done": 0,  # whether you've finished the story, in any save: that opens the debug menu (the user)
     "asked_story": 0,  # whether the main menu has asked if you want to try mission mode
     "achievements": [],  # the ones you have, across every save (achievements.py)
@@ -76,6 +77,7 @@ class DelinquentApp(App):
     made = None  # fn(fx name, seed) -> that sound, to loop
     song_file = None  # fn(path) -> a sound file as a sound
     muffle = None  # fn(sound, hz) -> it through a wall
+    scratch = None  # fn(sound, start, moves, fader, seed) -> a scratch on the decks (dj.py)
     g722 = None  # fn(sound) -> it as a call hears it, through G.722 (FaceTime)
     pa = None  # fn(sound, room, [(metres, side, through a wall)], seed) -> it, over the school's speakers
     classmate = None  # fn(text, who, breath, speed, seed) -> a sound, or None if ReLoq C wasn't built in
@@ -187,7 +189,11 @@ class DelinquentApp(App):
             self.say("No clock here.")
             return
         life = getattr(day, "life", None)
-        when = f"{life.weekday}, " if life is not None and getattr(life, "weekday", "") else ""
+        when = ""
+        if life is not None and getattr(life, "weekday", ""):
+            from . import dates
+
+            when = f"{life.weekday}, {dates.spoken(dates.of(life))}, " if hasattr(life, "began") else f"{life.weekday}, "
         self.say(f"{when}{day.time()}.")
 
     def typing(self, letter="y"):

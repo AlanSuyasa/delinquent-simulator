@@ -659,3 +659,21 @@ fn a_plucked_string_is_in_tune() {
         assert!(near(0.0) > 2.0 * near(60.0) && near(0.0) > 2.0 * near(-60.0), "{midi}");
     }
 }
+
+#[test]
+fn the_decks_play_and_scratch() {
+    let ahh = street::fx("dj_ahh", &mut Rng::new(1)).unwrap();
+    assert_sound(&ahh, "dj_ahh");
+    let x = street::fx("dj_beat", &mut Rng::new(2)).unwrap();
+    let long = crate::dj::BARS as f32 * 4.0 * 60.0 / crate::dj::TEMPO;
+    assert!((x.len() as f32 / SR - long).abs() < 0.01, "the beat is {} s", x.len() as f32 / SR);
+    assert!(x.iter().all(|s| s.is_finite()) && peak(&x) > 0.5 && peak(&x) < 1.0);
+    // Forward then back, the fader open: something comes out, about as long as the moves.
+    let push = crate::dj::scratch(&ahh, 0.02, &[(0.09, 0.3, 2.0), (0.09, 2.0, 0.2)], &[], &mut Rng::new(3));
+    assert!((push.len() as f32 / SR - 0.19).abs() < 0.02 && peak(&push) > 0.2);
+    let pull = crate::dj::scratch(&ahh, 0.23, &[(0.09, -0.3, -2.0), (0.09, -2.0, -0.2)], &[], &mut Rng::new(3));
+    assert!(peak(&pull) > 0.2 && pull.iter().all(|s| s.is_finite()));
+    // The fader shut after 0.05 s: silence after that.
+    let cut = crate::dj::scratch(&ahh, 0.02, &[(0.2, 1.0, 1.0)], &[(0.0, 0.05)], &mut Rng::new(3));
+    assert!(peak(&cut[crate::synth::samples(0.06)..]) < 1e-6);
+}

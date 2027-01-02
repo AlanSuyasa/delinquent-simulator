@@ -10,7 +10,7 @@ true, and if they chase you past her she tells her own section off.
 
 import random
 
-from . import friends, story
+from . import friends, story, where
 from . import paige_lines as lines
 from .phone import Contact, Group, prune
 
@@ -82,35 +82,57 @@ def tier(f):
     return "mine" if f["dating"] else "warm" if f["love"] >= NUMBER_AT else "cold"
 
 
+SIT = {  # "Sit with me?" anywhere but school, where it's lunch or nothing
+    "vip": ["We're literally on a couch. Scoot. ... Okay. Now I'm sitting with you. VIP.",
+            "On the VIP couch? With you? Obviously. Move your cane. Okay now it's perfect.",
+            "I already am. I'm not getting up. I live here now."],
+    "club": ["Sit where? Everybody's dancing. There's a couch in VIP. I'm just saying.",
+             "There's no chairs Jayden. It's a club. You dance or you lean on a wall. Let's lean on a wall.",
+             "We can sit on the edge of the stage. Big Mark's looking. Okay we can't."],
+    "arcade": ["On what. The skee ball ramp? ... Okay. Air hockey table. Till the arcade guy yells.",
+               "There's a bench by the claw. It's sticky. Everything in here is sticky. Okay."],
+    "strip": ["On the curb? Okay. Curb date. I've had worse. I haven't had any.",
+              "The bench is full of your friends. We'll make them scoot. Scoot!"],
+    "train": ["We're already sitting Jayden. It's a train. ... Okay scoot closer. That's what you meant.",
+              "Let's take the seat by the window. I'll tell you what's going by. Mostly walls."],
+    "home": ["Sure. On your couch. Your mom's going to come in and say something. I know it."],
+    "out": ["Here? On the grass? Okay. Don't tell my mom I sat on the grass in these jeans.",
+            "On the steps. Okay. You pick the best places to sit. I mean that."],
+    "class": ["I'm literally right behind you. We're in class. Turn around. No don't turn around."],
+}
+
+
 def lines_for(replies, f):
     if isinstance(replies, list):
         return replies
     return next(replies[t] for t in TIERS[tier(f)] if t in replies)
 
 
-def deal(scene, key, lines):
+def deal(scene, key, lines, here=True):
     """One of the lines, never the same twice till she's said them all, and kept in your save."""
     life = scene.life if scene is not None else None
     rng = getattr(scene, "rng", random)
     if life is None:
-        return [rng.choice(lines)]
+        return [rng.choice(where.fits(lines, scene) if here else lines)]
     heard = record(life).setdefault("heard", {}).setdefault(key, [])
-    fresh = [k for k in range(len(lines)) if k not in heard]
+    fit = where.fits(lines, scene) if here else lines
+    ok = [k for k in range(len(lines)) if lines[k] in fit]
+    fresh = [k for k in ok if k not in heard]
     if not fresh:
         heard[:] = heard[-1:]  # round again, but not the one she said last
-        fresh = [k for k in range(len(lines)) if k not in heard] or [0]
+        fresh = [k for k in ok if k not in heard] or ok or [0]
     k = rng.choice(fresh)
     heard.append(k)
     return [lines[k]]
 
 
-def say(said, replies, n=0):
+def say(said, replies, n=0, phone=False):
     def answer(scene):
         life = scene.life if scene is not None else None
         f = record(life)
         if n and life is not None:
             like(life, n, said)
-        return deal(scene, f"{said}|{tier(f)}", lines_for(replies, f))
+        return deal(scene, f"{said}|{tier(f)}", lines_for(replies, f), here=not phone)
 
     return answer
 
@@ -160,6 +182,11 @@ def _contact(life, phone=False, scene=None):
         return ["Fine. Give me your phone. ... There. Don't text me during sectionals. Text me after sectionals."]
 
     def lunch(scene):
+        here = where.of(scene)
+        if here in SIT:  # not at school: wherever you are (the user: in the club she said the hallway)
+            if here not in ("class",):
+                like(scene.life, 1, "sit")
+            return deal(scene, f"sit|{here}", SIT[here])
         day = getattr(scene, "day", None)
         if day is None or not getattr(day.period, "lunch", False):
             return ["It's not lunch Jayden. You can't sit with somebody in a hallway. That's just standing."]
@@ -193,7 +220,7 @@ def _contact(life, phone=False, scene=None):
     special = {"What's your middle name?": middle_name, "Anything happen today?": news, "Want a hit? It's mango.": hit}
 
     def group(title, topics):
-        return Group((title, [(said, special[said] if replies is None else say(said, replies, n)) for said, replies, n in topics]))
+        return Group((title, [(said, special[said] if replies is None else say(said, replies, n, phone)) for said, replies, n in topics]))
 
     topics = []
     if not known:

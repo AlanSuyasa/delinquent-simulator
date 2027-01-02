@@ -49,7 +49,8 @@ DJ_HOW = [
     "You don't need eyes for this. You need ears and hands. Honestly eyes get in the way.",
 ]
 DJ_REQUEST = ["Say less.", "Oh you got taste.", "I'll run it back for you next."]
-DJ_DECKS = "Aight. Hand on the record. I'll ride the fader. When I nod, push. Push! Yeah. Yeah! Y'all hear that?"
+DJ_DECKS = "Aight. It's yours. Eight bars. Push, pull, cut it on the beat. Don't scratch my good record. I mean do. Just not that one."
+DJ_AFTER = ["Aight aight. You got hands.", "Not bad for your first time on real decks. Was it your first time?", "Yo. Come back. I'm serious. Come back."]
 WASHROOM = "The bathroom is all black stone and a towel somebody folds for you. There's a man in here whose whole job is the towel."
 PATIO = ["Somebody at the next table is talking to their own hand.", "A woman on the patio keeps saying the river is breathing.",
          "Two guys argue over a lighter. Neither of them has a cigarette."]
@@ -250,6 +251,7 @@ class Riverside(Avenue):
             return
         if want == "songs":
             self.dj_songs()
+            self.quiet_for_the_decks(want)
             return
         if self.music is None:
             name = "defacto_out" if want == "galways_out" else "defacto"
@@ -259,6 +261,15 @@ class Riverside(Avenue):
         elif want == "galways_out":
             heard = self.music_loudness(want)
             self.engine.move_sound(self.music[0], heard["gain"], heard["pos"])
+        else:
+            self.quiet_for_the_decks(want)
+
+    def quiet_for_the_decks(self, want):
+        """While you're on the decks, Savory's own music is off."""
+        from . import dj
+
+        if self.music and self.music[0] is not None and want in ("songs", "savory_beat"):
+            self.engine.sound_gain(self.music[0], 0.0 if dj.playing(self.app) else self.music_loudness(want)["gain"])
 
     def music_loudness(self, want):
         late = self.when() == "night"
@@ -421,12 +432,25 @@ class Riverside(Avenue):
             if not (self.dj_tipped or rep.has(self, 2)):
                 self.talk("dj", "Ha. Nah. Maybe if I knew you.", 19.0, 0.0, 0.7)
                 return None
+            from . import dj
+
             self.on_decks = True
-            self.talk("dj", DJ_DECKS, 19.0, 0.0, 0.8)
-            day.score += 150
-            rep.gain(self, 6)
-            story.event(self, "decks")
-            return "Your hand on the record, his on the fader. The room goes up. 150 points."
+            self.close_menus()
+            self.talk("dj", DJ_DECKS, 19.0, 0.0, 0.8, keep=True)
+
+            def done(points, good, cuts, kinds, words):
+                day.score += points
+                if cuts and good / cuts >= 0.6:
+                    rep.gain(self, 6)
+                self.talk("dj", pick(self.rng, DJ_AFTER), 19.0, 0.0, 0.8)
+                story.event(self, "decks")
+                self.app.say(f"{words} {good} of {cuts} cuts on the beat. {points} points.", interrupt=False)
+
+            def hot(line):
+                self.talk(self.rng.choice(arcade_crowd.stranger_voices()), line, 15.0, 0.0, 0.8, name="Somebody")
+
+            self.app.push(dj.DjSet(self, 19.0, done, hot), sound=False)
+            return None
 
         self.choose(
             "The DJ booth. Two turntables and a mixer, and him.",

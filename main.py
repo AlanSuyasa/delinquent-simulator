@@ -61,6 +61,7 @@ def main():
     app.made = getattr(delinquent_engine, "made", None)
     app.song_file = getattr(delinquent_engine, "from_file", None)  # your own music, for the De Facto
     app.muffle = getattr(delinquent_engine, "muffle", None)
+    app.scratch = getattr(delinquent_engine, "scratch", None)  # the decks
     app.g722 = getattr(delinquent_engine, "g722", None)
     app.room_tone = getattr(delinquent_engine, "room_tone", None)
     app.puff = getattr(delinquent_engine, "puff", None)

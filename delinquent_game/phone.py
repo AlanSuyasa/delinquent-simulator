@@ -343,7 +343,9 @@ class Phone:
 
         if not knows_devin(life):  # in the story you haven't met him yet
             mine = [c for c in mine if c.cid != "devin"]
-        return [*mine, *self.friends, *story.contacts(life)]
+        from . import moments
+
+        return moments.contacts(life, [*mine, *self.friends, *story.contacts(life)])
 
     def meet(self, life):
         """Everybody whose number is in your phone, from your life."""
@@ -358,11 +360,15 @@ class Phone:
         for c in self.friends:
             self.logs.setdefault(c.cid, [])
 
-    def reply(self, scene, contact, topic):
+    def reply(self, scene, contact, topic, here=False):
         """What they say to that: not the same twice running, if there's a choice."""
         said, replies = topic
         if callable(replies):
             replies = replies(scene)
+        from . import where
+
+        if here:  # face to face: no hallway in the club. On the phone they could be anywhere
+            replies = where.fits(replies, scene)
         key = (contact.cid, said)
         fresh = [r for r in replies if r != self.last.get(key)] or replies
         self.last[key] = self.rng.choice(fresh)
@@ -391,11 +397,14 @@ class Phone:
             self.arrive(contact, text)
         if not isinstance(scene, Scene):
             return
+        from . import moments
+
+        moments.phone_day(self, scene)  # the day's birthdays and holidays
         self.next -= dt
         if self.next <= 0 and self.app.stack[-1] is scene:
             self.next = self.rng.uniform(*QUIET)
             contact = self.rng.choice(self.contacts())
-            self.arrive(contact, self.rng.choice(contact.first))
+            self.arrive(contact, moments.random_text(getattr(scene, "life", None), contact.cid, self.rng) or self.rng.choice(contact.first))
 
     # ----------------------------------------------------------------- texts
 
@@ -456,6 +465,10 @@ class Phone:
         from . import achievements, story
 
         top = [standing, Submenu("Achievements", lambda: achievements.menu(self.app, scene), hint=None)]
+        from . import moments
+
+        if moments.plans_today(getattr(scene, "life", None)):
+            top.insert(0, Submenu("Today's plans", lambda: moments.plans_menu(scene), hint=None))
         if getattr(scene, "life", None) and getattr(scene, "day", None):
             top.insert(1, Submenu("Bank transfer", lambda: bank(scene), hint=None))
         if story.on(getattr(scene, "life", None)) and hasattr(scene, "choose"):
@@ -491,7 +504,9 @@ class Call(Live):
         self.rough = connection(phone.rng, getattr(scene, "room", ""))  # how bad this call's line is
 
     def said(self, scene, contact):
-        said = items(contact.topics, lambda topic: Action(topic[0], lambda app: self.ask(topic), sound=None), lambda title, i: Live(scene, title, i))
+        from . import moments
+
+        said = items([*contact.topics, *moments.topics(scene, contact)], lambda topic: Action(topic[0], lambda app: self.ask(topic), sound=None), lambda title, i: Live(scene, title, i))
         return [*said, Action(self.leaving, lambda app: app.pop(), sound=None)]
 
     def retopic(self, contact):
@@ -521,18 +536,24 @@ class Call(Live):
         if self.on_the_phone and self.rough >= BAD_LINE:
             self.app.say("The connection's bad.", interrupt=False)
         self.speak(self.phone.rng.choice(self.contact.hello))
+        from . import moments
+
+        also = moments.pickup(getattr(self.scene, "life", None), self.contact, self.phone.rng)
+        if also:  # somebody else on their end, saying hi
+            self.speak(also[2], voice=also[0], name=also[1])
         self.app.say(f"Up and Down for what to say, and Enter to say it. Tab repeats them. {self.items[self.pos].text()}", interrupt=False)
 
-    def speak(self, text):
+    def speak(self, text, voice=None, name=None):
         self.last = text
         self.phone.log(self.contact, "them", text)
+        voice, name = voice or self.contact.voice, name or self.contact.short
         call = {"phone": self.rough if self.on_the_phone else None}
         if hasattr(self.scene, "qso") and jayden.mode(self.scene.app) >= jayden.CONVERSATIONS:  # a QSO: they wait for Jayden's over
-            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, qso=True, **call)
+            self.scene.talk(voice, text, *self.place(), 0.8, name=name, qso=True, **call)
         elif hasattr(self.scene, "add_voice"):  # they finish one line before the next, and answers are never dropped
-            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, keep=True, **call)
+            self.scene.talk(voice, text, *self.place(), 0.8, name=name, keep=True, **call)
         else:  # in class, on FaceTime under the desk
-            self.scene.talk(self.contact.voice, text, *self.place(), 0.8, name=self.contact.short, **call)
+            self.scene.talk(voice, text, *self.place(), 0.8, name=name, **call)
 
     def place(self):
         """Where their voice comes from: your hand."""
@@ -543,7 +564,7 @@ class Call(Live):
         jay = getattr(self.scene, "jay", None)
         if jay:
             jay(topic[0], qso=True)  # Jayden says it, and they come back with their QSL
-        self.speak(self.phone.reply(self.scene, self.contact, topic))
+        self.speak(self.phone.reply(self.scene, self.contact, topic, here=not self.on_the_phone))
 
     def key(self, app, key):
         if key.name == "tab":

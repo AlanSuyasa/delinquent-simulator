@@ -2,6 +2,7 @@
 
 import unittest
 
+from fakes import press
 from test_places import choose
 from test_train import TrainCase
 
@@ -49,6 +50,16 @@ class SavoryTest(RiverCase):
         self.at(19.0)
         choose(self.app, "Ask to get on the decks")
         self.assertTrue(self.r.on_decks)
+        from delinquent_game import dj
+
+        g = self.app.stack[-1]
+        self.assertIsInstance(g, dj.DjSet)
+        self.run_for(dj.LEAD_IN + 0.1)
+        g.start = self.r.now
+        press(self.app, "right")
+        press(self.app, "escape")
+        self.assertNotIsInstance(self.app.stack[-1], dj.DjSet)
+        self.assertEqual(self.r.day.score, dj.score(1, 1, 1))
 
     def test_back_out(self):
         self.at(river.DOORS[river.SAVORY])

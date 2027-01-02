@@ -12,6 +12,7 @@ wristbands at his door. You take him apart too, and end up the go-between for bo
 Your sister's Catholic school is a little side bit, and nothing more (the user).
 """
 
+from . import moment_lines as ML
 from . import story as S
 from .story import (DRE, HENLEY, JACKSON, KIARA, MAMA, MIKE, QUAN, TYLER, CELESTE, Bonus, Mission, Step, Tail, Way, clean, flagged, how, lines,
                     mark, no_snag, quick, same_day, set_flag, sober, tell, unseen)
@@ -983,6 +984,59 @@ MISSIONS = [
     ], points=50, after=["reveal"], badge="Pray for him"),
 ]
 
+# ----------------------------------------------------------------- the school board (the user, 2027-01-01: Tyler tries to save his job)
+
+BOARD_DOOR, BOARD_AT = 9.0, 40.0  # Tyler by his office door; the board, partway down the hallway
+
+
+def board_tyler(scene):
+    return [{"id": "tyler", "room": "school", "x": BOARD_DOOR, "height": 0.0, "voice": TYLER, "name": "Tyler, at his office door", "calls": ML.BOARD_CALLS}]
+
+
+def board_asks(scene):
+    lines(scene, ML.BOARD_ASKS, BOARD_DOOR, 0.0)
+
+
+def board_calm_start(scene):
+    """From now till the bell: no PA, and nobody catching you."""
+    r = S.record(scene.life)
+    r["calm_from"] = r.get("busted", 0)
+    r["flags"] = [f for f in r.get("flags", []) if f != "pa"]
+    if getattr(scene, "room", "") == "school" and hasattr(scene, "soon"):
+        scene.soon(9.0, lambda: lines(scene, [(JACKSON, ML.BOARD_JACKSON), (TYLER, ML.BOARD_TYLER_HUSH)], BOARD_DOOR + 3.0, 0.0))
+
+
+def board_calm(scene, what):
+    """The bell: was it quiet? If not, it starts over till the next one."""
+    r = S.record(scene.life)
+    if "pa" in r.get("flags", []) or r.get("busted", 0) > r.get("calm_from", 0):
+        scene.app.say(ML.BOARD_SPOILED, interrupt=False)
+        board_calm_start(scene)
+        return False
+    return True
+
+
+def board_people(scene):
+    def talk_to_them(scene):
+        lines(scene, [("state", ML.BOARD_MEMBER)], BOARD_AT, 0.0)
+
+        def said(k):
+            def go():
+                words, back = ML.BOARD_SAY[k]
+                scene.jay(words, qso=True)
+                S.event(scene, "board_said", which=k)
+                scene.soon(5.0, lambda: lines(scene, [(TYLER, back)], scene.x + 2.0, scene.height))
+                return ""
+
+            return go
+
+        scene.choose("The school board.", *[(words, said(k)) for k, (words, _) in enumerate(ML.BOARD_SAY)],
+                     ("Say nothing", lambda: "They nod at you and write something down."))
+
+    return [{"id": "board", "room": "school", "x": BOARD_AT, "height": 0.0, "voice": "state", "name": "The school board, with clipboards",
+             "calls": ["And this is the hallway.", "Very clean. Is that mango?"], "use": talk_to_them}]
+
+
 FRIEND_MISSIONS = [
     Mission("dre_ambassador", 0, "Brand ambassador", "Dre", "Brand ambassador bro. Hit it where three crowds see it. The hallway. The cafeteria. The De Facto.", [
         Step("Hit it where the hallway sees you.", "seen", room="school"),
@@ -1022,6 +1076,11 @@ FRIEND_MISSIONS = [
     Mission("kiara_maple", 0, "Maple mango", "Kiara", "Celeste brought maple mango. Hit it three times on the De Facto floor so everybody ask.", [
         Step("Hit it three times at the De Facto.", "hit", room="defacto", count=3),
     ], after=["kiara_customs"], badge="Maple mango"),
+    Mission("tyler_board", 0, "The school board", "Tyler", ML.BOARD_OFFER, [
+        Step("Tyler's waiting by his office door, at the left end of the hallway. Talk to him.", "talk", who="tyler", then=board_asks),
+        Step("Keep it calm till the next bell: nothing on the PA, and don't get caught.", "bell", test=board_calm, start=board_calm_start),
+        Step("The school board is walking the hallway. Find them and say something good about Tyler.", "board_said"),
+    ], done=ML.BOARD_DONE, points=200, after=["goose"]),
     Mission("kiara_celeste", 0, "Exchange student", "Kiara", "Celeste wanna see an American high school lunch. Sit with her. She gon apologize a lot.", [
         Step("Get a tray at lunch.", "tray"),
         Step("Sit down. She's at your table.", "sit", then=celeste_lunch),
@@ -1049,6 +1108,7 @@ PEOPLE = {
     ("the_door", 0): door_kid,
     ("detour", "fake_customer"): bouncer_inside,
     ("kiara_customs", 2): jackson_patrols,
+    ("tyler_board", 0): board_tyler, ("tyler_board", 2): board_people,
 }
 DETOURS = {"fake_customer": Step("Get the bouncer. He's inside the door.", "talk", who="bouncer", then=thrown_out)}
 

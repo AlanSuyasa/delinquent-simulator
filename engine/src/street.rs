@@ -345,6 +345,9 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
     if let Some(x) = crate::club::looped(name, rng) {
         return Some(x);
     }
+    if let Some(x) = crate::dj::looped(name, rng) {
+        return Some(x);
+    }
     if let Some(x) = crate::tube::fx(name, rng) {
         return Some(x);  // loops and all: not trimmed
     }
@@ -373,7 +376,7 @@ pub fn fx(name: &str, rng: &mut Rng) -> Option<Vec<f32>> {
         "gear5" => crate::cars::inside(RUNNING, 5.0 / 5.0, OVERLAP, rng),
         _ => match crate::music::fx(name, rng) {
             Some(x) => x,
-            None => crate::kitchen::fx(name, rng).or_else(|| crate::gym::fx(name, rng)).or_else(|| crate::strip::fx(name, rng)).or_else(|| crate::club::fx(name, rng))?,
+            None => crate::kitchen::fx(name, rng).or_else(|| crate::gym::fx(name, rng)).or_else(|| crate::strip::fx(name, rng)).or_else(|| crate::club::fx(name, rng)).or_else(|| crate::dj::fx(name, rng))?,
         },
     };
     center(&mut x);

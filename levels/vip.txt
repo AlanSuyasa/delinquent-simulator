@@ -1,0 +1,17 @@
+# VIP, up three steps behind the velvet rope at the back of the De Facto.
+name: VIP
+room: Classroom
+start: 1, 0
+goal: The couch, the charger tower, Gary's window for bottle service, Trent's booth, the rail over the dance floor, the VIP sub, and the photo wall. The rope takes you back down.
+
+wall: 0, 0, glass, the velvet rope
+floor: 0, 30, 0, carpet
+wall: 30, 0, concrete, the back wall
+spot: 1, 0, glass, the velvet rope back down to the floor, rope
+spot: 5, 0, wood, the VIP couch, couch
+spot: 9, 0, glass, the charger tower, tower
+spot: 13, 0, wood, Gary's window for bottle service, service
+spot: 17, 0, wood, Trent's booth, trent
+spot: 21, 0, locker, the rail over the dance floor, rail
+spot: 25, 0, wood, the VIP sub, sub
+spot: 29, 0, concrete, the photo wall, photos

@@ -2,7 +2,7 @@
 name: The strip
 room: Outside
 start: 1, 0
-goal: Your friends are on the bench, Chick-fil-A is past them, then a corner for busking, the smoke shop, the parking lot, the arcade, the car wash, the De Facto, Big Mark's club, and the stairs up to the train station.
+goal: Your friends are on the bench, Chick-fil-A is past them, then the flower shop, a corner for busking, the smoke shop, the parking lot, the arcade, the car wash, the De Facto, Big Mark's club, and the stairs up to the train station.
 
 wall: 0, 0, concrete, a brick wall
 floor: 0, 16, 0, concrete
@@ -14,6 +14,7 @@ wall: 150, 0, ladder, a chain-link fence
 spot: 1, 0, concrete, the way back, back
 spot: 34, 0, wood, your friends on the bench, bench
 spot: 43, 0, glass, Chick-fil-A, chicken
+spot: 50, 0, glass, the flower shop, flowers
 spot: 57, 0, locker, an empty shopping cart, ride
 spot: 64, 0, concrete, a good corner for busking, busk
 spot: 72, 0, glass, the smoke shop, smoke
